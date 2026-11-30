@@ -7,9 +7,9 @@ import path from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
 import {inspectPngEvidence} from './png-evidence.mjs'
 
-const sourceCommit = '66b495c2780ac575ad7d9ecf5a9268073d10ef27'
-const manifestDigest = '4dd4ba2e295c1abb91e65addeb69c02627df4f933396774ad38c50df4b90fedc'
-const expectedRuntime = '331622e0e2119a48bc323cdfaf38e40992d7e34f03c40c8b63c5194b0c2ee653'
+const sourceCommit = 'ecc00fa4e67b7d65fe648dc8df0d235266a01469'
+const manifestDigest = '168f10786940da9632011dac5f748458fce03216d0947de0ca5f2fec137930cc'
+const expectedRuntime = 'ca68a69b6dfad743341890fe4a8e907995b8d1d46d04779238dbfcf8ba4b74b8'
 const addedChecks = new Set([
   '.github/workflows/native-safari-351.yml',
   'scripts/png-evidence.mjs',
@@ -107,6 +107,41 @@ async function validateSafari() {
   const find=async selector=>(await action('POST','/elements',{using:'css selector',value:selector}))[0]
   const id=element=>element['element-6066-11e4-a52e-4f735466cecf']??element.ELEMENT
   const frame=element=>action('POST','/frame',{id:element})
+  const searchSelector='input[type=search]'
+  const readSearch=()=>js('return document.querySelector(arguments[0])?.value',searchSelector)
+  const typeInto=(element,text)=>action('POST','/element/'+id(element)+'/value',{text,value:Array.from(text)})
+  const capture=async (file,element)=>{
+    const route=element?'/element/'+id(element)+'/screenshot':'/screenshot'
+    const bytes=Buffer.from(await action('GET',route),'base64')
+    await writeFile(path.join(output,file),bytes)
+    return {file,sha256:digest(bytes),...inspectPngEvidence(bytes)}
+  }
+  const observeInput=()=>js(`
+    const input=document.querySelector(arguments[0]);
+    window.__nativeInputEvents=[];
+    for(const type of ['pointerdown','focus','keydown','beforeinput','input']){
+      input.addEventListener(type,event=>{
+        if(window.__nativeInputEvents.length<24){
+          window.__nativeInputEvents.push({type:event.type,trusted:event.isTrusted});
+        }
+      });
+    }
+  `,searchSelector)
+  const inputState=()=>js(`
+    const field=document.querySelector(arguments[0]);
+    const r=field.getBoundingClientRect();
+    return {value:field.value,focused:document.activeElement===field,
+      documentFocus:document.hasFocus(),visible:document.visibilityState,rect:r.toJSON(),
+      events:window.__nativeInputEvents??[]};
+  `,searchSelector)
+  const pointerClick=(x,y)=>action('POST','/actions',{
+    actions:[{type:'pointer',id:'preview-mouse',parameters:{pointerType:'mouse'},actions:[
+      {type:'pointerMove',duration:100,origin:'viewport',x,y},
+      {type:'pointerDown',button:0},
+      {type:'pointerUp',button:0},
+    ]}],
+  })
+  let controlUrl
   try {
     await save()
     const port=await availablePort()
@@ -115,6 +150,12 @@ async function validateSafari() {
     driver.once('error',error=>{launchError=error})
     awake=spawn('/usr/bin/caffeinate',['-d','-i','-u','-t','420'],{stdio:'ignore'})
     awake.once('error',error=>{launchError=error})
+    await until(()=>{
+      if(launchError)throw launchError
+      const assertions=commandOutput('/usr/bin/pmset',['-g','assertions'])
+      return assertions.includes('pid '+awake.pid+'(')&&/PreventUserIdleDisplaySleep\s+1/.test(assertions)
+    },'Disposable display wake assertion',10000)
+    receipt.wakeAssertionObserved=true
     await until(async()=>{
       if(launchError)throw launchError
       if(driver.exitCode!==null)throw Error('Safari driver exited before creating a session')
@@ -140,22 +181,66 @@ async function validateSafari() {
     await action('POST','/window',{handle:firstWindow})
     await url(harness.url+'/?state=judging')
     await until(()=>js('return document.querySelectorAll(".ac-card iframe").length===2'),'Two comparison frames')
+    receipt.viewport=await js('return {width:innerWidth,height:innerHeight}')
     assert.ok(await js('const title=document.querySelector(".ac-sheet .ac-title");const r=title.getBoundingClientRect();return document.visibilityState==="visible" && title.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))'),'Comparison is in the foreground')
     const previews=await js('return [...document.querySelectorAll(".ac-card iframe")].map(frame=>frame.src)')
     const hosts=previews.map(target=>new URL(target).hostname)
     assert.ok(new Set(hosts).size===2&&hosts.every(host=>/^ac-[a-f0-9]{32}\.localhost$/.test(host)))
     receipt.previewHosts=hosts
+    controlUrl=previews[0]
 
     const frameSelector=label=>'.ac-card[data-label="'+label+'"] iframe'
     const toFrame=async label=>frame(await find(frameSelector(label)))
-    const searchSelector='input[type=search]'
-    const readSearch=()=>js('return document.querySelector(arguments[0])?.value',searchSelector)
     const typed='Safari native input'
+    receipt.phase='embedded-input'
+    await action('POST','/execute/async',{
+      script:`
+        const done=arguments[arguments.length-1], frame=document.querySelector(arguments[0]);
+        const elements=[frame.closest('.ac-card'),frame.closest('.ac-sheet')];
+        const animations=elements.flatMap(element=>element.getAnimations())
+          .filter(animation=>Number.isFinite(animation.effect?.getComputedTiming().endTime));
+        Promise.allSettled(animations.map(animation=>animation.finished))
+          .then(()=>requestAnimationFrame(()=>done()));
+      `,
+      args:[frameSelector('A')],
+    })
+    await js(`
+      const frame=document.querySelector(arguments[0]);
+      frame.parentElement.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    `,frameSelector('A'))
+    await action('POST','/execute/async',{
+      script:'const done=arguments[arguments.length-1];requestAnimationFrame(()=>requestAnimationFrame(()=>done()))',args:[],
+    })
     await toFrame('A')
     await until(()=>find(searchSelector),'Candidate A live preview')
-    const entry=id(await find(searchSelector))
-    await action('POST','/element/'+entry+'/click',{})
-    await action('POST','/element/'+entry+'/value',{text:typed,value:Array.from(typed)})
+    await observeInput()
+    const before=await inputState()
+    await frame(null)
+    const point=await js(`
+      const frame=document.querySelector(arguments[0]), r=frame.getBoundingClientRect(), field=arguments[1];
+      const x=Math.round(r.left+(field.left+field.width/2)*r.width/frame.clientWidth);
+      const y=Math.round(r.top+(field.top+field.height/2)*r.height/frame.clientHeight);
+      const hit=document.elementFromPoint(x,y);
+      return {x,y,visible:hit===frame,hit:hit?.tagName??null,
+        frameRect:r.toJSON(),layout:{width:frame.clientWidth,height:frame.clientHeight}};
+    `,frameSelector('A'),before.rect)
+    receipt.input={before,point}
+    assert.equal(point.visible,true,'The A search field is not reachable at its visual location')
+    await pointerClick(point.x,point.y)
+    receipt.input.topFocus=await js('return document.activeElement===document.querySelector(arguments[0])',frameSelector('A'))
+    await toFrame('A')
+    receipt.input.afterClick=await inputState()
+    assert.equal(receipt.input.afterClick.focused,true,'The visual mouse click did not focus the embedded input')
+    await typeInto(await find(searchSelector),typed)
+    let entered
+    try {
+      entered=await until(async()=>(await readSearch())===typed,'Native Safari text entry',5500)
+    } finally {
+      receipt.input.afterTyping=await inputState()
+    }
+    assert.equal(entered,true)
+    assert.ok(receipt.input.afterTyping.events.some(event=>event.type==='input'&&event.trusted),
+      'The embedded field did not observe a native input event')
     assert.equal(await readSearch(),typed)
     const marker=randomBytes(12).toString('hex')
     await js('window.__nativeAcceptance=arguments[0]',marker)
@@ -174,13 +259,8 @@ async function validateSafari() {
     await js('const control=document.querySelector(".ac-language select"); control.value="zh-CN"; control.dispatchEvent(new Event("change",{bubbles:true}))')
     await until(()=>js('return document.querySelector(".ac-sheet")?.closest(".ac-root")?.lang==="zh-CN"'),'Chinese interface')
 
-    const sheet=id(await find('.ac-sheet'))
-    await action('POST','/execute/async',{
-      script:'const done=arguments[arguments.length-1];requestAnimationFrame(()=>requestAnimationFrame(()=>done()))',args:[],
-    })
-    const bytes=Buffer.from(await action('GET','/element/'+sheet+'/screenshot'),'base64')
-    await writeFile(path.join(output,'safari-comparison.png'),bytes)
-    receipt.screenshot={sha256:digest(bytes),...inspectPngEvidence(bytes)}
+    receipt.phase='comparison-screenshot'
+    receipt.screenshot=await capture('safari-comparison.png',await find('.ac-sheet'))
     assert.ok(receipt.screenshot.colors>=128&&receipt.screenshot.distinctPixels>=1500,'The native screenshot is blank or incomplete')
     receipt.independentInput=true
     receipt.frameIdentityPreserved=true
@@ -208,6 +288,24 @@ async function validateSafari() {
     receipt.passed=true
   } catch(error) {
     receipt.failure=String(error.message).slice(0,400)
+    await save()
+    if(session){
+      await frame(null).catch(()=>{})
+      receipt.failureScreenshot=await capture('safari-failure.png').catch(cause=>({error:String(cause.message).slice(0,180)}))
+    }
+    if(receipt.phase==='embedded-input' && controlUrl){
+      try {
+        await url(controlUrl)
+        const field=await until(()=>find(searchSelector),'Same fixture as a top-level page',6000)
+        await observeInput()
+        await action('POST','/element/'+id(field)+'/click',{})
+        await typeInto(field,'Safari direct control')
+        await until(async()=>(await readSearch())==='Safari direct control','Direct control text entry',5500).catch(()=>{})
+        receipt.directInputControl=await inputState()
+      } catch(cause){
+        receipt.directInputControl={error:String(cause.message).slice(0,220)}
+      }
+    }
     throw error
   } finally {
     try {

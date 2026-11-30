@@ -497,6 +497,26 @@ try {
   check((await requests('releaseCopies')).length === 1 && (await requests('revert')).length === 0, 'retrying resource cleanup must not undo adoption')
   check(await page.getByRole('button', { name: '撤销采用', exact: true }).isVisible(), 'resource cleanup must leave the adoption record available')
 
+  await page.setViewportSize({ width: 1024, height: 570 })
+  await open('judging')
+  const shortPreview = page.locator('.ac-card[data-label="A"] iframe')
+  const shortSearch = shortPreview.contentFrame().getByRole('searchbox')
+  const field = await shortSearch.evaluate(input => input.getBoundingClientRect().toJSON())
+  const point = await shortPreview.evaluate(async (iframe, field) => {
+    iframe.parentElement.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const rect = iframe.getBoundingClientRect()
+    const x = rect.left + (field.left + field.width / 2) * rect.width / iframe.clientWidth
+    const y = rect.top + (field.top + field.height / 2) * rect.height / iframe.clientHeight
+    return { x, y, reachable: document.elementFromPoint(x, y) === iframe }
+  }, field)
+  check(point.reachable, 'the sticky action bar must leave the scrolled preview input reachable in a short window')
+  await page.mouse.click(point.x, point.y)
+  await page.keyboard.type('Visible preview input')
+  check(await shortSearch.inputValue() === 'Visible preview input', 'users must be able to click and type in the visible preview input')
+  await page.screenshot({ path: path.join(output, 'short-window-preview-input.png') })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
   await open('judging')
   check(await page.locator('.ac-compare-tools').innerText().then(text => text.includes('直接在对话中操作真实页面')), 'two live candidates must describe an interactive comparison')
   const alignPages = page.getByRole('button', { name: '对齐网页', exact: true })

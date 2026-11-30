@@ -1197,6 +1197,24 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     const timer=setTimeout(()=>effect.remove(),900)
     return ()=>{clearTimeout(timer);effect.remove()}
   },[busy,run?.state,runId])
+  const hasRun = run?.runId === runId
+  useLayoutEffect(() => {
+    const dock = adoptionDock.current
+    const scroller = dock?.closest<HTMLElement>(compact ? '.ac-conversation-run-scroll' : '.ac-body')
+    if (!dock || !scroller) return
+    // Keep content brought into view below the sticky bar, even when its labels wrap.
+    const updateScrollPadding = (): void => {
+      const inset = Number.parseFloat(getComputedStyle(dock).top) || 0
+      scroller.style.setProperty('--ac-dock-scroll-padding', `${Math.ceil(dock.offsetHeight + inset) + 8}px`)
+    }
+    updateScrollPadding()
+    const observer = new ResizeObserver(updateScrollPadding)
+    observer.observe(dock, { box: 'border-box' })
+    return () => {
+      observer.disconnect()
+      scroller.style.removeProperty('--ac-dock-scroll-padding')
+    }
+  }, [hasRun, compact])
   if (run === undefined || run.runId !== runId) return <div className={compact ? 'ac-inline-note' : 'ac-empty'}>{err ?? readErr ?? t("正在读取这次比较…")}</div>
   const operationBlocked = busy || copyBusy || run.control?.allowed === false
   const blocked = operationBlocked || confirmation !== undefined

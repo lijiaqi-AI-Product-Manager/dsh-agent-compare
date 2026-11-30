@@ -11,6 +11,7 @@
 - Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
 - Retry a failed file read in place and keep the copy action bound to the selected file.
 - Keep the full adoption action readable on narrow Chinese layouts.
+- Keep preview fields clear of the sticky action bar when a short comparison window scrolls them into view.
 - Keep the highlight aligned with the selected setting when a window is resized. Changing the setting still moves the highlight to the new choice.
 - Reopen an exited preview from its saved candidate without starting the comparison again or stopping the other preview.
 - Return to the same comparison or guide when DSH reloads the plugin within the current page. Pending actions still require their own confirmation.
