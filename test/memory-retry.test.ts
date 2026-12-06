@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { StepMemory, withComparisonNotes } from '../src/host/step-memory.ts'
+import { SESSION_MARK_TEXT, StepMemory, withComparisonNotes } from '../src/host/step-memory.ts'
 import { fixtureRecord } from './record-fixture.ts'
 
 describe('step memory reads', () => {
@@ -74,5 +74,18 @@ describe('step memory reads', () => {
     // A cleared log no longer contains the note; it is delivered again.
     events = []
     expect(await memory.messages(session)).toHaveLength(1)
+  })
+})
+
+describe('session marker in a blank conversation', () => {
+  it('rejects a step whose only input is the marker and drops the marker beside real input', async () => {
+    const session = { id: 's1', seq: 0, snapshotEvents: () => [] }
+    const deps = { memory: { messages: vi.fn(async () => []) }, delegated: () => false, warn: vi.fn() }
+    const payload = { agent: { session }, signal: new AbortController().signal }
+    const mark = { content: [{ type: 'text', text: SESSION_MARK_TEXT }] }
+    const real = { content: [{ type: 'text', text: 'hello' }] }
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark] }), deps)).toEqual({ kind: 'reject' })
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark, real] }), deps)).toEqual({ kind: 'enter', messages: [real] })
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [real] }), deps)).toEqual({ kind: 'enter', messages: [real] })
   })
 })

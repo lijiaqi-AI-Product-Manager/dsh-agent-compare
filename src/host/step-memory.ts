@@ -100,7 +100,7 @@ export async function withComparisonNotes<A extends { readonly session?: MemoryS
   next: () => Promise<StepDecision>,
   deps: { memory: Pick<StepMemory, 'messages'>; delegated(agent: A): boolean; warn(message: string): void },
 ): Promise<StepDecision> {
-  const decision = await next()
+  const decision = withoutMark(await next())
   try {
     const agent = payload?.agent
     if (decision?.kind !== 'enter' || !Array.isArray(decision.messages) || payload?.signal?.aborted || !agent?.session || deps.delegated(agent)) return decision
@@ -124,4 +124,18 @@ function agentCompareSource(value: unknown, depth = 0): { runId: string; milesto
     if (found) return found
   }
   return undefined
+}
+
+/** Marker message the /ab command queues in a blank conversation; the pre-step rejects it so DSH records an empty turn of its own. */
+export const SESSION_MARK_TEXT = '[agent-compare:session-open]'
+export function isSessionMark(message: unknown): boolean {
+  const content = (message as { content?: unknown } | null)?.content
+  return Array.isArray(content) && content.some((block) => (block as { text?: unknown } | null)?.text === SESSION_MARK_TEXT)
+}
+
+/** A step whose only input is the marker is rejected; a marker queued beside real input is dropped and that input proceeds. */
+function withoutMark(decision: StepDecision): StepDecision {
+  if (decision?.kind !== 'enter' || !Array.isArray(decision.messages) || !decision.messages.some(isSessionMark)) return decision
+  const rest = decision.messages.filter((m) => !isSessionMark(m))
+  return rest.length === 0 ? { kind: 'reject' } : { ...decision, messages: rest }
 }
