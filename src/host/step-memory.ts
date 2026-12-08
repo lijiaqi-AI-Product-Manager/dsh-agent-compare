@@ -139,3 +139,8 @@ function withoutMark(decision: StepDecision): StepDecision {
   const rest = decision.messages.filter((m) => !isSessionMark(m))
   return rest.length === 0 ? { kind: 'reject' } : { ...decision, messages: rest }
 }
+
+/** A conversation whose log holds no turn yet is still blank to DSH, even after a command ran in it. */
+export function needsSessionMark(events: readonly { readonly type: string }[]): boolean {
+  return !events.some((event) => event.type === 'turn/start')
+}
