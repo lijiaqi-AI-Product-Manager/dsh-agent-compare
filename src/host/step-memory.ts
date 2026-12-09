@@ -129,8 +129,7 @@ function agentCompareSource(value: unknown, depth = 0): { runId: string; milesto
 /** Marker message the /ab command queues in a blank conversation; the pre-step rejects it so DSH records an empty turn of its own. */
 export const SESSION_MARK_TEXT = '[agent-compare:session-open]'
 export function isSessionMark(message: unknown): boolean {
-  const content = (message as { content?: unknown } | null)?.content
-  return Array.isArray(content) && content.some((block) => (block as { text?: unknown } | null)?.text === SESSION_MARK_TEXT)
+  return agentCompareSource(message)?.milestone === 'session-open'
 }
 
 /** A step whose only input is the marker is rejected; a marker queued beside real input is dropped and that input proceeds. */

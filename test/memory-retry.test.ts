@@ -82,7 +82,7 @@ describe('session marker in a blank conversation', () => {
     const session = { id: 's1', seq: 0, snapshotEvents: () => [] }
     const deps = { memory: { messages: vi.fn(async () => []) }, delegated: () => false, warn: vi.fn() }
     const payload = { agent: { session }, signal: new AbortController().signal }
-    const mark = { content: [{ type: 'text', text: SESSION_MARK_TEXT }] }
+    const mark = { content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: 'run-1', milestone: 'session-open' } }
     const real = { content: [{ type: 'text', text: 'hello' }] }
     expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark] }), deps)).toEqual({ kind: 'reject' })
     expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark, real] }), deps)).toEqual({ kind: 'enter', messages: [real] })
@@ -101,5 +101,23 @@ describe('when a conversation needs the session marker', () => {
   it('does not ask once a turn has started', () => {
     expect(needsSessionMark([{ type: 'turn/start' }, { type: 'turn/end' }])).toBe(false)
     expect(needsSessionMark([{ type: 'command/run' }, { type: 'turn/start' }])).toBe(false)
+  })
+})
+
+describe('when a user types the marker text themselves', () => {
+  it('does not treat a plain user message without the agent-compare source as a session marker', async () => {
+    const userMessage = { content: [{ type: 'text', text: SESSION_MARK_TEXT }] }
+    const markerMessage = {
+      content: [{ type: 'text', text: SESSION_MARK_TEXT }],
+      source: { kind: 'agent-compare', runId: 'run-1', milestone: 'session-open' },
+    }
+    const deps = { memory: { messages: () => [] } as any, delegated: () => false, warn: () => {} }
+    expect(await withComparisonNotes({} as any, async () => ({ kind: 'enter' as const, messages: [userMessage] }), deps)).toEqual({
+      kind: 'enter',
+      messages: [userMessage],
+    })
+    expect(await withComparisonNotes({} as any, async () => ({ kind: 'enter' as const, messages: [markerMessage] }), deps)).toEqual({
+      kind: 'reject',
+    })
   })
 })

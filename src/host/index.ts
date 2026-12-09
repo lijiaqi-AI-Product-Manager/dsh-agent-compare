@@ -632,7 +632,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           try {
             if (needsSessionMark(agent.session.snapshotEvents(0))) {
               const create = ((await import('@deepseek-ai/dsh-llm' as string)) as { createUserMessage: (m: unknown) => unknown }).createUserMessage
-              agent.followup(create({ content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: '00000000', milestone: 'session-open' } }))
+              agent.followup(create({ content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: r.runId, milestone: 'session-open' } }))
             }
           } catch { /* A marker failure must never affect the comparison itself. */ }
           return { kind: 'success', text: commandResultText(r.runId) }
