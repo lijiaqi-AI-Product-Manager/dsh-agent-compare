@@ -1,0 +1,65 @@
+name: Native Safari 3.6.5 on Intel
+
+on:
+  push:
+    branches: [test/native-safari-365-intel]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    name: Safari 27.2 (macOS 26 Intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 14
+    env:
+      AGENT_COMPARE_NATIVE_ARCH: x64
+      AGENT_COMPARE_UI_ARTIFACTS: .runtime-checks/safari-365
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.23.0
+          cache: npm
+      - name: Record the stock Intel runner and Safari
+        run: |
+          mkdir -p "$AGENT_COMPARE_UI_ARTIFACTS"
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { writeFileSync } from 'node:fs'
+          import path from 'node:path'
+          const call = (bin, args) => execFileSync(bin, args, { encoding: 'utf8', timeout: 10000 }).trim()
+          const result = {
+            imageOS: process.env.ImageOS ?? null,
+            imageVersion: process.env.ImageVersion ?? null,
+            kernelArchitecture: call('/usr/bin/uname', ['-m']),
+            macOS: call('/usr/bin/sw_vers', ['-productVersion']),
+            build: call('/usr/bin/sw_vers', ['-buildVersion']),
+            safariDriver: call('/usr/bin/safaridriver', ['--version']),
+            nodeArchitecture: process.arch,
+            nodeVersion: process.version,
+          }
+          writeFileSync(path.join(process.env.AGENT_COMPARE_UI_ARTIFACTS, 'runner.json'), JSON.stringify(result, null, 2))
+          console.log(JSON.stringify(result))
+          if (result.kernelArchitecture !== 'x86_64' || result.nodeArchitecture !== 'x64' ||
+              !/^26\./.test(result.macOS) || !/\b27\.2\b/.test(result.safariDriver)) process.exitCode = 1
+          NODE
+      - run: npm install --global npm@12.2.2 --ignore-scripts
+      - run: npm ci
+      - run: npm run build
+      - name: Bind the native test to the merged package
+        run: node scripts/test-native-safari-365.mjs --check-package
+      - name: Enable stock Safari WebDriver
+        run: sudo /usr/bin/safaridriver --enable
+      - name: Verify native input, comparison, storage and cleanup
+        run: node scripts/test-native-safari-365.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-safari-365-intel
+          path: .runtime-checks/safari-365
+          if-no-files-found: error
+          retention-days: 7
