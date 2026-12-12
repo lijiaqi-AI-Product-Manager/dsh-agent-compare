@@ -924,12 +924,22 @@ function copySize(bytes: number): string { return bytes < 1024 * 1024 ? `${(byte
 function CopySpace({ run, sessionId, blocked, publish, requestKey = 0, onReleaseBusy }: { run: Run; sessionId?: string; blocked: boolean; publish(next: Run): void; requestKey?: number; onReleaseBusy(value: boolean): void }): React.ReactElement {
   const section = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<CopyPlan>()
+  const [root, setRoot] = useState<string>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState<'read' | 'release'>()
   const [otherConfirmed, setOtherConfirmed] = useState(false)
   const request = useRef(0)
   const abort = useRef<AbortController | undefined>(undefined)
   useEffect(() => { setPlan(undefined); setError(undefined); setBusy(undefined); setOtherConfirmed(false); request.current++; return () => { request.current++; abort.current?.abort() } }, [run.runId])
+  // The resolved root is read-only here: it says where copies really go, so a
+  // configured `home` can be checked without opening the panel's plan.
+  useEffect(() => {
+    const controller = new AbortController()
+    void call<{ home?: unknown }>('home', {}, controller.signal)
+      .then(value => { if (!controller.signal.aborted && typeof value?.home === 'string') setRoot(value.home) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
   const inspect = async (): Promise<void> => {
     const id = ++request.current, controller = new AbortController()
     abort.current?.abort(); abort.current = controller
@@ -961,6 +971,7 @@ function CopySpace({ run, sessionId, blocked, publish, requestKey = 0, onRelease
   const stale = !!plan && run.rev !== undefined && plan.rev !== run.rev
   return <section ref={section} tabIndex={-1} className="ac-copy-space" aria-label={t("副本空间")}>
     <div className="ac-row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}><div><b>{t("副本空间")}</b><div className="ac-note">{run.copiesReleasedAt ? t("副本已释放；运行记录、源码补丁、截图与撤销原件继续保留。") : t("查看空间与清单后再决定是否释放；没有自动过期删除。")}</div></div><button className="ac-btn" disabled={blocked || !!busy || !sessionId} onClick={() => { void inspect() }}>{busy === 'read' ? t("正在核对空间…") : t("查看副本空间")}</button></div>
+    {root && <div className="ac-note" role="note"><span>{t("副本根目录：")}</span><code className="ac-project-path">{root}</code> <CopyButton text={root} label={t("复制根目录路径")} /></div>}
     {error && <p className="ac-feedback" role="alert"><Diagnostic text={error} /></p>}
     {plan && <div className="ac-copy-plan">
       <p><strong>{t("本次清单：")}{plan.resources.some(resource => resource.estimated) ? '≥ ' : ''}{copySize(plan.bytes)}</strong>{t("（文件逻辑大小；不跟随链接，硬链接的实际释放量可能更少）")}{plan.resources.some(resource => resource.estimated) ? t("依赖与缓存目录较大，已在时限内估算，实际释放量更多；它们会随副本一起删除。") : ''}</p>
