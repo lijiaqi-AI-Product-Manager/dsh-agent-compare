@@ -22,6 +22,8 @@
 
 根目录只在启动时解析一次，改完要完全退出并重启 DSH 才生效。已有副本和记录不会自动迁移，仍留在旧目录；想带走就自己把 `runs`、`w`、`a`、`ws` 和 `preferences` 搬过去，`locks` 不用搬，重启后会按需重建。Windows 上建议用较短路径，例如 `F:\ac`。
 
+Windows 上这个目录还要允许当前用户更改权限：DSH 的沙箱会给每个副本单独授权，只继承“修改”而没有完全控制的新目录会因此失败，现象是 `WIN32_ACCESS_DENIED`，候选无法写入、装依赖被拒绝。新建的空目录可以先准备一次，例如 `icacls "F:\ac" /grant "%USERNAME%:(OI)(CI)F"`。
+
 副本空间面板会显示当前生效的根目录。用自定义目录后先对照一下：面板显示的路径应该和副本实际所在的目录一致。
 
 ## 会释放什么
@@ -68,6 +70,8 @@ To move the root to another drive, use one of these, in order of precedence:
 3. Neither: the default above applies.
 
 The root is resolved once at startup, so fully restart DSH after changing it. Existing copies and records are not migrated and stay in the old directory; move `runs`, `w`, `a`, `ws` and `preferences` yourself if you want to keep them, and leave `locks` alone — it is rebuilt as needed. Use a short path on Windows, for example `F:\ac`.
+
+On Windows the folder must also let the current user change its permissions: the DSH sandbox grants each copy its own access, and a new folder that only inherits Modify fails with `WIN32_ACCESS_DENIED`, leaving candidates unable to write or install. Prepare a freshly created folder once, for example `icacls "F:\ac" /grant "%USERNAME%:(OI)(CI)F"`.
 
 The copy-space panel shows the effective root. After setting a custom directory, check that the displayed path matches where the copies really are.
 

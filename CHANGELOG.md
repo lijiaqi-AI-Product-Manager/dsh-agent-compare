@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The copy space now shows the root that is actually in use, and the guides say where copies, records and patches live and how to move that root. The profile's `home` wins over `AGENT_COMPARE_HOME`, which wins over `~/.dsh/agent-compare`; the default follows the user's home directory and not `DSH_HOME`. The root is resolved once at startup, so a change needs a full restart, existing copies are not migrated, and a short path is recommended on Windows. Addresses #248.
+- The copy space now shows the root that is actually in use, and the guides say where copies, records and patches live and how to move that root. The profile's `home` wins over `AGENT_COMPARE_HOME`, which wins over `~/.dsh/agent-compare`; the default follows the user's home directory and not `DSH_HOME`. The root is resolved once at startup, so a change needs a full restart, existing copies are not migrated, and a short path is recommended on Windows. A newly created folder must also grant the current user full control: the DSH sandbox adds its own grant for every copy, and without it candidates fail with `WIN32_ACCESS_DENIED`. Addresses #248.
 
 ## 3.6.5
 
