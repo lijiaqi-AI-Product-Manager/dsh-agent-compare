@@ -31,6 +31,15 @@ export interface Config {
     /** Where run records, patches and copies live. */
     home?: string;
 }
+/**
+ * Which root the store actually uses. The profile's `home` wins, then the
+ * `AGENT_COMPARE_HOME` environment variable, then `~/.dsh/agent-compare`
+ * (see `defaultHome`). The panel shows this resolved value, so a configured
+ * root can be compared with where the copies really are.
+ */
+export declare function storeHome(config: {
+    home?: string;
+}): string;
 interface SessionEvent {
     readonly type: string;
     readonly data?: any;

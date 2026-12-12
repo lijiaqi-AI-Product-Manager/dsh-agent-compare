@@ -724,6 +724,8 @@ export const messages: Readonly<Record<string, string>> = {
   "当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。": "Fewer than {0} models are available. Use fewer versions, or one model with different styles.",
   "项目：": "Project: ",
   "复制完整路径": "Copy full path",
+  "副本根目录：": "Copy root: ",
+  "复制根目录路径": "Copy the copy-root path",
   "生成 {0} 个候选。实际用量取决于任务和模型。": "Generate {0} candidates. Usage depends on the task and model.",
   "{0} 个版本并行进行中 · 已用 ": "{0} versions running in parallel · elapsed ",
   "，选出你更满意的那一版": ", then pick the one you prefer",

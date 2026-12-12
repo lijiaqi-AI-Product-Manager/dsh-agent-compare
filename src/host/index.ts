@@ -64,6 +64,16 @@ export interface Config {
   home?: string
 }
 
+/**
+ * Which root the store actually uses. The profile's `home` wins, then the
+ * `AGENT_COMPARE_HOME` environment variable, then `~/.dsh/agent-compare`
+ * (see `defaultHome`). The panel shows this resolved value, so a configured
+ * root can be compared with where the copies really are.
+ */
+export function storeHome(config: { home?: string }): string {
+  return config.home ?? defaultHome()
+}
+
 const ROUTE = '/agent-compare/api'
 
 // Minimal structural views of the host services this plugin touches.
@@ -480,7 +490,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     sessionController: ctx.get('sessionController') as SessionController<AgentLike> | undefined,
     scrubbedParentEnv: await environmentContract,
   })
-  const store = new RunStore(config.home ?? defaultHome())
+  const store = new RunStore(storeHome(config))
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
     latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
     warn: message => ctx.logger.warn(message),
@@ -688,6 +698,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const api: Record<string, Handler> = {
     // Lets the interface notice it was updated while DSH still runs an older backend.
     async version() { return { pluginVersion: version } },
+    // The resolved root of records, patches and copies; the copy-space panel
+    // shows it so a configured `home` can be checked against the real copies.
+    async home() { return { home: store.home } },
     async preferences(b, signal) {
       const agent = await agentFor(b, signal)
       return b.value === undefined ? preferences.load(agent.session.id) : preferences.save(agent.session.id, b.value)

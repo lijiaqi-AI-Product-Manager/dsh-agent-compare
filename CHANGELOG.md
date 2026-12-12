@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The copy space now shows the root that is actually in use, and the guides say where copies, records and patches live and how to move that root. The profile's `home` wins over `AGENT_COMPARE_HOME`, which wins over `~/.dsh/agent-compare`; the default follows the user's home directory and not `DSH_HOME`. The root is resolved once at startup, so a change needs a full restart, existing copies are not migrated, and a short path is recommended on Windows. Addresses #248.
+
 ## 3.6.5
 
 - A Node project whose npm, pnpm or Yarn cannot be found can install a private Node.js 24.23.0 with one click from the A|B settings. The settings name the version and the folder before the install starts. The archive comes from npmmirror first, then nodejs.org, and must match the official SHA-256 built into the plugin; its Corepack provides pnpm and Yarn. A project whose package manager the system already provides never uses it and runs exactly as before. To remove the runtime, delete `<AgentCompare home>/node`. Thanks to @Ares-hl for #237 and #242.
