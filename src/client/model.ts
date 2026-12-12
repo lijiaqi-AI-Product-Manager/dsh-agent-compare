@@ -51,7 +51,7 @@ export interface Cand {
   execution?: { enforcement: 'full' | 'partial' | 'unknown' }
   patchStats?: { files: number; insertions: number; deletions: number; binary: number }
   timings: Partial<Record<Stage, { startedAt: number; endedAt?: number }>>
-  error?: { stage: Stage; message: string }
+  error?: { stage: Stage; message: string; name?: string; code?: string }
   verdict?: { eligible: boolean; reasons: string[]; warnings: string[] }
   usage?: { kind: 'reported'; totalTokens?: number; inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number } | { kind: 'unknown'; reason: string }
   hasScreenshot?: boolean

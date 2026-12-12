@@ -9,6 +9,17 @@ import { tmp } from './fixture.ts'
 vi.mock('node:fs/promises', { spy: true })
 
 describe('serialized record validation', () => {
+  it('keeps stage errors on the released stage/message record shape', () => {
+    const record = fixtureRecord()
+    record.rev = 1
+    record.candidates[0]!.error = { stage: 'sealing', message: '改动封存未能完成' }
+    assertRunRecord(record, record.runId)
+    for (const extra of [{ name: 'TypeError' }, { code: 'ENOENT' }]) {
+      const changed = structuredClone(record) as any
+      Object.assign(changed.candidates[0].error, extra)
+      expect(() => assertRunRecord(changed, record.runId)).toThrow(RecordValidationError)
+    }
+  })
   it('validates process evidence while keeping older records readable', () => {
     const record = fixtureRecord()
     record.rev = 1

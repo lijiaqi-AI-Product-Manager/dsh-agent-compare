@@ -61,6 +61,18 @@ describe('blind public evidence', () => {
     r.candidates[0]!.error = { stage: 'sealing', message: '超出生成时间预算（5 分钟）时还没有改动任何文件。' }
     expect(publicView(r).candidates[0]?.error?.message).toBe('超出生成时间预算（5 分钟）时还没有改动任何文件。')
   })
+  it('masks arbitrary sealing exceptions and only passes known no-change summaries', () => {
+    const r = record()
+    r.candidates[0]!.error = { stage: 'sealing', message: 'ENOENT: identity-canary path missing\nAgent 的说明：identity-canary' }
+    const masked = publicView(r).candidates[0]?.error
+    expect(masked).toEqual({ stage: 'sealing', message: '改动封存未能完成；详细错误信息在揭晓后显示。' })
+    expect(JSON.stringify(masked)).not.toMatch(/ENOENT|identity-canary|path missing/)
+    r.candidates[0]!.error = { stage: 'preparing', message: '项目包管理器未就绪：pnpm 未报告可确认的版本；未请求模型。' }
+    expect(publicView(r).candidates[0]?.error?.message).toBe('项目包管理器未就绪：pnpm 未报告可确认的版本；未请求模型。')
+    r.candidates[0]!.error = { stage: 'sealing', message: 'ENOENT: identity-canary path missing\nAgent 的说明：identity-canary' }
+    r.revealedAt = 100; r.state = 'revealed'
+    expect(publicView(r).candidates[0]?.error?.message).toContain('identity-canary')
+  })
   it('names a model service failure before the reveal and keeps the service words for after it', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'generating', message: `${MODEL_FAILURE}\n模型服务返回：SERVER · 500: identity-canary is overloaded` }
     expect(publicView(r).candidates[0]?.error).toEqual({ stage: 'generating', message: `${MODEL_FAILURE}服务的原始返回在揭晓后显示。` })

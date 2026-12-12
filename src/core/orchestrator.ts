@@ -527,7 +527,8 @@ export class Comparer {
         c.stage = 'cancelled'
       } else {
         c.stage = 'failed'
-        c.error = { stage: error instanceof StageFailure ? error.stage : stage, message: String((error as Error).message ?? error).slice(0, 2000) }
+        const cause = error instanceof Error ? error : new Error(String(error))
+        c.error = { stage: error instanceof StageFailure ? error.stage : stage, message: cause.message.slice(0, 2000) }
       }
       if (error instanceof ProcessStopError) {
         c.stopUnconfirmed = true
