@@ -339,6 +339,8 @@ DSH 宿主没有提供会话创建接口（`ctx.agents.create`）时，会退回
 | `isolation` | `own-root` | `shared-root` 为实验性的旧方式 |
 | `home` | `~/.dsh/agent-compare` | 记录、补丁、截图和副本的位置 |
 
+`home` 决定记录、补丁、截图和副本放在哪个根目录。优先级是 `home`、环境变量 `AGENT_COMPARE_HOME`、`~/.dsh/agent-compare`；默认值按当前用户的主目录解析，不跟随 `DSH_HOME`。根目录只在启动时解析一次，改完要完全退出并重启 DSH 才生效；已有副本和记录不会自动迁移，仍留在旧目录。Windows 上建议用较短路径，例如 `F:\ac`。副本空间面板会显示当前生效的根目录，改过之后可以对照副本的实际位置。
+
 <a id="repository-acceptance-agent-comparejson"></a>
 
 ### 仓库自定义验收：`.agent-compare.json`
