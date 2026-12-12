@@ -32,7 +32,7 @@ import { profileProject, type ProjectProfile } from '../core/project.ts'
 import { checkEnableGit, enableGit, resolveWorkspace } from '../core/workspace.ts'
 import { comparisonPlan, contextRequestOf, defaultPreferences, parseContextSelection, parsePreferences, parseUiSubmission, PreferencesStore, type ComparisonPlan } from './preferences.ts'
 import { buildConversationContext, ChangedContextSelectionError, CONTEXT_CHARS, listedEntries, MESSAGE_CHARS, type ConversationContext } from './conversation-context.ts'
-import { StepMemory, withComparisonNotes, type StepDecision, type StepPayload } from './step-memory.ts'
+import { StepMemory, withComparisonNotes, SESSION_MARK_TEXT, needsSessionMark, type StepDecision, type StepPayload } from './step-memory.ts'
 import { historyPage, HistoryQueryError } from './history.ts'
 import { observedRoute, selectedRoute } from './routes.ts'
 import { createProjectProcess, projectRuntime, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
@@ -627,6 +627,15 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
             ...(conversationContext ? { conversationContext } : {}),
             ...(input.minutes === undefined ? {} : { generationMs: input.minutes * 60_000 }),
           })
+          // A comparison started in a blank conversation runs as a command, so DSH never opens a turn and keeps
+          // treating the conversation as blank: it drops out of the sidebar once the user navigates away.
+          // Queue a marker message so DSH opens a turn of its own; the pre-step rejects it (see step-memory.ts).
+          try {
+            if (needsSessionMark(agent.session.snapshotEvents(0))) {
+              const create = ((await import('@deepseek-ai/dsh-llm' as string)) as { createUserMessage: (m: unknown) => unknown }).createUserMessage
+              agent.followup(create({ content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: r.runId, milestone: 'session-open' } }))
+            }
+          } catch { /* A marker failure must never affect the comparison itself. */ }
           return { kind: 'success', text: commandResultText(r.runId) }
         } catch (error) {
           // DSH stops a command when its page closes or the user stops it; the

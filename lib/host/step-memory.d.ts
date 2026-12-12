@@ -63,3 +63,10 @@ export declare function withComparisonNotes<A extends {
     delegated(agent: A): boolean;
     warn(message: string): void;
 }): Promise<StepDecision>;
+/** Marker message the /ab command queues in a blank conversation; the pre-step rejects it so DSH records an empty turn of its own. */
+export declare const SESSION_MARK_TEXT = "[agent-compare:session-open]";
+export declare function isSessionMark(message: unknown): boolean;
+/** A conversation whose log holds no turn yet is still blank to DSH, even after a command ran in it. */
+export declare function needsSessionMark(events: readonly {
+    readonly type: string;
+}[]): boolean;
