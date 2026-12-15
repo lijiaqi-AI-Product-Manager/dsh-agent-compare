@@ -8,7 +8,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {inspectPngEvidence} from './png-evidence.mjs'
 
 const sourceCommit = '337f6a11e4f6be554ed8bf22733d20e2c6d9876d'
-const manifestDigest = '60fd2fc91f56c68a9afcca18e0459c55c7431519c5455789b58d824cc532b111'
+const manifestDigest = 'f8570919ca26d722b68f59e5ebe4f9b9b4e8e2843b6d7a846876e1e257fe64d1'
 const expectedRuntime = '59f2ad78a1f533d160932c30b0df37e938214b07dc7198253e9aa25ec2634f92'
 const addedChecks = new Set([
   '.github/workflows/native-safari-400.yml',
