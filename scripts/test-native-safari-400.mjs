@@ -7,8 +7,8 @@ import path from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
 import {inspectPngEvidence} from './png-evidence.mjs'
 
-const sourceCommit = '337f6a11e4f6be554ed8bf22733d20e2c6d9876d'
-const manifestDigest = 'f8570919ca26d722b68f59e5ebe4f9b9b4e8e2843b6d7a846876e1e257fe64d1'
+const sourceCommit = '0c6e13000adcc8e3079b46ac1d1ae5c5474dc74c'
+const manifestDigest = 'bf64c805d11c9f721f039797e56abfecf185de46c765902a9992c733f0ee7eb4'
 const expectedRuntime = '59f2ad78a1f533d160932c30b0df37e938214b07dc7198253e9aa25ec2634f92'
 const addedChecks = new Set([
   '.github/workflows/native-safari-400.yml',
@@ -161,6 +161,21 @@ async function validateSafari() {
       if(driver.exitCode!==null)throw Error('Safari driver exited before creating a session')
       return (await request('GET','/status').catch(()=>undefined))?.ready
     },'Safari WebDriver readiness')
+    // Prove Launch Services can start stock Safari separately from WebDriver.
+    receipt.phase='stock-launch'
+    await save()
+    commandOutput('/usr/bin/open',['-a','/Applications/Safari.app','about:blank'])
+    await until(()=>{
+      try {
+        const pid=commandOutput('/usr/bin/pgrep',['-x','Safari']).split(/\s+/)[0]
+        const front=commandOutput('/usr/bin/lsappinfo',['front'])
+        return /^\d+$/.test(pid) && commandOutput('/usr/bin/lsappinfo',['info','-only','bundleid',front]).includes('com.apple.Safari')
+      } catch {return false}
+    },'Stock Safari visible in the foreground',35000)
+    receipt.safariFrontBeforeSession=true
+    console.log('Stock Safari running in the foreground before requesting a separate automation window')
+    receipt.phase='native-session'
+    await save()
     const opened=await request('POST','/session',{capabilities:{alwaysMatch:{browserName:'safari'}}})
     session=opened.sessionId
     receipt.browser=opened.capabilities.browserName

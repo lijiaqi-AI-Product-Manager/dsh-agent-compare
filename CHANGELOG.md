@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0 (source candidate)
+## 4.0.0
 
 - Add DSH 0.3.0-rc.2 alongside 0.3.0-rc.1 and the existing 0.2 range. Later 0.3 builds still need separate verification.
 - Compare two to six versions. Start with two styles on the current model, then expand the settings to change models, styles, shared context or limits.

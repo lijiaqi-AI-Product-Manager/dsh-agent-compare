@@ -2,7 +2,7 @@
 
 [中文指南](../README.md#install) · [English guide](../README.en.md#install) · [3.5.1 实拍 / 3.5.1 walkthrough](../assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-## 4.0.0 源码候选 / Source candidate
+## 4.0.0 操作演示 / Product demo
 
 [24 秒操作演示 / Watch the 24-second demo](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
 

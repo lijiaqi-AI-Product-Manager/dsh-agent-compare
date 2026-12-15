@@ -40,7 +40,7 @@
 
 [Watch the 24-second walkthrough](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
 
-**4.0.0 source candidate** · The 4.0.0 recording and screenshots show the running plugin in a test host with sample data. They illustrate the controls. Model speed and cost depend on the actual task and provider.
+**4.0.0** · The 4.0.0 recording and screenshots show the running plugin in a test host with sample data. They illustrate the controls. Model speed and cost depend on the actual task and provider.
 
 [![Compare interactive pages](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
 
@@ -61,7 +61,7 @@ Set versions and styles → run in parallel → try and choose → review and co
 
 ## Install
 
-> **4.0.0 source candidate** · The default install command follows npm `latest`, which may still point to 3.7.1. Check the version first or build from the 4.0.0 source to try these features.
+> **4.0.0** · The default command installs the npm release tagged `latest`. To pin version 4.0.0 in DSH Web, append this suffix to the package name `@4.0.0`
 
 ```bash
 npm view dsh-agent-compare version

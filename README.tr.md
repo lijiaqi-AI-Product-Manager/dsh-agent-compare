@@ -40,7 +40,7 @@
 
 [24 saniyelik demoyu izle](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
 
-**4.0.0 kaynak kodu, sürüm adayı** · Kayıt ve ekran görüntüleri, test ortamında örnek verilerle çalışan eklentiyi gösterir. Hız ve maliyet göreve ve sağlayıcıya bağlıdır.
+**4.0.0** · Kayıt ve ekran görüntüleri, test ortamında örnek verilerle çalışan eklentiyi gösterir. Hız ve maliyet göreve ve sağlayıcıya bağlıdır.
 
 [![Etkileşimli sayfaları karşılaştırın](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
 
@@ -61,7 +61,7 @@ Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → inc
 
 ## Kurulum
 
-> **4.0.0 kaynak kodu, sürüm adayı** · Varsayılan kurulum npm `latest` etiketini izler. Bu hâlâ 3.7.1 olabilir. Sürümü kontrol edin veya 4.0.0 kaynak kodundan derleyin.
+> **4.0.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.0.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.0.0`
 
 ```bash
 npm view dsh-agent-compare version

@@ -40,7 +40,7 @@
 
 [24초 시연 보기](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
 
-**4.0.0 소스 후보 버전** · 녹화와 스크린샷은 테스트 환경에서 예시 데이터로 실제 플러그인을 조작한 것입니다. 모델의 생성 속도나 비용을 나타내지 않습니다.
+**4.0.0** · 녹화와 스크린샷은 테스트 환경에서 예시 데이터로 실제 플러그인을 조작한 것입니다. 모델의 생성 속도나 비용을 나타내지 않습니다.
 
 [![웹페이지 나란히 비교](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
 
@@ -61,7 +61,7 @@
 
 ## 설치
 
-> **4.0.0 소스 후보 버전** · 기본 설치 명령은 npm `latest`를 따르므로 아직 3.7.1일 수 있습니다. 새 기능을 사용하려면 버전을 확인하거나 4.0.0 소스를 빌드하세요.
+> **4.0.0** · 기본 명령은 npm에서 `latest` 버전을 설치합니다. DSH Web에서 4.0.0을 설치하려면 패키지 이름 뒤에 다음을 붙이세요. `@4.0.0`
 
 ```bash
 npm view dsh-agent-compare version

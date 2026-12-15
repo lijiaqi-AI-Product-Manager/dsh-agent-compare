@@ -43,7 +43,7 @@
 
 [观看 24 秒操作演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
 
-**4.0.0 源码候选** · 本节的动图和新版界面截图来自测试宿主中运行的插件，使用示例数据。它们展示操作方式，不能据此估算模型生成速度或费用。
+**4.0.0** · 本节的动图和新版界面截图来自测试宿主中运行的插件，使用示例数据。它们展示操作方式，不能据此估算模型生成速度或费用。
 
 [![网页并排比较](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
 
@@ -64,7 +64,7 @@
 
 ## 安装
 
-> **4.0.0 源码候选** · 下方安装命令使用 npm 的 `latest`，它可能仍指向 3.7.1。想试用本页的新功能，请先核对版本，或从 4.0.0 源码打包。
+> **4.0.0** · 默认安装 npm 上的最新稳定版。需要固定 4.0.0 时，请在下方 Web 安装命令的包名后加上 `@4.0.0`
 
 ```bash
 npm view dsh-agent-compare version
