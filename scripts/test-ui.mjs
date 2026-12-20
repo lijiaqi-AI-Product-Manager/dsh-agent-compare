@@ -726,6 +726,9 @@ try {
   check(await frames[1].locator('article:visible').count() === 2, 'a filter affects only the second interactive shop')
   await contentSwitch.getByText('只看回复').click()
   check(!await page.locator('.ac-card .ac-browser').first().isVisible() && await page.locator('.ac-card .ac-reply').first().isVisible(), 'users can read just the reply')
+  await contentSwitch.getByText('只看步骤').click()
+  check(!await page.locator('.ac-card .ac-browser').first().isVisible() && !await page.locator('.ac-card .ac-reply').first().isVisible() && await page.locator('.ac-card .ac-steps').first().isVisible(), 'steps-only mode shows steps and hides page and reply')
+  check(await page.locator('.ac-card .ac-steps-toggle').count() === 0, 'steps-only mode hides the redundant steps toggle button')
   await contentSwitch.getByText('只看网页').click()
   check(!await page.locator('.ac-card .ac-reply').first().isVisible() && await frames[0].getByPlaceholder('搜索商品').inputValue() === 'studio', 'pages retain the user’s input across content switches')
   check(await frames[1].locator('article:visible').count() === 2, 'the second page keeps its independent filter across view changes')
@@ -1653,7 +1656,28 @@ try {
     check(nativeOptions, `native options must follow the ${hostScheme} host scheme with a ${systemScheme} system preference`)
   }
 
-  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'install-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
+  await open('failed')
+  check(await page.locator('.ac-fail-kind').count() === 0, 'legacy failures without structured facts omit redundant 原因待确认 badge')
+  await open('failed-quota')
+  check(await page.locator('.ac-fail.quota').count() === 1, 'structured quota failure renders quota card class')
+  check((await page.locator('.ac-fail-code').innerText()).trim() === 'ACCOUNT_QUOTA', 'quota failure displays ACCOUNT_QUOTA code')
+  check(await page.locator('.ac-fail-code-hint').isVisible() && await page.locator('.ac-fail-shared').isVisible(), 'quota failure shows code explanation and shared account warning')
+  await page.locator('.ac-original summary').click()
+  check(await page.locator('.ac-original').getByRole('button', { name: '复制诊断' }).isVisible(), 'technical details expose Copy diagnostics button')
+
+  await open('running', '&theme=dark')
+  const slowColor = await page.locator('.ac-slow').first().evaluate(el => getComputedStyle(el).color)
+  const fg3Color = await page.locator('.ac-root').first().evaluate(el => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--ac-fg3)'
+    el.appendChild(probe)
+    const c = getComputedStyle(probe).color
+    probe.remove()
+    return c
+  })
+  check(slowColor === fg3Color, `dark-mode .ac-slow must use calm neutral --ac-fg3 (${slowColor} vs ${fg3Color})`)
+
+  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'failed', 'failed-quota', 'install-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
     await open(state, `&theme=${theme}`)
     // The steps are checked open, where most of their text is.
     if (['running', 'judging', 'project-answers'].includes(state)) {

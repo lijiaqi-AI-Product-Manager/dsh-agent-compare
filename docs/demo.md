@@ -2,19 +2,19 @@
 
 [中文指南](../README.md#install) · [English guide](../README.en.md#install) · [3.5.1 实拍 / 3.5.1 walkthrough](../assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-## 4.0.0 操作演示 / Product demo
+## 4.1.0 操作演示 / Product demo
 
-[24 秒操作演示 / Watch the 24-second demo](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[24 秒操作演示 / Watch the 24-second demo](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-从候选进度开始，切换回复和网页，对两版分别筛选，选中 A 后打开审查。演示停在确认之前，未写入项目。
+从暗色运行舞台的 2.5D 蓝鲸互动开始，切换到四视图（回答与网页 / 只看回复 / 只看步骤 / 只看网页），盲选揭晓光扫后打开审查，并展示结构化 `ACCOUNT_QUOTA` 诊断卡片与技术详情。演示停在确认之前，未写入项目。
 
-Follow progress, switch between replies and pages, filter each version independently, then pick A and review it. The recording stops before any project changes are applied.
+Start on the dark-mode 2.5D blue whale stage, cycle through the four content views (reply and page / replies only / steps only / pages only), reveal a blind pick with its light sweep, and inspect a structured `ACCOUNT_QUOTA` diagnostics card. The recording stops before any project changes are applied.
 
-[操作动图 / Interaction recording](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif) · [八张展示图 / Gallery](storefront-gallery.md)
+[操作动图 / Interaction recording](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif) · [八张展示图 / Gallery](storefront-gallery.md)
 
 新版动图与图库第 2–7 张来自测试宿主中运行的插件，使用示例任务与结果展示比较卡片的交互。首图和流程图为产品示意。它们没有测量外部模型耗时、费用或真实项目采用成功率。下方 3.5.1 实拍保留当时的版本与测试条件。
 
-The 4.0.0 GIF and gallery images 2–7 show the running plugin in a test host with sample tasks and results. The overview and workflow are illustrations. These materials demonstrate the comparison controls. They do not measure provider latency, cost or adoption success in real projects. The earlier recording below keeps its original version and test conditions.
+The 4.1.0 GIF and gallery images 2–7 show the running plugin in a test host with sample tasks and results. The overview and workflow are illustrations. These materials demonstrate the comparison controls. They do not measure provider latency, cost or adoption success in real projects. The earlier recording below keeps its original version and test conditions.
 
 ## 3.5.1 实拍 / 3.5.1 walkthrough
 

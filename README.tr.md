@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Ölçüm ve sıralama kaynakları</a></sub>
 
@@ -36,13 +36,13 @@
 
 ## Karşılaştırmayı izleyin
 
-[![AgentCompare 4.0.0 karşılaştırma kartı](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![AgentCompare 4.1.0 karşılaştırma kartı](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[24 saniyelik demoyu izle](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[24 saniyelik demoyu izle](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · Kayıt ve ekran görüntüleri, test ortamında örnek verilerle çalışan eklentiyi gösterir. Hız ve maliyet göreve ve sağlayıcıya bağlıdır.
+**4.1.0** · Kayıt ve ekran görüntüleri, test ortamında örnek verilerle çalışan eklentiyi gösterir. Hız ve maliyet göreve ve sağlayıcıya bağlıdır.
 
-[![Etkileşimli sayfaları karşılaştırın](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![Etkileşimli sayfaları karşılaştırın](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![2–6 sürüm ve stil ayarla, çalıştır, dene ve seç, ardından incele ve devam et. Ürün illüstrasyonu.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@ Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → inc
 
 ## Kurulum
 
-> **4.0.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.0.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.0.0`
+> **4.1.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.1.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -150,7 +150,7 @@ Sonuçlar, seçiminiz, uygulama ve geri alma bu sohbetin belleğine girer. Ardı
 
 Önizlemeyi kullanmak için **Yalnızca sayfalar**, metinler için **Yalnızca yanıtlar** görünümünü seçin. Masaüstünde iki sütunu ayrı ayrı kaydırabilirsiniz. Dar ekranlarda sayfa bir bütün olarak kayar.
 
-[![Yanıtları yan yana okuyun](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![Yanıtları yan yana okuyun](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 Bir sürüm başarısız olursa aşamayı, sonraki adımı ve kalan dosyaları kontrol edin. Kör seçim açıklanana kadar kimlik bilgileri gizlenir.
 
@@ -159,13 +159,13 @@ Yapılandırma veya ortam değişkeni konum belirtmiyorsa **Diğer ayarlar → K
 <details>
 <summary>Galeri ve kayıt ayrıntıları</summary>
 
-[![Karşılaştırma ayarları](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![Karşılaştırma ayarları](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![Hata aşaması ve sonraki adımlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![Hata aşaması ve sonraki adımlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![İngilizce arayüzde sonuçlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![İngilizce arayüzde sonuçlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![Karşılaştırma geçmişi](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![Karşılaştırma geçmişi](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -445,6 +445,8 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 <a id="whats-new"></a>
 
 ## Yenilikler
+
+**4.1.0** · `ACCOUNT_QUOTA` dahil 15 kategorili yapılandırılmış hata tanısı, kod açıklamaları, gizli verileri maskelenmiş teknik ayrıntılar, tanı kopyalama ve etkin aşama süresi ekler. Çalıştırma öncesi ayrıntılı giriş alt sınır tahmini, gerçek model bağlam/fiyat gösterimi ve özel token sınırı (`1,000–50,000,000`) sunar. 2.5D/3D mavi balina sahnesini, 4 görünümlü değiştiriciyi (yanıt ve sayfa / yalnızca sayfalar / yalnızca yanıtlar / yalnızca adımlar), WCAG 2.1 AA kontrastını, O(1) geçmiş indeksini, paylaşılan tarayıcı denetimini ve All-Contributors tablosunu getirir.
 
 **4.0.0** · Önerilen ayarlarla altı sürüme kadar karşılaştırın ve sayfalarla yanıtlar arasında geçiş yapın. Kullanım tahmini, bağımsız kaydırma, on bir arayüz dili, hata yardımı ve kopya klasörü ayarı eklendi.
 

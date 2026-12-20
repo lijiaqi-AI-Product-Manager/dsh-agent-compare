@@ -4,7 +4,8 @@
   "repoType": "github",
   "repoHost": "https://github.com",
   "files": [
-    "CONTRIBUTORS.md"
+    "CONTRIBUTORS.md",
+    "README.md"
   ],
   "imageSize": 72,
   "contributorsPerLine": 5,
@@ -17,9 +18,12 @@
       "profile": "https://github.com/lijiaqi-AI-Product-Manager",
       "contributions": [
         "code",
+        "design",
         "doc",
-        "test",
-        "maintenance"
+        "ideas",
+        "infra",
+        "maintenance",
+        "test"
       ]
     },
     {
@@ -37,7 +41,8 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/176552934?v=4",
       "profile": "https://github.com/lukedog2006",
       "contributions": [
-        "bug"
+        "bug",
+        "userTesting"
       ]
     },
     {
@@ -125,7 +130,9 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/322798254?v=4",
       "profile": "https://github.com/Kicyn-create",
       "contributions": [
-        "ideas"
+        "ideas",
+        "bug",
+        "userTesting"
       ]
     },
     {

@@ -1,4 +1,5 @@
-import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts';
+import type { Acceptance, AgentRoute, Candidate, CandidateFailureFact, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts';
+export declare function isKnownNoChanges(error: Candidate['error']): boolean;
 export declare function canSalvage(r: RunRecord, c: Candidate): boolean;
 export declare function canRetryVerification(r: RunRecord, c: Candidate): boolean;
 export declare function favoured(cands: readonly Candidate[]): RunRecord['checksFavoured'];
@@ -22,11 +23,13 @@ export interface PublicCandidate {
     readonly touchedFiles?: string[];
     readonly timings: Candidate['timings'];
     readonly error?: Candidate['error'];
+    readonly failure?: CandidateFailureFact;
     readonly verdict?: Verdict;
     readonly usage?: Usage;
     readonly install?: Candidate['install'];
     readonly verificationHistory?: Candidate['verificationHistory'];
     readonly canRetryVerification: boolean;
+    readonly hasSealedCandidate: boolean;
     readonly commandMissing?: true;
     readonly hasScreenshot: boolean;
     readonly hasMobileScreenshot: boolean;

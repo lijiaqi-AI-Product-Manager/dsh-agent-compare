@@ -18,7 +18,7 @@
     "@vitejs/plugin-react": "6.2.1",
     "picomatch": "file:vendor/picomatch-4.0.7-backport.tgz",
     "typescript": "7.0.2",
-    "vite": "8.3.6"
+    "vite": "8.3.8"
   },
   "overrides": {
     "picomatch": "$picomatch"

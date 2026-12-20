@@ -330,11 +330,18 @@ export function Whale({ stage, level, steps, caption, action, waiting }: { stage
         const r = el.getBoundingClientRect()
         const dx = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (r.width / 2 || 1)))
         const dy = Math.max(-1, Math.min(1, (y - (r.top + r.height / 2)) / (r.height / 2 || 1)))
-        // A flat lean and nudge: a 3D tilt would be rasterised soft and blur the logo.
-        if (lean.current) lean.current.style.transform = `translate(${(dx * 4).toFixed(1)}px, ${(dy * 3).toFixed(1)}px) rotate(${(dx * 5).toFixed(1)}deg)`
+        // A flat lean and nudge keeps the SVG razor-sharp; counter-parallax on CSS stage planes creates 3D depth.
+        el.style.setProperty('--ac-px', dx.toFixed(3))
+        el.style.setProperty('--ac-py', dy.toFixed(3))
+        if (lean.current) lean.current.style.transform = `translate(${(dx * 5).toFixed(1)}px, ${(dy * 3.5).toFixed(1)}px) rotate(${(dx * 5.2).toFixed(1)}deg)`
       })
     }
-    const leave = (): void => { if (lean.current) lean.current.style.transform = '' }
+    const leave = (): void => {
+      if (frame) { cancelAnimationFrame(frame); frame = 0 }
+      el.style.setProperty('--ac-px', '0')
+      el.style.setProperty('--ac-py', '0')
+      if (lean.current) lean.current.style.transform = ''
+    }
     const host = el.closest('.ac-card') ?? el
     host.addEventListener('pointermove', move as EventListener)
     host.addEventListener('pointerleave', leave)
@@ -347,6 +354,9 @@ export function Whale({ stage, level, steps, caption, action, waiting }: { stage
   const crest = MARK_BOTTOM + 0.3 - fill * (MARK_BOTTOM - MARK_TOP + 1.6)
   const moves = poked ? (combo >= 5 ? ' poked splash' : combo === 3 ? ' poked spin' : combo === 4 ? ' poked dizzy' : ' poked') : ''
   return <div ref={box} className={`ac-whale-stage${asleep ? ' asleep' : ''}${moves}${fill >= 1 ? ' full' : ''}`}>
+    <span className="ac-whale-halo" aria-hidden="true" />
+    <span className="ac-whale-orbit" aria-hidden="true" />
+    <span className="ac-whale-shadow" aria-hidden="true" />
     {bubble && <span className={`ac-whale-bubble ${bubble.kind}`} key={bubble.id} aria-hidden="true">{t(bubble.text)}</span>}
     {/* A toy for the pointer; it stays out of the keyboard order and away from screen readers. */}
     <button type="button" className="ac-whale" tabIndex={-1} aria-hidden="true" title={t('小鲸鱼，戳一下试试')} onClick={poke}>
@@ -355,8 +365,8 @@ export function Whale({ stage, level, steps, caption, action, waiting }: { stage
         <svg className="ac-whale-mark" viewBox="143.6 6.6 26.4 23.4" width="150" height="133" aria-hidden="true">
           <defs>
             <clipPath id={`${uid}m`}><path d={MARK} /></clipPath>
-            {/* DeepSeek blue, with a lighter band only at the surface. */}
-            <linearGradient id={`${uid}w`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7d95ff" /><stop offset=".07" stopColor="#4d6bfe" /><stop offset="1" stopColor="#4d6bfe" /></linearGradient>
+            {/* DeepSeek blue, with a luminous caustic crest band along the waterline. */}
+            <linearGradient id={`${uid}w`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a9e8ff" /><stop offset=".06" stopColor="#7292ff" /><stop offset=".16" stopColor="#4d6bfe" /><stop offset="1" stopColor="#3552df" /></linearGradient>
           </defs>
           {puff > 0 && <g className="ac-whale-spout" key={puff}><circle cx="150.6" cy="11.4" r=".55" /><circle cx="149.6" cy="10.4" r=".42" /><circle cx="151.6" cy="10.1" r=".36" /></g>}
           <path className="ac-whale-holes" d={MARK_HOLES} />

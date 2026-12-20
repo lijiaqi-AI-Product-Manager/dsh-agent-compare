@@ -1,6 +1,8 @@
 export const SURFACE_MODES = `/* dark: the same flat surfaces with a blue cast; no light patches, which read as smudges on a dark ground */
 @media(prefers-color-scheme:dark){.ac-root{--ac-v-brand:#7089ff;--ac-v-brand-2:#93a5ff;--ac-v-ink:#cdd5ff;--ac-v-doing:#ffb547;--ac-v-ring:#6f83f0;--ac-brand:var(--ac-v-brand);
---ac-fg:var(--dsw-alias-label-primary,#0f1115);--ac-fg2:var(--dsw-alias-label-secondary,#4b5260);--ac-fg3:var(--dsw-alias-label-secondary,#596475);
+--ac-fg:var(--dsw-alias-label-primary,#eef2ff);--ac-fg2:var(--dsw-alias-label-secondary,#b8c4dc);--ac-fg3:var(--dsw-alias-label-secondary,#93a2be);
+--ac-bg:var(--dsw-alias-bg-base,#111520);--ac-l1:var(--dsw-alias-bg-layer-1,#171c2b);--ac-l2:var(--dsw-alias-bg-layer-2,#1f263a);
+--ac-ok:var(--dsw-alias-state-success-primary,#4ade80);--ac-err:var(--dsw-alias-state-error-primary,#ff7b89);--ac-warn:var(--dsw-alias-state-warn-primary,#f6b84c);
 --ac-g-panel:var(--ac-bg);--ac-g-bar:var(--ac-bg);--ac-g-card:var(--ac-bg);--ac-g-field:var(--ac-bg);--ac-g-lens:var(--ac-bg);
 --ac-v-edge:color-mix(in srgb,var(--ac-v-brand) 26%,transparent);
 --ac-v-shadow:0 0 0 1px var(--ac-v-edge);--ac-v-lift:0 0 0 1px color-mix(in srgb,var(--ac-v-brand) 44%,transparent);

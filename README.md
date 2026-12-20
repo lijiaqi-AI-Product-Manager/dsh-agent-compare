@@ -18,9 +18,10 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
+[![All Contributors](https://img.shields.io/badge/all_contributors-14-4d6bfe.svg?style=flat&labelColor=0b1b4f)](#contributors)
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
-[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">统计口径与榜单来源</a></sub>
 
@@ -39,13 +40,13 @@
 
 ## 看看一次比较如何进行
 
-[![4.0.0 操作录屏 · 在比较卡片中查看候选结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![4.1.0 操作录屏 · 在比较卡片中查看候选结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[观看 24 秒操作演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[观看 24 秒操作演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · 本节的动图和新版界面截图来自测试宿主中运行的插件，使用示例数据。它们展示操作方式，不能据此估算模型生成速度或费用。
+**4.1.0** · 本节的动图和新版界面截图来自测试宿主中运行的插件，使用示例数据。它们展示操作方式，不能据此估算模型生成速度或费用。
 
-[![网页并排比较](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![网页并排比较](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![设置 2–6 版与风格、并行处理、体验选择、审查后继续。功能示意。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -64,7 +65,7 @@
 
 ## 安装
 
-> **4.0.0** · 默认安装 npm 上的最新稳定版。需要固定 4.0.0 时，请在下方 Web 安装命令的包名后加上 `@4.0.0`
+> **4.1.0** · 默认安装 npm 上的最新稳定版。需要固定 4.1.0 时，请在下方 Web 安装命令的包名后加上 `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -108,7 +109,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -121,7 +122,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 
 ### 发送前看用量
 
-估算只算需求文字，约 4 个 ASCII 字符或 1 个其他字符计 1 token。上下文、工具和输出另计。宿主支持用量控制时，可在「更多设置」为每版单独设定 token 软阈值。已上报的累计用量（含缓存）达到阈值时，插件会请求停止。上报延迟可能超出阈值，缺少总量时无法自动停止。它不能保证费用上限。
+发送前会分项估算输入下限（需求文字 + 附带主对话上下文 + 固定系统提示基线，约 4 个 ASCII 字符或 1 个其他字符计 1 token），并按版本数合计；多模型模式下同步展示宿主提供的真实上下文窗口与单价（未提供时明确标注，不编造价格）。宿主支持用量控制时，可在「更多设置」选择预设或输入自定义每版 token 阈值（`1,000–50,000,000`），运行时显示实时进度条并在 80%/100% 提醒。上报延迟可能超出阈值，缺少总量时无法自动停止。它不能保证费用上限。
 
 界面可选 11 种语言，缺失译文回退到英文。服务返回的诊断保留原文。除非你明确指定其他语言，插件会要求每版按需求语言回复和总结，切换界面语言不会改写历史内容。
 
@@ -155,7 +156,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 
 想试网页，就选「只看网页」直接点击、输入。想核对思路，就选「只看回复」。桌面双栏阅读长文时，滚动 A 不会带走 B 的位置。窄屏可继续整页滚动。
 
-[![回答对照](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![回答对照](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 出错时先看失败阶段和下一步，再核对哪些文件还在。盲选时可能暴露身份的细节留到揭晓后。
 
@@ -164,13 +165,13 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 <details>
 <summary>当前图库与录制条件</summary>
 
-[![比较设置](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![比较设置](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![失败阶段与后续操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![失败阶段与后续操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![英文界面下的比较结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![英文界面下的比较结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![历史记录](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![历史记录](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -487,6 +488,8 @@ node scripts/preview-ui.mjs
 
 ## 版本更新
 
+**4.1.0** · 新增 15 类结构化故障诊断（如 `ACCOUNT_QUOTA` 额度不足）与错误代码说明、脱敏技术详情、一键复制诊断，并按活跃阶段累计耗时（修复长时间间隔导致的计时膨胀）。发送前展示分项输入下限预估（需求 + 附带上下文 + 系统提示）、模型上下文与真实单价披露，支持自定义每版 token 上限（`1,000–50,000,000`）。全面升级 2.5D/3D 蓝鲸舞台与三层光影材质、四视图切换（回答与网页 / 只看网页 / 只看回复 / 只看步骤）、14 英寸笔记本排版与暗色无障碍对比度；优化会话历史索引与共享浏览器实例，并接入 All-Contributors 自动致谢提 Issue、实测与提建议的贡献者。
+
 **4.0.0** · 同一需求最多比较 6 版。先用推荐设置开始，按需调整用量，再分别检查回复和网页。新增独立滚动、11 种界面语言、失败指引和副本目录设置。
 
 **3.7.1** · 支持 DSH 0.3.0-rc.1。新会话里直接发起 A|B，切走后也能从侧栏找回。副本空间现在可以查看和复制实际根目录。根目录没有网页时，只有一个子目录含有 `index.html` 就能直接预览，样式和脚本按页面所在目录加载。
@@ -506,7 +509,44 @@ node scripts/preview-ui.mjs
 
 MIT
 
-感谢提出问题、复现实测、贡献设计、翻译和代码的每一位参与者。 [查看贡献者与贡献类型 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+<a id="contributors"></a>
+
+## 贡献者 · Contributors
+
+感谢提出高质量 Issue、复现实测、贡献建议、设计、翻译和代码的每一位参与者。无需提交 PR，只要提出了有效问题、复现或建议，都会通过 All-Contributors 自动计入贡献者名单。 [查看完整贡献记录 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+
+<!-- ALL-CONTRIBUTORS-LIST:START -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/lijiaqi-AI-Product-Manager"><img src="https://avatars.githubusercontent.com/u/254705836?v=4&size=72" width="72px" height="72px" alt="Li Jiaqi"/><br /><sub><b>Li Jiaqi</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lijiaqi-AI-Product-Manager" title="Code">💻</a> <a href="#design-lijiaqi-AI-Product-Manager" title="Design">🎨</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lijiaqi-AI-Product-Manager" title="Documentation">📖</a> <a href="#ideas-lijiaqi-AI-Product-Manager" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-lijiaqi-AI-Product-Manager" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-lijiaqi-AI-Product-Manager" title="Maintenance">🚧</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lijiaqi-AI-Product-Manager" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/zerocodefast"><img src="https://avatars.githubusercontent.com/u/291624129?v=4&size=72" width="72px" height="72px" alt="zerocodefast"/><br /><sub><b>zerocodefast</b></sub></a><br /><a href="#ideas-zerocodefast" title="Ideas, Planning, & Feedback">🤔</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/lukedog2006"><img src="https://avatars.githubusercontent.com/u/176552934?v=4&size=72" width="72px" height="72px" alt="lukedog2006"/><br /><sub><b>lukedog2006</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Alukedog2006" title="Bug reports">🐛</a> <a href="#userTesting-lukedog2006" title="User Testing">📓</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Fangwenky"><img src="https://avatars.githubusercontent.com/u/211325165?v=4&size=72" width="72px" height="72px" alt="Fangwenky"/><br /><sub><b>Fangwenky</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Fangwenky" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Fangwenky" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/hengxin"><img src="https://avatars.githubusercontent.com/u/1913003?v=4&size=72" width="72px" height="72px" alt="hengxin"/><br /><sub><b>hengxin</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Ahengxin" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=hengxin" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=hengxin" title="Tests">⚠️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Burakceliks"><img src="https://avatars.githubusercontent.com/u/131697961?v=4&size=72" width="72px" height="72px" alt="Burakceliks"/><br /><sub><b>Burakceliks</b></sub></a><br /><a href="#translation-Burakceliks" title="Translation">🌍</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Burakceliks" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Ares-hl"><img src="https://avatars.githubusercontent.com/u/304051253?v=4&size=72" width="72px" height="72px" alt="Ares-hl"/><br /><sub><b>Ares-hl</b></sub></a><br /><a href="#ideas-Ares-hl" title="Ideas, Planning, & Feedback">🤔</a> <a href="#design-Ares-hl" title="Design">🎨</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Ares-hl" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Ares-hl" title="Documentation">📖</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Ares-hl" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/yyhiko10-boop"><img src="https://avatars.githubusercontent.com/u/269629209?v=4&size=72" width="72px" height="72px" alt="yyhiko10-boop"/><br /><sub><b>yyhiko10-boop</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Ayyhiko10-boop" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=yyhiko10-boop" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=yyhiko10-boop" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/g1311064218-dot"><img src="https://avatars.githubusercontent.com/u/365409631?v=4&size=72" width="72px" height="72px" alt="g1311064218-dot"/><br /><sub><b>g1311064218-dot</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Ag1311064218-dot" title="Bug reports">🐛</a> <a href="#a11y-g1311064218-dot" title="Accessibility">️️️️♿️</a> <a href="#ideas-g1311064218-dot" title="Ideas, Planning, & Feedback">🤔</a> <a href="#userTesting-g1311064218-dot" title="User Testing">📓</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/guxiyuan0-dot"><img src="https://avatars.githubusercontent.com/u/345085010?v=4&size=72" width="72px" height="72px" alt="guxiyuan0-dot"/><br /><sub><b>guxiyuan0-dot</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Aguxiyuan0-dot" title="Bug reports">🐛</a> <a href="#userTesting-guxiyuan0-dot" title="User Testing">📓</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=guxiyuan0-dot" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=guxiyuan0-dot" title="Tests">⚠️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Kicyn-create"><img src="https://avatars.githubusercontent.com/u/322798254?v=4&size=72" width="72px" height="72px" alt="Kicyn-create"/><br /><sub><b>Kicyn-create</b></sub></a><br /><a href="#ideas-Kicyn-create" title="Ideas, Planning, & Feedback">🤔</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AKicyn-create" title="Bug reports">🐛</a> <a href="#userTesting-Kicyn-create" title="User Testing">📓</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/cris-hsl"><img src="https://avatars.githubusercontent.com/u/280343569?v=4&size=72" width="72px" height="72px" alt="cris-hsl"/><br /><sub><b>cris-hsl</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Acris-hsl" title="Bug reports">🐛</a> <a href="#userTesting-cris-hsl" title="User Testing">📓</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/918521263yang-droid"><img src="https://avatars.githubusercontent.com/u/363193342?v=4&size=72" width="72px" height="72px" alt="918521263yang-droid"/><br /><sub><b>918521263yang-droid</b></sub></a><br /><a href="#ideas-918521263yang-droid" title="Ideas, Planning, & Feedback">🤔</a> <a href="#userTesting-918521263yang-droid" title="User Testing">📓</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Documentation">📖</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Haooo-10086"><img src="https://avatars.githubusercontent.com/u/322882535?v=4&size=72" width="72px" height="72px" alt="Haooo-10086"/><br /><sub><b>Haooo-10086</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AHaooo-10086" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Haooo-10086" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Haooo-10086" title="Tests">⚠️</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 
 <!-- project-growth:start -->
 

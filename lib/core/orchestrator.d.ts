@@ -1,5 +1,6 @@
 export { publicView, verdictOf, type PublicCandidate, type PublicRun } from './run-view.ts';
 import { type CopyCleanupPlan } from './copy-resources.ts';
+import { type ProviderFailureDetail } from './candidate-failure.ts';
 import { type PrepareProjectProcess } from './project-process.ts';
 import { type WindowsProcessCompatMode } from './windows-compat.ts';
 import { RunStore } from './run-store.ts';
@@ -29,6 +30,7 @@ export interface AgentRunResult {
     readonly actualRoute?: AgentRoute;
     readonly trace?: Trace;
     readonly failure?: string;
+    readonly failureDetail?: ProviderFailureDetail;
     readonly outsideWrites?: readonly string[];
 }
 export interface AgentRunner {
@@ -115,6 +117,8 @@ export declare class Comparer {
     private verifyCopy;
     private serveFiles;
     private verifyNodeCopy;
+    private sharedBrowser;
+    private closeSharedBrowser;
     private finishPreview;
     private noteOutsideChanges;
     private forgetExitedPreviews;

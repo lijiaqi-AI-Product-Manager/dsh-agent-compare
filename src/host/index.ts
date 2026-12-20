@@ -21,9 +21,10 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import manifest from '../../package.json' with { type: 'json' }
 import {
-  Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, MAX_CANDIDATES, MIN_CANDIDATES, PICK_REASONS,
+  Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, MAX_CANDIDATES, MIN_CANDIDATES, PICK_REASONS, validTokenBudget,
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
 } from '../core/index.ts'
+import type { ProviderFailureDetail } from '../core/candidate-failure.ts'
 import { identitiesShown } from '../core/run-view.ts'
 import { sourceMissing } from '../core/copy-resources.ts'
 import { EMPTY_TRACE, traceView } from '../core/trace.ts'
@@ -220,17 +221,61 @@ export function stopReasonOf(events: readonly SessionEvent[]): string {
 }
 
 /**
+ * Extract structured provider error details from the session events:
+ * prefers the last `turn/end` error (including nested `error.error`), and
+ * falls back to the last error-bearing `assistant/attempt` or `error` event.
+ */
+export function turnFailureDetail(events: readonly SessionEvent[]): ProviderFailureDetail | undefined {
+  const extract = (raw: unknown): ProviderFailureDetail | undefined => {
+    if (!raw || typeof raw !== 'object') return undefined
+    const outer = raw as { message?: unknown; code?: unknown; status?: unknown; type?: unknown; error?: unknown }
+    const inner = (outer.error && typeof outer.error === 'object' ? outer.error : undefined) as { message?: unknown; code?: unknown; status?: unknown; type?: unknown } | undefined
+    const messageRaw = typeof inner?.message === 'string' ? inner.message : typeof outer.message === 'string' ? outer.message : ''
+    const message = messageRaw.replace(/\s+/g, ' ').trim()
+    const codeRaw = typeof inner?.code === 'string' ? inner.code
+      : typeof outer.code === 'string' ? outer.code
+        : typeof inner?.type === 'string' ? inner.type
+          : typeof outer.type === 'string' ? outer.type
+            : typeof (inner?.status ?? outer.status) === 'number' ? `HTTP_${inner?.status ?? outer.status}` : ''
+    const code = codeRaw.trim()
+    const rawText = [code, message].filter(Boolean).join(' · ').slice(0, 600)
+    if (!rawText) return undefined
+    return {
+      ...(code ? { code: code.slice(0, 120) } : {}),
+      ...(message ? { message: message.slice(0, 480) } : {}),
+      raw: rawText,
+    }
+  }
+  const lastEnd = events.filter((e) => e.type === 'turn/end').at(-1)
+  if (lastEnd !== undefined && lastEnd.data?.reason?.kind !== 'error') {
+    return undefined
+  }
+  const endReason = lastEnd?.data?.reason
+  if (endReason?.kind === 'error') {
+    const detail = extract(endReason.error ?? endReason.failure)
+    if (detail) return detail
+  }
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!
+    if (e.type === 'error' || e.type === 'turn/error') {
+      const detail = extract(e.data?.error ?? e.data)
+      if (detail) return detail
+    }
+    if (e.type === 'assistant/attempt' && e.data?.error) {
+      const detail = extract(e.data.error)
+      if (detail) return detail
+    }
+  }
+  return undefined
+}
+
+/**
  * What the model service said when the epoch's last turn ended in an error,
  * after DSH's own retries: the provider's code and message, shortened.
  */
 export function turnFailure(events: readonly SessionEvent[]): string | undefined {
-  const reason = events.filter((e) => e.type === 'turn/end').at(-1)?.data?.reason
-  if (reason?.kind !== 'error') return undefined
-  const error = (reason.error ?? reason.failure) as { message?: unknown; code?: unknown } | undefined
-  const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim() : ''
-  const code = typeof error?.code === 'string' ? error.code : ''
-  const text = [code, message].filter(Boolean).join(' · ')
-  return text ? text.slice(0, 300) : undefined
+  const detail = turnFailureDetail(events)
+  return detail?.raw ? detail.raw.slice(0, 300) : undefined
 }
 
 /** The real path when it can be read (short names, junctions), otherwise the path as given. */
@@ -287,26 +332,53 @@ export const UNSTARTED_MS = 10_000
  * waits briefly for the turn to end, then returns so what was written can be
  * sealed even if the session never acknowledges the stop.
  */
-export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}, onUsage?: AgentRunRequest['onUsage']): Promise<void> {
+export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}, onUsage?: AgentRunRequest['onUsage'], onEvents?: (events: readonly SessionEvent[]) => void): Promise<void> {
   const pending = (): number => (child.inbox?.nextTurn.length ?? 0) + (child.inbox?.nextStep.length ?? 0)
   let begun = false
   let observed = 0
+  let ended = -1
+  let started = -1
+  let lastProgressAt = 0
+  let progressDirty = false
   const finished = (): boolean => {
     const events = child.session.snapshotEvents(start)
-    let ended = -1, started = -1
-    events.forEach((event, index) => { if (event.type === 'turn/end') ended = index; if (event.type === 'turn/start' || event.type === 'step/start') started = index })
-    if (started >= 0 || ended >= 0) begun = true
-    const done = ended >= 0 && ended > started && pending() === 0
-    // Observe at the existing settlement poll without adding timers or stop requests after turn/end.
-    if (onUsage && !done && !signal.aborted && events.length > observed) {
-      const fresh = events.slice(observed)
+    if (events.length < observed) {
+      observed = 0
+      ended = -1
+      started = -1
+      begun = false
+      progressDirty = false
+    }
+    if (events.length > observed) {
+      let sawUsage = false
+      for (let i = observed; i < events.length; i++) {
+        const event = events[i]!
+        if (event.type === 'turn/end') ended = i
+        if (event.type === 'turn/start' || event.type === 'step/start') started = i
+        if (!sawUsage && isUsageEvent(event)) sawUsage = true
+      }
       observed = events.length
-      if (fresh.some(isUsageEvent)) {
+      if (started >= 0 || ended >= 0) begun = true
+      progressDirty = true
+      const doneNow = ended >= 0 && ended > started && pending() === 0
+      // Observe usage incrementally using the same snapshot cursor.
+      if (onUsage && !doneNow && !signal.aborted && sawUsage) {
         const usage = usageFromEvents(events)
         onUsage(usage.kind === 'reported' ? usage.totalTokens : undefined)
       }
+      if (onEvents && progressDirty && !signal.aborted && (doneNow || Date.now() - lastProgressAt >= 900)) {
+        lastProgressAt = Date.now()
+        progressDirty = false
+        try { onEvents(events) } catch { /* progress is best effort */ }
+      }
+      return doneNow
     }
-    return done
+    if (onEvents && progressDirty && !signal.aborted && Date.now() - lastProgressAt >= 900) {
+      lastProgressAt = Date.now()
+      progressDirty = false
+      try { onEvents(events) } catch { /* progress is best effort */ }
+    }
+    return ended >= 0 && ended > started && pending() === 0
   }
   // Idleness is asked afresh every poll, so a session that was idle a moment ago
   // and has since picked up queued work never counts as idle.
@@ -389,27 +461,21 @@ export class IsolatedSessionRunner implements AgentRunner {
       if (req.signal.aborted) throw new Error('cancelled before the candidate started')
       child.followup(createUserMessage({ content: [{ type: 'text', text: req.prompt }], source: { kind: 'user' } }))
       const startedAt = Date.now()
-      // Report what the session is doing while it works: activity, and every step so far.
-      let seen = -1
-      const watch = req.onProgress === undefined ? undefined : setInterval(() => {
-        const events = child.session.snapshotEvents(start)
-        if (events.length === seen) return
-        seen = events.length
-        try { req.onProgress!({ ...progressOf(events), trace: traceOf(events, startedAt) }) } catch { /* progress is best effort */ }
-      }, 1000)
-      try {
-        await settled(child, start, req.signal, {}, req.onUsage)
-      } finally {
-        if (watch !== undefined) clearInterval(watch)
+      // Share the settlement poll snapshot cursor so we don't scan events twice per tick.
+      const onEvents = req.onProgress === undefined ? undefined : (events: readonly SessionEvent[]): void => {
+        req.onProgress!({ ...progressOf(events), trace: traceOf(events, startedAt) })
       }
+      await settled(child, start, req.signal, {}, req.onUsage, onEvents)
       const events = child.session.snapshotEvents(start)
       const summary = finalText(events)
       const actual = observedRoute(child)
-      const failure = req.signal.aborted ? undefined : turnFailure(events)
+      const failureDetail = req.signal.aborted ? undefined : turnFailureDetail(events)
+      const failure = failureDetail?.raw ? failureDetail.raw.slice(0, 300) : undefined
       const outside = writesOutside(events, req.cwd)
       return {
         stopReason: req.signal.aborted ? 'aborted' : stopReasonOf(events),
         ...(failure === undefined ? {} : { failure }),
+        ...(failureDetail === undefined ? {} : { failureDetail }),
         ...(outside.length ? { outsideWrites: outside } : {}),
         childId: child.session.id,
         ...(summary === '' ? {} : { summary }),
@@ -523,7 +589,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
   const store = new RunStore(location.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
-    latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
+    latest: async sessionId => store.latestForSession(sessionId),
     warn: message => ctx.logger.warn(message),
   })), 'agent-compare: current state in scoped prompt assembly')
   const preferences = new PreferencesStore(store, defaultPreferences(config.generationMinutes ?? 30))
@@ -595,6 +661,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     parameters: {
       task: { type: 'string', required: true, description: 'The complete task, as the user stated it, plus every requirement and constraint. Every version receives exactly this text.' },
       time_limit_minutes: { type: 'number', description: 'Optional per-version generation budget, 5 to 120 minutes; defaults to the saved conversation setting.' },
+      token_budget: { type: 'number', description: 'Optional per-version reported-token stop threshold (1,000 to 50,000,000); defaults to the saved setting.' },
       mode: { type: 'string', enum: ['same-model', 'cross-model'], description: 'Optional override; defaults to the saved comparison mode. Same-model gives each version a saved style; cross-model uses the saved model for each version.' },
       versions: { type: 'number', description: 'Optional number of versions, 2 to 6; defaults to the saved setting. More versions use more model usage.' },
     },
@@ -796,7 +863,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     },
     async latest(b) {
       if (typeof b.sessionId !== 'string' || !b.sessionId.trim() || b.sessionId.length > 500) throw new HttpError(400, '会话编号无效')
-      const record = (await store.list()).find(record => record.sessionId === b.sessionId)
+      const record = await store.latestForSession(b.sessionId)
       return record ? present(record) : null
     },
     async get(b) { return view(runIdOf(b)) },
@@ -824,17 +891,36 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     },
     async models(b, signal) {
       const agent = await agentFor(b, signal)
-      const controller = (agent.ctx.get('sessionController') ?? ctx.get('sessionController')) as { modelCatalog(): Promise<{ groups: Array<{ id: string; name: string; models: Array<{ id: string; name: string }> }>; failures: Array<{ name: string; message: string }> }> } | undefined
+      const modelMeta = (raw: Record<string, unknown>) => {
+        const ctxRaw = raw.contextWindow ?? raw.context_window ?? raw.maxContextTokens ?? raw.max_context_tokens
+        const maxOutRaw = raw.maxOutputTokens ?? raw.max_output_tokens ?? raw.maxTokens
+        const contextWindow = typeof ctxRaw === 'number' && Number.isFinite(ctxRaw) && ctxRaw > 0 ? Math.floor(ctxRaw) : undefined
+        const maxOutputTokens = typeof maxOutRaw === 'number' && Number.isFinite(maxOutRaw) && maxOutRaw > 0 ? Math.floor(maxOutRaw) : undefined
+        const p = (raw.pricing ?? raw.cost) as Record<string, unknown> | undefined
+        const inRaw = p ? (p.inputPerMillion ?? p.input_per_million ?? p.input) : undefined
+        const outRaw = p ? (p.outputPerMillion ?? p.output_per_million ?? p.output) : undefined
+        const inputPerMillion = typeof inRaw === 'number' && Number.isFinite(inRaw) && inRaw >= 0 ? inRaw : undefined
+        const outputPerMillion = typeof outRaw === 'number' && Number.isFinite(outRaw) && outRaw >= 0 ? outRaw : undefined
+        const currency = p && typeof p.currency === 'string' && p.currency.trim() ? p.currency.trim().slice(0, 12) : undefined
+        const pricingAvailable = inputPerMillion !== undefined || outputPerMillion !== undefined
+        return {
+          ...(contextWindow === undefined ? {} : { contextWindow }),
+          ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+          ...(pricingAvailable ? { pricing: { ...(inputPerMillion === undefined ? {} : { inputPerMillion }), ...(outputPerMillion === undefined ? {} : { outputPerMillion }), ...(currency ? { currency } : {}) } } : {}),
+          pricingAvailable,
+        }
+      }
+      const controller = (agent.ctx.get('sessionController') ?? ctx.get('sessionController')) as { modelCatalog(): Promise<{ groups: Array<{ id: string; name: string; models: Array<Record<string, unknown> & { id: string; name: string }> }>; failures: Array<{ name: string; message: string }> }> } | undefined
       if (controller) {
         const catalog = await controller.modelCatalog()
         if (!catalog.groups.length && catalog.failures.length) throw new HttpError(503, `模型列表读取失败：${catalog.failures.map(p => p.name).join('、')}；可以返回同一模型模式或稍后重试。`)
-        return { current: currentRoute(agent), models: catalog.groups.flatMap(p => p.models.map(m => ({ provider: p.id, providerName: p.name, id: m.id, name: m.name }))) }
+        return { current: currentRoute(agent), models: catalog.groups.flatMap(p => p.models.map(m => ({ provider: p.id, providerName: p.name, id: m.id, name: m.name, ...modelMeta(m) }))) }
       }
       const llm = (agent.ctx.get('llm') ?? ctx.get('llm')) as LlmService | undefined
-      const models: Array<{ provider: string; providerName: string; id: string; name: string }> = []
+      const models: Array<{ provider: string; providerName: string; id: string; name: string; contextWindow?: number; maxOutputTokens?: number; pricing?: { inputPerMillion?: number; outputPerMillion?: number; currency?: string }; pricingAvailable: boolean }> = []
       for (const p of llm?.listProviders() ?? []) {
         const listed = await llm!.listModels(p.id)
-        for (const m of listed) models.push({ provider: p.id, providerName: p.name ?? p.id, id: m.id, name: m.name })
+        for (const m of listed) models.push({ provider: p.id, providerName: p.name ?? p.id, id: m.id, name: m.name, ...modelMeta(m as unknown as Record<string, unknown>) })
       }
       return { current: currentRoute(agent), models }
     },
@@ -848,7 +934,16 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       const follows = typeof b.follows === 'string' && /^[0-9a-f]{8}$/.test(b.follows) ? b.follows : undefined
       if (b.generationMinutes !== undefined && (typeof b.generationMinutes !== 'number' || !Number.isFinite(b.generationMinutes) || b.generationMinutes < 5 || b.generationMinutes > 120)) throw new HttpError(400, '每版生成上限需要在 5 到 120 分钟之间')
       const minutes = b.generationMinutes as number | undefined
+      const hasTokenOverride = Object.hasOwn(b, 'tokenBudget')
+      let tokenBudgetOverride: number | undefined
+      if (hasTokenOverride && b.tokenBudget !== null && b.tokenBudget !== undefined) {
+        if (!validTokenBudget(b.tokenBudget) || b.tokenBudget < 1000 || b.tokenBudget > 50_000_000) {
+          throw new HttpError(400, '每版 token 阈值需要在 1000 到 50000000 之间')
+        }
+        tokenBudgetOverride = b.tokenBudget
+      }
       const saved = await preferences.load(agent.session.id)
+      const effectiveTokenBudget = hasTokenOverride ? tokenBudgetOverride : saved.tokenBudget
       const windowsProcessCompat = b.windowsProcessCompat ?? saved.windowsProcessCompat ?? 'auto'
       if (windowsProcessCompat !== 'auto' && windowsProcessCompat !== 'off') throw new HttpError(400, 'Windows 进程兼容设置无效')
       if (b.exampleKind !== undefined && b.exampleKind !== 'quick' && b.exampleKind !== 'full') throw new HttpError(400, '示例类型无效')
@@ -867,6 +962,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
         origin: { kind: 'panel' },
         windowsProcessCompat,
         ...(minutes === undefined ? {} : { generationMs: minutes * 60_000 }),
+        ...(hasTokenOverride ? (effectiveTokenBudget === undefined ? { tokenBudget: undefined } : { tokenBudget: effectiveTokenBudget }) : {}),
       })
       return present(r)
     },

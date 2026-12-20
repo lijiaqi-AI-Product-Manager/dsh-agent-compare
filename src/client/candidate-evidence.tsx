@@ -29,13 +29,21 @@ export function fmt(ms: number): string {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`
 }
 export function elapsed(c: Cand): number {
-  if (c.verificationHistory?.length) return Object.entries(c.timings).filter(([stage]) => ['installing', 'verifying', 'previewing'].includes(stage))
-    .reduce((sum, [, timing]) => sum + (timing ? Math.max(0, (timing.endedAt ?? (busyStage(c.stage) ? Date.now() : timing.startedAt)) - timing.startedAt) : 0), 0)
-  const timings = Object.entries(c.timings).filter(([s]) => s !== 'ready')
-  const starts = timings.map(([, t]) => t?.startedAt ?? Infinity)
-  const ends = timings.map(([, t]) => t?.endedAt ?? (busyStage(c.stage) ? Date.now() : t?.startedAt ?? 0))
-  const first = Math.min(...starts)
-  return Number.isFinite(first) ? Math.max(...ends) - first : 0
+  const retryStages = c.verificationHistory?.length ? new Set(['installing', 'verifying', 'previewing']) : undefined
+  const now = Date.now()
+  const activeStage = c.stage === 'stopping'
+    ? Object.entries(c.timings)
+      .filter(([stage, timing]) => stage !== 'ready' && timing && timing.endedAt === undefined && (!retryStages || retryStages.has(stage)))
+      .sort((a, b) => (b[1]?.startedAt ?? 0) - (a[1]?.startedAt ?? 0))[0]?.[0]
+    : busyStage(c.stage) ? c.stage : undefined
+  let total = 0
+  for (const [stage, timing] of Object.entries(c.timings)) {
+    if (stage === 'ready' || !timing) continue
+    if (retryStages && !retryStages.has(stage)) continue
+    const end = timing.endedAt ?? (stage === activeStage ? now : timing.startedAt)
+    total += Math.max(0, end - timing.startedAt)
+  }
+  return total
 }
 export function busyStage(s: Stage): boolean {
   return !['ready', 'failed', 'cancelled', 'interrupted', 'queued'].includes(s)

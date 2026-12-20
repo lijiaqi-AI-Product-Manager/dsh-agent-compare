@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Kennzahlen und Ranglistenquellen</a></sub>
 
@@ -36,13 +36,13 @@
 
 ## Vergleich ansehen
 
-[![AgentCompare 4.0.0 in der Vergleichskarte](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![AgentCompare 4.1.0 in der Vergleichskarte](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[24-Sekunden-Demo ansehen](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[24-Sekunden-Demo ansehen](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · Aufnahme und Bildschirmfotos zeigen das laufende Plugin in einer Testumgebung mit Beispieldaten. Dauer und Kosten hängen von Aufgabe und Anbieter ab.
+**4.1.0** · Aufnahme und Bildschirmfotos zeigen das laufende Plugin in einer Testumgebung mit Beispieldaten. Dauer und Kosten hängen von Aufgabe und Anbieter ab.
 
-[![Interaktive Seiten vergleichen](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![Interaktive Seiten vergleichen](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![2–6 Versionen und Stile festlegen, ausführen, ausprobieren und wählen, prüfen und fortsetzen. Produktillustration.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@ Versionen und Stile festlegen → parallel ausführen → ausprobieren und wähl
 
 ## Installation
 
-> **4.0.0** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.0.0 in DSH Web ergänze den Paketnamen um `@4.0.0`
+> **4.1.0** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.1.0 in DSH Web ergänze den Paketnamen um `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Der Befehl installiert das Archiv im Web-Profil `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -144,7 +144,7 @@ Teilen Sie keinen Kontext, die letzten Gesprächsrunden oder ausgewählte Nachri
 
 Wähle **Nur Seiten**, um die Vorschau zu bedienen, oder **Nur Antworten** für die Texte. Auf dem Desktop lässt sich jede der beiden Spalten einzeln scrollen. Auf schmalen Bildschirmen scrollst du die gesamte Seite.
 
-[![Antworten nebeneinander lesen](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![Antworten nebeneinander lesen](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 Bei Fehlern siehst du die Phase, den nächsten Schritt und die verbleibenden Dateien. Identitätsangaben bleiben bis zur Auflösung der Blindwahl verborgen.
 
@@ -153,13 +153,13 @@ Sofern Konfiguration und Umgebungsvariablen keinen Speicherort vorgeben, öffne 
 <details>
 <summary>Galerie und Details zur Aufnahme</summary>
 
-[![Vergleich einrichten](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![Vergleich einrichten](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![Fehlgeschlagener Schritt und Abhilfe](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![Fehlgeschlagener Schritt und Abhilfe](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![Ergebnisse auf Englisch](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![Ergebnisse auf Englisch](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![Vergleichsverlauf](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![Vergleichsverlauf](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -274,6 +274,8 @@ Die [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions
 <a id="whats-new"></a>
 
 ## Neuerungen nach Version
+
+**4.1.0** · Ergänzt strukturierte Fehlerdiagnosen in 15 Kategorien (inkl. `ACCOUNT_QUOTA`), Code-Erklärungen, geschwärzte Technikdetails, Diagnose-Kopie und aktive Phasenzeit. Bietet eine aufgeschlüsselte Eingabe-Untergrenzenschätzung, reale Modellkontext-/Preisangaben und eigene Token-Limits (`1,000–50,000,000`). Erneuert die 2.5D/3D-Walbühne, fügt einen 4-Ansichten-Umschalter (Antwort und Seite / nur Seiten / nur Antworten / nur Schritte) hinzu, verbessert den WCAG 2.1 AA-Kontrast, beschleunigt den O(1)-Verlaufsindex sowie den geteilten Browser-Check und bindet All-Contributors ein.
 
 **4.0.0** · Vergleiche bis zu sechs Varianten, nutze empfohlene Einstellungen und wechsle zwischen Webseiten und Antworten. Neu sind Verbrauchsschätzung, getrenntes Scrollen, elf Oberflächensprachen, Fehlerhilfe und ein wählbarer Ordner für Arbeitskopien.
 

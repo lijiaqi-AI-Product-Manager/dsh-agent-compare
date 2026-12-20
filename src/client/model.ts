@@ -4,6 +4,20 @@ export type Stage = 'queued' | 'preparing' | 'generating' | 'sealing' | 'install
 export interface Check { name: string; outcome: 'passed' | 'failed' | 'skipped' | 'timeout'; reason?: string; durationMs: number; steps?: Array<{ label: string; ok: boolean; detail?: string }> }
 export interface Route { provider?: string; model?: string }
 export interface InstallFailure { kind: string; summary: string; hint: string; code?: string; diagnostic?: string }
+export type CandidateFailureKind =
+  | 'account-quota' | 'rate-limit' | 'auth' | 'context-limit' | 'network'
+  | 'model-error' | 'timeout' | 'token-budget' | 'no-changes' | 'sealing'
+  | 'sandbox' | 'install' | 'preview' | 'interrupted' | 'unknown'
+export interface CandidateFailureFact {
+  kind: CandidateFailureKind
+  stage: Stage
+  code?: string
+  summary: string
+  hint: string
+  retryable: boolean
+  sharedAccountWarning?: true
+  technical?: string
+}
 export interface VerificationRuntime { hostNode: string; platform: string; packageManager: string; packageManagerVersion?: string; windowsProcessCompat?: WindowsCompatEvidence }
 export interface VerificationAttempt { recordedAt: number; durationMs?: number; install?: { failure?: InstallFailure; outcome?: string; runtime?: VerificationRuntime }; error?: { message: string }; checks?: Check[] }
 export type ProjectProfile = 'vite' | 'node-web' | 'node' | 'static' | 'files'
@@ -52,6 +66,8 @@ export interface Cand {
   patchStats?: { files: number; insertions: number; deletions: number; binary: number }
   timings: Partial<Record<Stage, { startedAt: number; endedAt?: number }>>
   error?: { stage: Stage; message: string }
+  failure?: CandidateFailureFact
+  hasSealedCandidate?: boolean
   verdict?: { eligible: boolean; reasons: string[]; warnings: string[] }
   usage?: { kind: 'reported'; totalTokens?: number; inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number } | { kind: 'unknown'; reason: string }
   hasScreenshot?: boolean
@@ -114,4 +130,5 @@ export interface CopyPlan { version: 1; runId: string; rev: number; state: strin
 export interface Legacy { runId: string; task: string; createdAt: number; state: string; legacy: true; unavailable?: true; reason?: string }
 export interface HistoryMeta { version: 1; scope: 'all' | 'session'; query: string; total: number; offset: number; limit: number; hasNext: boolean; onlyUnavailable?: boolean; unavailable?: number }
 export interface ListResult { runs: Run[]; legacy: Legacy[]; isolation: 'own-root' | 'shared-root'; history?: HistoryMeta }
-export interface ModelItem { provider: string; providerName: string; id: string; name: string }
+export interface ModelPricing { inputPerMillion?: number; outputPerMillion?: number; currency?: string }
+export interface ModelItem { provider: string; providerName: string; id: string; name: string; contextWindow?: number; maxOutputTokens?: number; pricing?: ModelPricing; pricingAvailable?: boolean }
