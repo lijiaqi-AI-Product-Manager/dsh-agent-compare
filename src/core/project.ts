@@ -155,11 +155,14 @@ export interface ProfiledProject {
   readonly note?: string
 }
 
-/** Prefer top-level pages. Only fall back to a nested index.html when it is unambiguous. */
+/** Preferred output directories when disambiguating multiple nested index.html files. */
+const PREFERRED_STATIC_DIRS = ['dist', 'build', 'out', 'www', 'public'] as const
+
+/** Prefer top-level pages. Fall back to a unique nested index.html, or a unique match in a preferred output directory. */
 export async function staticEntry(dir: string): Promise<string | undefined> {
   if (existsSync(path.join(dir, 'index.html'))) return 'index.html'
   const pending = ['']
-  let entry: string | undefined
+  const found: string[] = []
   while (pending.length) {
     const parent = pending.pop()!
     const children = await readdir(path.join(dir, parent), { withFileTypes: true }).catch(() => undefined)
@@ -173,12 +176,18 @@ export async function staticEntry(dir: string): Promise<string | undefined> {
       if (child.isDirectory() && !child.name.startsWith('.') && child.name !== 'node_modules') {
         pending.push(path.posix.join(parent, child.name))
       } else if (child.isFile() && child.name === 'index.html') {
-        if (entry) return undefined
-        entry = path.posix.join(parent, child.name)
+        found.push(path.posix.join(parent, child.name))
       }
     }
   }
-  return entry
+  if (found.length === 1) return found[0]
+  if (found.length > 1) {
+    for (const preferred of PREFERRED_STATIC_DIRS) {
+      const exact = `${preferred}/index.html`
+      if (found.includes(exact)) return exact
+    }
+  }
+  return undefined
 }
 
 export async function profileProject(dir: string): Promise<ProfiledProject> {

@@ -8,8 +8,9 @@ import { mkdir, readdir, rm, rmdir } from 'node:fs/promises'
 import { addOwnedWorktree, ALWAYS_EXCLUDED, YARN_RUNTIME_FILES, captureChange, changedPaths, commitTree, dropRefs, ensureWorktreePool, git, gitTry, headCommit, ownedCopyTree, ownedWorktreeAdmin, pinRef, readPatchSha, removeOwnedWorktree, snapshotTree, treeOf, withRepositoryWrite, writePatch, type OwnedCopy } from './git.ts'
 import { adoptAsBranch, AdoptError, CandidateWriteError, checkWritten, pinPreAdopt, preflight, targetChanges, undoAdoption, writeCandidate, type NameStatus } from './adopt.ts'
 import { newFileTransferRef } from './file-transfer.ts'
+import { classifyCandidateFailure, classifyProviderFailure, type ProviderFailureDetail } from './candidate-failure.ts'
 import { installFailure } from './install-failure.ts'
-import { runBrowserCheck, runCommandChecks } from './checks.ts'
+import { launchBrowser, runBrowserCheck, runCommandChecks, type SharedBrowser } from './checks.ts'
 import { acceptanceChanges, buildAcceptance, inspectProject, installArgv, LOCKFILES, managerVersionIssue, profileProject, scriptArgv, staticEntry, type ProfiledProject } from './project.ts'
 import { isPreviewProcess, startScriptPreview, startStaticPreview, startVitePreview, PreviewError, type Preview } from './preview.ts'
 import { createPrivateWorkspace, resolveWorkspace } from './workspace.ts'
@@ -25,7 +26,7 @@ import { defaultStyleChoices, strategyFor } from './styles.ts'
 import { readTrace, traceFile, writeTrace, type Trace } from './trace.ts'
 import { copyTree, manifestDigests, removeTree, sameManifests, stageManifests, warmable } from './deps-warm.ts'
 import { EMPTY_HOST_STOP, EMPTY_TOKEN_STOP, MODEL_FAILURE, textPrefix } from './text.ts'
-import { CANDIDATE_LABELS, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, validTokenBudget, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
+import { CANDIDATE_LABELS, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, validTokenBudget, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateFailureFact, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
 
 export interface AgentRunRequest {
   readonly label: CandidateLabel
@@ -60,6 +61,8 @@ export interface AgentRunResult {
   readonly trace?: Trace
   /** What the model service reported when the turn ended in an error. */
   readonly failure?: string
+  /** Structured provider failure details when available from the host session. */
+  readonly failureDetail?: ProviderFailureDetail
   /** Absolute paths its own completed file writes reached outside its working directory. */
   readonly outsideWrites?: readonly string[]
 }
@@ -137,6 +140,7 @@ interface LiveRun {
   managerFailure?: string
   warm?: WarmInstall
   warmStarted?: boolean
+  sharedBrowserPromise?: Promise<SharedBrowser | undefined>
   readonly record: RunRecord
   readonly hostContext: unknown
   readonly controller: AbortController
@@ -384,8 +388,9 @@ export class Comparer {
       try { await this.driveCandidate(lr, c, preparation[i]!.complete, allPrepared) }
       catch (error) { lr.controller.abort(error); throw error }
     }))
-    // Every version has installed or failed; the shared warm install is no longer needed.
+    // Every version has installed or failed; the shared warm install and browser are no longer needed.
     if (lr.warm) { const warm = lr.warm; delete lr.warm; warm.stop(); await warm.ready; await removeTree(warm.dir).catch(() => {}) }
+    await this.closeSharedBrowser(lr)
     if (settled.some(result => result.status === 'rejected')) {
       record.state = 'interrupted'
     } else if (record.state === 'running') {
@@ -498,18 +503,23 @@ export class Comparer {
           if (progress.incompleteUsage) return
           c.progress = { ...progress, incompleteUsage: true }
           delete c.progress.tokens
-        } else {
-          if (total < limit * 0.8 || (warned && total < limit)) return
-          c.progress = { ...progress, tokens: total }
-          delete c.progress.incompleteUsage
-          warned = true
-          if (total >= limit) {
-            c.generation = { ended: 'token-budget' }
-            met.abort()
-          }
+          lastSave = Date.now()
+          void this.persist(record).catch(() => {})
+          return
         }
-        lastSave = Date.now()
-        void this.persist(record).catch(() => {})
+        const crossedWarn = !warned && total >= limit * 0.8
+        const crossedLimit = total >= limit
+        c.progress = { ...progress, tokens: total }
+        delete c.progress.incompleteUsage
+        if (crossedWarn || crossedLimit) warned = true
+        if (crossedLimit) {
+          c.generation = { ended: 'token-budget' }
+          met.abort()
+        }
+        if (crossedWarn || crossedLimit || Date.now() - lastSave > 3000) {
+          lastSave = Date.now()
+          void this.persist(record).catch(() => {})
+        }
       }
       // Steps are written in order, each write replacing the last; a reader sees the latest whole trace.
       const traceTarget = traceFile(this.store.artifacts(record.runId), c.label)
@@ -562,7 +572,10 @@ export class Comparer {
       c.generation = met.signal.aborted ? { ended: 'token-budget' } : stoppedByTime
         ? { ended: 'budget' }
         : result.stopReason === 'completed' ? { ended: 'completed' } : { ended: 'agent-stopped', stopReason: result.stopReason }
-      await this.sealAndVerify(lr, c, signal, enter, stoppedByTime || met.signal.aborted ? undefined : result.failure)
+      const providerDetail: ProviderFailureDetail | undefined = stoppedByTime || met.signal.aborted
+        ? undefined
+        : result.failureDetail ?? (result.failure !== undefined ? { message: result.failure, raw: result.failure } : undefined)
+      await this.sealAndVerify(lr, c, signal, enter, stoppedByTime || met.signal.aborted ? undefined : result.failure, providerDetail)
     } catch (error) {
       const stage = c.stage === 'stopping' ? (Object.entries(c.timings).find(([, t]) => t?.endedAt === undefined)?.[0] as CandidateStage | undefined) ?? 'queued' : c.stage
       // `signal` is the user's stop; the generation budget is separate and ends as a failure.
@@ -570,11 +583,23 @@ export class Comparer {
         c.stage = 'cancelled'
       } else {
         c.stage = 'failed'
-        c.error = { stage: error instanceof StageFailure ? error.stage : stage, message: String((error as Error).message ?? error).slice(0, 2000) }
+        const targetStage = error instanceof StageFailure ? error.stage : stage
+        const message = String((error as Error).message ?? error).slice(0, 2000)
+        c.error = { stage: targetStage, message }
+        c.failure = error instanceof StageFailure && error.failure
+          ? error.failure
+          : classifyCandidateFailure({
+            stage: targetStage,
+            message,
+            ...(c.generation?.ended ? { generationEnded: c.generation.ended } : {}),
+            ...(c.generation?.ended === 'budget' ? { timeoutMinutes: Math.round(record.budget.generationMs / 60_000) } : {}),
+            ...(c.install?.failure && targetStage === 'installing' ? { installFailure: c.install.failure } : {}),
+          })
       }
       if (error instanceof ProcessStopError) {
         c.stopUnconfirmed = true
         c.error = { stage, message: error.message }
+        c.failure = classifyCandidateFailure({ stage, message: error.message })
       }
       for (const t of Object.values(c.timings)) if (t && t.endedAt === undefined) t.endedAt = Date.now()
       await this.stopPreview(lr, c.label)
@@ -587,7 +612,7 @@ export class Comparer {
   }
 
   /** Freeze what the copy holds, then run the full acceptance on it. Ends in `ready` or throws. */
-  private async sealAndVerify(lr: LiveRun, c: Candidate, signal: AbortSignal, enter: (s: CandidateStage) => Promise<void>, failure?: string): Promise<void> {
+  private async sealAndVerify(lr: LiveRun, c: Candidate, signal: AbortSignal, enter: (s: CandidateStage) => Promise<void>, failure?: string, failureDetail?: ProviderFailureDetail): Promise<void> {
     const record = lr.record
     const repo = record.baseline.repoRoot
     const dir = c.dir!
@@ -601,18 +626,28 @@ export class Comparer {
     const answer = change.touched.length === 0 && (c.summary ?? '').trim() !== '' && c.generation?.ended !== 'token-budget'
       && (nothingToRun(record) || c.generation?.ended === 'completed')
     if (change.touched.length === 0 && !answer) {
-      // A model service that kept failing after DSH's retries is the reason,
-      // not sealing: say so with what the service returned.
-      if (failure !== undefined && c.generation?.ended === 'agent-stopped' && c.generation.stopReason === 'error') {
-        throw new StageFailure('generating', `${MODEL_FAILURE}\n模型服务返回：${failure}`)
+      // A model service that failed (quota, rate limit, auth, upstream error) is
+      // the cause, never sealing: classify it accurately with what the service returned.
+      if (failure !== undefined || failureDetail !== undefined) {
+        const detail = failureDetail ?? { message: failure, raw: failure }
+        const fact = classifyProviderFailure(detail)
+        const shown = detail.raw ?? [detail.code, detail.message].filter(Boolean).join(' · ')
+        throw new StageFailure('generating', `${MODEL_FAILURE}\n模型服务返回：${shown}`, fact)
       }
       // The agent's own account is the only clue to why (e.g. sandbox denials); show its start.
       const why = (c.summary ?? '').replace(/```[\s\S]*?```/g, '').trim().slice(0, 600)
-      if (c.generation?.ended === 'token-budget') throw new StageFailure('generating', EMPTY_TOKEN_STOP)
+      if (c.generation?.ended === 'token-budget') {
+        throw new StageFailure('generating', EMPTY_TOKEN_STOP, classifyCandidateFailure({ stage: 'generating', message: EMPTY_TOKEN_STOP, kind: 'token-budget', generationEnded: 'token-budget' }))
+      }
+      const timeoutMinutes = Math.round(record.budget.generationMs / 60_000)
       const ended = c.generation?.ended === 'budget'
-        ? `超出生成时间预算（${Math.round(record.budget.generationMs / 60_000)} 分钟）时还没有改动任何文件。`
+        ? `超出生成时间预算（${timeoutMinutes} 分钟）时还没有改动任何文件。`
         : c.generation?.ended === 'agent-stopped' ? `Agent 没有正常结束（${c.generation.stopReason}），也没有改动任何文件。` : 'Agent 没有改动任何文件。'
-      throw new StageFailure('sealing', `${ended}${why ? `\nAgent 的说明：${why}` : ''}`)
+      const msg = `${ended}${why ? `\nAgent 的说明：${why}` : ''}`
+      const fact = c.generation?.ended === 'budget'
+        ? classifyCandidateFailure({ stage: 'sealing', message: msg, kind: 'timeout', generationEnded: 'budget', timeoutMinutes })
+        : classifyCandidateFailure({ stage: 'sealing', message: msg, kind: 'no-changes' })
+      throw new StageFailure('sealing', msg, fact)
     }
     const artifacts = this.store.artifacts(record.runId)
     c.patchFile = path.join(artifacts, `${c.label}.patch`)
@@ -639,7 +674,7 @@ export class Comparer {
     const v = await this.verifyCopy(record.acceptance, dir, copy, c.candidateTree, path.join(artifacts, c.label), signal, enter, async evidence => {
       Object.assign(c, evidence)
       await this.persist(record)
-    }, { projectPath: record.baseline.projectPath, answerOnly: c.result === 'answer', warm: lr.warm })
+    }, { projectPath: record.baseline.projectPath, answerOnly: c.result === 'answer', warm: lr.warm, sharedBrowser: () => this.sharedBrowser(lr) })
     if (v.preview) lr.previews.set(c.label, v.preview.handle)
     if (v.install) c.install = v.install
     if (v.execution) c.execution = v.execution
@@ -682,7 +717,7 @@ export class Comparer {
       ;(c.verificationHistory ??= []).push({ recordedAt: Date.now(), ...(durationMs === undefined ? {} : { durationMs }), ...(c.install ? { install: c.install } : {}), ...(c.checks ? { checks: c.checks } : {}), ...(c.error ? { error: c.error } : {}) })
       for (const stage of ['installing', 'verifying', 'previewing', 'ready'] as const) delete c.timings[stage]
       delete c.install; delete c.checks; delete c.checkedTree; delete c.drift; delete c.preview
-      delete c.screenshot; delete c.mobileScreenshot; delete c.verdict; delete c.execution; delete c.error; delete c.previewNote
+      delete c.screenshot; delete c.mobileScreenshot; delete c.verdict; delete c.execution; delete c.error; delete c.failure; delete c.previewNote
       // An answer stays an answer; a files result is decided again by the new attempt.
       if (c.result !== 'answer') delete c.result
       c.stage = 'installing'; c.timings.installing = { startedAt: Date.now() }
@@ -707,12 +742,19 @@ export class Comparer {
           const stage = error instanceof StageFailure ? error.stage : c.stage === 'stopping'
             ? (Object.entries(c.timings).find(([, timing]) => timing?.endedAt === undefined)?.[0] as CandidateStage | undefined) ?? 'installing' : c.stage
           c.stage = signal.aborted ? 'cancelled' : 'failed'
-          c.error = { stage, message: signal.aborted && !(error instanceof ProcessStopError) ? '重新验收已停止；封存内容仍保留' : String((error as Error).message ?? error).slice(0, 2000) }
+          const retryMsg = signal.aborted && !(error instanceof ProcessStopError) ? '重新验收已停止；封存内容仍保留' : String((error as Error).message ?? error).slice(0, 2000)
+          c.error = { stage, message: retryMsg }
+          if (!signal.aborted) {
+            c.failure = error instanceof StageFailure && error.failure
+              ? error.failure
+              : classifyCandidateFailure({ stage, message: retryMsg, ...(c.install?.failure && stage === 'installing' ? { installFailure: c.install.failure } : {}) })
+          }
           if (error instanceof ProcessStopError) c.stopUnconfirmed = true
           for (const timing of Object.values(c.timings)) if (timing && timing.endedAt === undefined) timing.endedAt = Date.now()
           await this.stopPreview(lr, label)
           delete c.preview
         } finally {
+          await this.closeSharedBrowser(lr)
           record.state = 'judging'; record.checksFavoured = favoured(record.candidates)
           await this.persist(record)
         }
@@ -752,6 +794,7 @@ export class Comparer {
     }
     const failedWhy = cand.error?.message
     delete cand.error
+    delete cand.failure
     cand.generation ??= { ended: /预算/.test(failedWhy ?? '') ? 'budget' : 'agent-stopped', ...(cand.stopReason ? { stopReason: cand.stopReason } : {}) }
     if (record.state === 'interrupted') record.state = 'judging'
     await enter('sealing')
@@ -762,15 +805,24 @@ export class Comparer {
       } catch (error) {
         const failedStage = cand.stage
         cand.stage = signal.aborted ? 'cancelled' : 'failed'
-        if (!signal.aborted) cand.error = { stage: error instanceof StageFailure ? error.stage : failedStage, message: String((error as Error).message ?? error).slice(0, 2000) }
+        if (!signal.aborted) {
+          const salvageMsg = String((error as Error).message ?? error).slice(0, 2000)
+          const salvageStage = error instanceof StageFailure ? error.stage : failedStage
+          cand.error = { stage: salvageStage, message: salvageMsg }
+          cand.failure = error instanceof StageFailure && error.failure
+            ? error.failure
+            : classifyCandidateFailure({ stage: salvageStage, message: salvageMsg, ...(cand.install?.failure && salvageStage === 'installing' ? { installFailure: cand.install.failure } : {}) })
+        }
         if (error instanceof ProcessStopError) {
           cand.stopUnconfirmed = true
           cand.error = { stage: failedStage, message: error.message }
+          cand.failure = classifyCandidateFailure({ stage: failedStage, message: error.message })
         }
         for (const t of Object.values(cand.timings)) if (t && t.endedAt === undefined) t.endedAt = Date.now()
         await this.stopPreview(lr, label)
         delete cand.preview
       }
+      await this.closeSharedBrowser(lr)
       record.checksFavoured = favoured(record.candidates)
       await this.persist(record)
     })().catch(() => {})
@@ -787,7 +839,7 @@ export class Comparer {
    * an HTML page is served as files; anything else has no live page. A result
    * without a live page is judged by its files, or by the answer alone.
    */
-  private async verifyCopy(acceptance: Acceptance, dir: string, copy: OwnedCopy, sealedTree: string, shotBase: string, signal: AbortSignal, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, scope: { projectPath?: string; answerOnly?: boolean; warm?: WarmInstall } = {}): Promise<{
+  private async verifyCopy(acceptance: Acceptance, dir: string, copy: OwnedCopy, sealedTree: string, shotBase: string, signal: AbortSignal, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, scope: { projectPath?: string; answerOnly?: boolean; warm?: WarmInstall; sharedBrowser?: () => Promise<SharedBrowser | undefined> } = {}): Promise<{
     install?: NonNullable<Candidate['install']>
     execution?: NonNullable<Candidate['execution']>
     checks: CheckResult[]
@@ -816,13 +868,13 @@ export class Comparer {
     const sharedCommands = acceptance.checks.commands.length > 0
     // Installing serves the shared commands, or a server the project needs to show itself.
     if (!usable || !(sharedCommands || project.profile === 'vite' || project.profile === 'node-web')) {
-      return this.serveFiles(acceptance, projectDir, dir, project, shotBase, signal, driftOf, checkedTree, enter, project.note)
+      return this.serveFiles(acceptance, projectDir, dir, project, shotBase, signal, driftOf, checkedTree, enter, project.note, scope.sharedBrowser)
     }
-    return this.verifyNodeCopy(acceptance, dir, projectDir, copy, project, shotBase, signal, driftOf, checkedTree, enter, onEvidence, scope.warm)
+    return this.verifyNodeCopy(acceptance, dir, projectDir, copy, project, shotBase, signal, driftOf, checkedTree, enter, onEvidence, scope.warm, scope.sharedBrowser)
   }
 
   /** No installation: serve an HTML page as files when there is one, otherwise keep the files as the result. */
-  private async serveFiles(acceptance: Acceptance, projectDir: string, dir: string, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, note?: string): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview?: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; result?: 'files'; previewNote?: string }> {
+  private async serveFiles(acceptance: Acceptance, projectDir: string, dir: string, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, note?: string, sharedBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview?: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; result?: 'files'; previewNote?: string }> {
     const entry = project.profile === 'files' ? undefined : project.entry ?? await staticEntry(projectDir)
     if (entry === undefined) {
       return { checks: [], checkedTree, drift: await driftOf(), result: 'files', ...(note ? { previewNote: note } : {}) }
@@ -837,11 +889,11 @@ export class Comparer {
       return { checks: [], checkedTree, drift: await driftOf(), result: 'files', previewNote: `页面服务没有启动：${(error as Error).message}${said ? `（${said}）` : ''}` }
     }
     const preview = { handle, info: { url: handle.url, port: handle.port, pid: handle.pid, kind: 'static' as const, cwd: projectDir, ...(handle.inProcess ? { inProcess: true as const } : {}) } }
-    return this.finishPreview(acceptance, [], preview, shotBase, signal, driftOf, checkedTree, note)
+    return this.finishPreview(acceptance, [], preview, shotBase, signal, driftOf, checkedTree, note, sharedBrowser)
   }
 
   /** Install, run the shared commands, then serve: Vite's build, or the project's server script. */
-  private async verifyNodeCopy(acceptance: Acceptance, dir: string, projectDir: string, copy: OwnedCopy, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, warm?: WarmInstall): Promise<{
+  private async verifyNodeCopy(acceptance: Acceptance, dir: string, projectDir: string, copy: OwnedCopy, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, warm?: WarmInstall, sharedBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{
     install?: NonNullable<Candidate['install']>
     execution?: NonNullable<Candidate['execution']>
     checks: CheckResult[]
@@ -895,7 +947,7 @@ export class Comparer {
       if (issue) {
         // A command that cannot be found says so, so the card can point to the runtime install.
         const message = issue.replace('；未请求模型。', '；未开始本次依赖安装。') + (unavailable?.includes(COMMAND_MISSING) ? `\n${unavailable}` : '')
-        if (strict) throw new StageFailure('installing', message)
+        if (strict) throw new StageFailure('installing', message, classifyCandidateFailure({ stage: 'installing', message }))
         return degrade(message)
       }
     }
@@ -915,7 +967,7 @@ export class Comparer {
     if (r.code !== 0 || r.timedOut) {
       const reason = failure!
       const message = `${reason.summary}。${reason.hint}${inst.frozen ? `\n仍使用锁文件 ${info.lockfile} 冻结安装，不改用非冻结安装。` : ''}${reason.diagnostic ? `\n${reason.diagnostic}` : ''}`
-      if (strict) throw new StageFailure('installing', message)
+      if (strict) throw new StageFailure('installing', message, classifyCandidateFailure({ stage: 'installing', message, installFailure: reason }))
       return { ...await degrade(`依赖安装失败，没有启动项目服务：${reason.summary}`), install: currentInstall(), execution: { enforcement } }
     }
 
@@ -958,12 +1010,31 @@ export class Comparer {
     }
     // The page can be tried while its acceptance still runs.
     await onEvidence?.({ preview: preview.info })
-    const finished = await this.finishPreview(acceptance, checks, preview, shotBase, signal, driftOf, checkedTree, previewNote)
+    const finished = await this.finishPreview(acceptance, checks, preview, shotBase, signal, driftOf, checkedTree, previewNote, sharedBrowser)
     return { ...finished, install: currentInstall(), execution: { enforcement } }
   }
 
+  /** Lazily launch one shared Chromium instance per live run to avoid repeated browser cold starts. */
+  private sharedBrowser(lr: LiveRun): Promise<SharedBrowser | undefined> {
+    if (!lr.sharedBrowserPromise) {
+      lr.sharedBrowserPromise = launchBrowser()
+        .then(res => ('error' in res ? undefined : res.browser))
+        .catch(() => undefined)
+    }
+    return lr.sharedBrowserPromise
+  }
+
+  /** Close a run's shared Chromium instance if one was started. */
+  private async closeSharedBrowser(lr: LiveRun): Promise<void> {
+    const pending = lr.sharedBrowserPromise
+    delete lr.sharedBrowserPromise
+    if (!pending) return
+    const browser = await pending.catch(() => undefined)
+    await browser?.close().catch(() => {})
+  }
+
   /** Run the page acceptance on a live preview; the preview stops if anything after it fails. */
-  private async finishPreview(acceptance: Acceptance, checks: CheckResult[], preview: { info: PreviewInfo; handle: Preview }, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, previewNote?: string): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; previewNote?: string }> {
+  private async finishPreview(acceptance: Acceptance, checks: CheckResult[], preview: { info: PreviewInfo; handle: Preview }, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, previewNote?: string, getBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; previewNote?: string }> {
     let screenshot: string | undefined
     let mobileScreenshot: string | undefined
     try {
@@ -973,7 +1044,8 @@ export class Comparer {
         // The default static check must open the same page as the panel, including its resource base.
         const page = preview.info.kind === 'static' && (check.path ?? '/') === '/'
           ? { ...check, path: new URL(preview.info.url).pathname } : check
-        const b = await runBrowserCheck(preview.info.url, page, `${shotBase}.png`)
+        const browser = await getBrowser?.()
+        const b = await runBrowserCheck(preview.info.url, page, `${shotBase}.png`, browser)
         checks.push(b)
         screenshot = b.screenshot
         mobileScreenshot = b.mobileScreenshot
@@ -1718,8 +1790,20 @@ export class Comparer {
       if (!SETTLED.has(c.stage)) {
         // A version stopped while it was still generating may not have written
         // anything yet. Say so, so nothing offers to verify an empty copy.
+        const prevStage = c.stage
         const untouched = c.stage === 'generating' && await this.copyUnchanged(r, c).catch(() => false)
-        c.error = { stage: c.stage, message: untouched ? EMPTY_HOST_STOP : '宿主在这一步进行时停止了' }
+        const msg = untouched ? EMPTY_HOST_STOP : '宿主在这一步进行时停止了'
+        const now = Date.now()
+        // Close open stage timings at the last observed activity so a later
+        // salvage or retry cannot turn an idle restart gap into multi-hour elapsed time.
+        for (const t of Object.values(c.timings)) {
+          if (t && t.endedAt === undefined) {
+            const fallbackEnd = c.progress?.lastActivityAt ?? t.startedAt
+            t.endedAt = Math.min(now, Math.max(t.startedAt, fallbackEnd))
+          }
+        }
+        c.error = { stage: prevStage, message: msg }
+        c.failure = classifyCandidateFailure({ stage: prevStage, message: msg, interrupted: true })
         c.stage = 'interrupted'
         changed = true
       }
@@ -1771,6 +1855,7 @@ export class Comparer {
     await Promise.allSettled([...this.live.values()].map(lr => lr.done))
     const errors: unknown[] = []
     for (const lr of this.live.values()) {
+      await this.closeSharedBrowser(lr)
       let changed = false
       for (const key of [...lr.previews.keys()]) {
         try {
@@ -1933,7 +2018,7 @@ function needsRecovery(r: RunRecord): boolean {
 }
 
 class StageFailure extends Error {
-  constructor(readonly stage: CandidateStage, message: string) {
+  constructor(readonly stage: CandidateStage, message: string, readonly failure?: CandidateFailureFact) {
     super(message)
   }
 }

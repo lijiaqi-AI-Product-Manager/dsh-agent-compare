@@ -22,7 +22,18 @@ export function installFailure(result: Pick<RunResult, 'stdout' | 'stderr' | 'ti
     return fact('filesystem', 'Windows 宿主无法向工作副本授予写入权限', '检查副本所在磁盘的权限和宿主配置。修正后可重新验收原候选。', 'WIN32_ACCESS_DENIED')
   }
   const filesystem = /\b(?:EACCES|EPERM|EROFS|EBUSY|ENOSPC|EDQUOT|EMFILE|ENFILE|ENOENT)\b/.exec(output)?.[0]
-  if (filesystem) return fact('filesystem', '安装时的文件或磁盘操作失败', /ENOSPC|EDQUOT/.test(filesystem) ? '释放磁盘空间或检查配额后重新验收原候选。' : '检查候选目录权限、被占用的文件和可用文件句柄，再重新验收原候选。', filesystem)
+  if (filesystem) {
+    const hint = /^(?:ENOSPC|EDQUOT)$/.test(filesystem)
+      ? '释放磁盘空间或检查配额后重新验收原候选。'
+      : /^(?:EACCES|EPERM|EROFS)$/.test(filesystem)
+        ? '检查候选目录的访问权限和只读状态，再重新验收原候选。'
+        : filesystem === 'EBUSY'
+          ? '确认没有其他进程占用相关文件，再重新验收原候选。'
+          : /^(?:EMFILE|ENFILE)$/.test(filesystem)
+            ? '关闭不需要的进程或文件句柄，再重新验收原候选。'
+            : '检查安装日志中指出的文件路径；目前不能仅凭此代码判断具体原因。修正后可重新验收原候选。'
+    return fact('filesystem', '安装时的文件系统操作失败', hint, filesystem)
+  }
   const lock = /\b(?:ERR_PNPM_OUTDATED_LOCKFILE|ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE|ERR_PNPM_LOCKFILE_CONFIG_MISMATCH|ERR_PNPM_NO_LOCKFILE|ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY|YN0028)\b/.exec(output)?.[0]
   if (lock || /(?:package\.json|package-lock\.json|npm-shrinkwrap\.json)[\s\S]{0,300}(?:in sync|out of sync)|(?:Missing: .+ from lock file|Invalid: lock file's)/i.test(output)) return fact('lockfile', '锁文件与依赖定义不一致', '先让依赖声明与锁文件保持一致，再开始新的比较；当前封存版本不会被重写，也不会改用非冻结安装。', lock)
   return fact('unknown', '依赖安装失败，原因尚未确定', '展开安装日志查看具体错误。修正环境后可重新验收原候选；不能把这次失败直接归因于锁文件。')

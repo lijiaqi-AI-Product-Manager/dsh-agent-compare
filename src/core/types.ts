@@ -129,6 +129,34 @@ export interface CheckResult {
   readonly steps?: ReadonlyArray<{ readonly label: string; readonly ok: boolean; readonly detail?: string }>
 }
 
+export type CandidateFailureKind =
+  | 'account-quota'
+  | 'rate-limit'
+  | 'auth'
+  | 'context-limit'
+  | 'network'
+  | 'model-error'
+  | 'timeout'
+  | 'token-budget'
+  | 'no-changes'
+  | 'sealing'
+  | 'sandbox'
+  | 'install'
+  | 'preview'
+  | 'interrupted'
+  | 'unknown'
+
+export interface CandidateFailureFact {
+  readonly kind: CandidateFailureKind
+  readonly stage: CandidateStage
+  readonly code?: string
+  readonly summary: string
+  readonly hint: string
+  readonly retryable: boolean
+  readonly sharedAccountWarning?: true
+  readonly technical?: string
+}
+
 export interface StageError {
   readonly stage: CandidateStage
   readonly message: string
@@ -240,6 +268,8 @@ export interface Candidate {
   verdict?: Verdict
   timings: Partial<Record<CandidateStage, { startedAt: number; endedAt?: number }>>
   error?: StageError
+  /** Structured failure fact with plain-language cause, next action, and redacted technical text. */
+  failure?: CandidateFailureFact
   /** Retain the copy when termination of a project process tree is unconfirmed. */
   stopUnconfirmed?: boolean
 }

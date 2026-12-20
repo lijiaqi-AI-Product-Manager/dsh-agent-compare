@@ -23,6 +23,8 @@ export declare function repoKey(repo: string): string;
 export declare class RunStore {
     private readonly historyCache;
     private historyCacheBytes;
+    private readonly sessionLatest;
+    private sessionIndexReady;
     readonly runsDir: string;
     readonly worktreesDir: string;
     readonly artifactsDir: string;
@@ -40,6 +42,7 @@ export declare class RunStore {
     load(runId: string): Promise<RunRecord | undefined>;
     loadLegacy(runId: string): Promise<LegacySummary | undefined>;
     list(): Promise<RunRecord[]>;
+    latestForSession(sessionId: string): Promise<RunRecord | undefined>;
     listAll(): Promise<{
         current: RunRecord[];
         legacy: LegacySummary[];

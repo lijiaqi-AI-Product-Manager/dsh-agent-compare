@@ -1,10 +1,12 @@
-import { MIN_CANDIDATES, MAX_CANDIDATES, type AgentRoute, type StartInput } from '../core/index.ts'
+import { MIN_CANDIDATES, MAX_CANDIDATES, validTokenBudget, type AgentRoute, type StartInput } from '../core/index.ts'
 import { comparisonPlan, type AbPreferences } from './preferences.ts'
 
 export interface StartToolArgs {
   task: string
   mode?: 'same-model' | 'cross-model'
   time_limit_minutes?: number
+  /** Optional per-version reported-token stop threshold. */
+  token_budget?: number
   /** 2–6 versions; defaults to the saved setting. */
   versions?: number
 }
@@ -29,6 +31,10 @@ export async function startToolComparison<A extends { session: { id: string } }>
   const saved = await ports.preferences(exec.agent.session.id)
   const minutes = args.time_limit_minutes ?? saved.generationMinutes
   if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 5 || minutes > 120) throw new Error('每版生成上限需要在 5 到 120 分钟之间')
+  const tokenBudget = args.token_budget ?? saved.tokenBudget
+  if (args.token_budget !== undefined && (!validTokenBudget(args.token_budget) || args.token_budget < 1000 || args.token_budget > 50_000_000)) {
+    throw new Error('每版 token 阈值需要在 1000 到 50000000 之间')
+  }
   const plan = comparisonPlan(saved, ports.currentRoute(exec.agent), { ...(args.mode ? { mode: args.mode } : {}), ...(args.versions ? { versions: args.versions } : {}) })
   const repo = await ports.repoFor(exec.agent, exec.signal)
   exec.signal.throwIfAborted()
@@ -40,6 +46,7 @@ export async function startToolComparison<A extends { session: { id: string } }>
     sessionId: exec.agent.session.id,
     origin: { kind: 'tool', ...(exec.callId ? { id: exec.callId } : {}) },
     generationMs: minutes * 60_000,
+    ...(tokenBudget === undefined ? {} : { tokenBudget }),
     windowsProcessCompat: saved.windowsProcessCompat ?? 'auto',
   })
   // No listener on the short-lived tool signal: the admitted run has explicit

@@ -22,7 +22,7 @@ type Call = <T>(method: string, body: Record<string, unknown>, signal?: AbortSig
 
 const ROLE: Record<ContextEntry['role'], string> = { user: '你', assistant: '助手', summary: '摘要', note: '比较结果' }
 
-export function ConversationContextControl({ sessionId, mode, turns, selected, disabled, call, onMode, onTurns, onSelected }: {
+export function ConversationContextControl({ sessionId, mode, turns, selected, disabled, call, onMode, onTurns, onSelected, onContextChars }: {
   sessionId: string
   mode: ContextMode
   turns: number
@@ -32,6 +32,7 @@ export function ConversationContextControl({ sessionId, mode, turns, selected, d
   onMode(mode: ContextMode): void
   onTurns(turns: number): void
   onSelected(entries: SelectedMessage[]): void
+  onContextChars?(chars: number): void
 }): React.ReactElement {
   const [picking, setPicking] = useState(false)
   const [entries, setEntries] = useState<ContextEntry[]>()
@@ -42,6 +43,9 @@ export function ConversationContextControl({ sessionId, mode, turns, selected, d
   const key = JSON.stringify([sessionId, mode, turns, selected, mode === 'selected' ? attempt : 0])
   const preview = snapshot?.key === key ? snapshot.value : undefined
   const previewError = snapshot?.key === key ? snapshot.error : undefined
+  useEffect(() => {
+    onContextChars?.(mode === 'none' ? 0 : preview?.chars ?? 0)
+  }, [mode, preview?.chars, onContextChars])
   useEffect(() => {
     if (mode === 'none') return
     const controller = new AbortController()

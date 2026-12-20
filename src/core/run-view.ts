@@ -4,17 +4,37 @@ import { blindEvidence, noChangeMessage } from './blind-view.ts'
 import { checksScore } from './checks.ts'
 import { fileTransferDirectory } from './file-transfer.ts'
 import { COMMAND_MISSING } from './project-process.ts'
+import { MODEL_FAILURE } from './text.ts'
 import { maskStyle } from './trace.ts'
-import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts'
+import type { Acceptance, AgentRoute, Candidate, CandidateFailureFact, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts'
 
 const REVEALED_STATES = new Set(['revealed', 'adopting', 'adopted', 'recovery'])
+
+/** Only exact, backend-authored no-change summaries may suppress salvage. */
+export function isKnownNoChanges(error: Candidate['error']): boolean {
+  if (!error) return false
+  if (noChangeMessage(error) !== undefined) return true
+  const firstLine = error.message.split('\n', 1)[0] ?? ''
+  return firstLine === 'Agent 没有改动任何文件.'
+    || firstLine === 'Agent 没有改动任何文件。'
+    || firstLine === MODEL_FAILURE
+    || firstLine === '宿主在这一步进行时停止了；副本里没有改动任何文件。'
+    || /^超出生成时间预算（\d+ 分钟）时还没有改动任何文件。$/.test(firstLine)
+    || /^Agent 没有正常结束（[^\r\n]*），也没有改动任何文件。$/.test(firstLine)
+}
 
 /** An inspectable copy is not proof of edits. Sealing checks its ownership again. */
 export function canSalvage(r: RunRecord, c: Candidate): boolean {
   return (r.state === 'judging' || r.state === 'interrupted') && r.copiesReleasedAt === undefined
     && (c.stage === 'failed' || c.stage === 'interrupted') && !c.stopUnconfirmed
-    && (c.error?.stage === 'generating' || c.error?.stage === 'sealing') && !noChangeMessage(c.error)
+    && (c.error?.stage === 'generating' || c.error?.stage === 'sealing') && !isKnownNoChanges(c.error)
     && !!c.ownerToken && !!c.dir && existsSync(c.dir)
+}
+
+function hasSealedCopy(c: Candidate): boolean {
+  return c.dir !== undefined && existsSync(c.dir) && c.ownerToken !== undefined
+    && c.candidateCommit !== undefined && c.candidateTree !== undefined
+    && c.patchFile !== undefined && existsSync(c.patchFile) && c.patchSha256 !== undefined
 }
 
 function failureRetention(c: Candidate): PublicCandidate['failureRetention'] {
@@ -125,11 +145,14 @@ export interface PublicCandidate {
   readonly touchedFiles?: string[]
   readonly timings: Candidate['timings']
   readonly error?: Candidate['error']
+  readonly failure?: CandidateFailureFact
   readonly verdict?: Verdict
   readonly usage?: Usage
   readonly install?: Candidate['install']
   readonly verificationHistory?: Candidate['verificationHistory']
   readonly canRetryVerification: boolean
+  /** A sealed candidate copy and its recorded patch are still present; this does not imply retry eligibility. */
+  readonly hasSealedCandidate: boolean
   /** The failure was a project command that could not be found, so installing a runtime may let a retry pass. */
   readonly commandMissing?: true
   readonly hasScreenshot: boolean
@@ -175,6 +198,7 @@ export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance'
 export function publicView(r: RunRecord): PublicRun {
   // An open comparison shows identities from the start; a blind one after the pick.
   const revealed = identitiesShown(r)
+  const allFailed = r.state !== 'running' && r.candidates.every(item => item.stage !== 'ready')
   const { candidates, baseline, acceptance, adoption, ...rest } = r
   const a = adoption
   return {
@@ -205,7 +229,8 @@ export function publicView(r: RunRecord): PublicRun {
     candidates: candidates.map((candidate) => {
       const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget)
       const retention = failureRetention(candidate)
-      const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate) }
+      const sealed = hasSealedCopy(candidate)
+      const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate, allFailed) }
       const shownText = (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
       return {
       label: c.label,
@@ -215,6 +240,7 @@ export function publicView(r: RunRecord): PublicRun {
       hasMobileScreenshot: c.mobileScreenshot !== undefined,
       ...(retention ? { failureRetention: retention } : {}),
       salvageable: canSalvage(r, candidate),
+      hasSealedCandidate: sealed,
       canReopenPreview: c.stage === 'ready' && c.preview === undefined && c.result === undefined && c.dir !== undefined && existsSync(c.dir),
       ...(candidate.result === undefined || c.stage !== 'ready' ? {} : { result: candidate.result }),
       ...(candidate.previewNote === undefined ? {} : { previewNote: candidate.previewNote }),
@@ -235,6 +261,7 @@ export function publicView(r: RunRecord): PublicRun {
       ...(!revealed || c.patchStats === undefined ? {} : { patchStats: c.patchStats }),
       ...(!revealed || c.touchedFiles === undefined ? {} : { touchedFiles: c.touchedFiles }),
       ...(c.error === undefined ? {} : { error: c.error }),
+      ...(c.failure === undefined ? {} : { failure: c.failure }),
       ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
       ...(!revealed || c.usage === undefined ? {} : { usage: c.usage }),
       ...(revealed ? { strategy: c.strategy, route: c.route, ...(c.actualRoute ? { actualRoute: c.actualRoute } : {}), ...(c.summary === undefined ? {} : { summary: c.summary }) } : {}),

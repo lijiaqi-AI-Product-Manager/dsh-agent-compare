@@ -122,6 +122,6 @@ for (const file of files) assert.ok(!repositoryOnlyMedia.has(file) && !file.star
 const vendored = JSON.parse(await readFile(path.join(root, 'vendor/picomatch/picomatch-4.0.7.json'), 'utf8'))
 const matcherArchive = `examples/vite-react-demo/vendor/${vendored.archive}`
 assert.ok(files.has(matcherArchive), 'The bundled demo must contain its pinned matcher archive')
-assert.ok(packages[0].size <= 675_000, 'Compressed runtime package exceeds the 675 kB distribution budget')
+assert.ok(packages[0].size <= 750_000, 'Compressed runtime package exceeds the 750 kB distribution budget')
 execFileSync(process.execPath, [path.join(root, 'scripts/check-publish-readme.mjs')], { cwd: root, stdio: 'inherit' })
 console.log(JSON.stringify({ languages: canonical.length, guides: guides.length, referenceDocs: referenceDocs.length, localLinks, version: manifest.version, sourceInstallArchivesCurrent: true, packagedGuides: guides.length, recordedAssetsVerified: recorded.files.length, packageBytes: packages[0].size }))

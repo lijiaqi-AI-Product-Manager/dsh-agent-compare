@@ -1,4 +1,5 @@
-import type { Candidate, CheckResult, StageError, VerificationAttempt } from './types.ts'
+import type { Candidate, CandidateFailureFact, CheckResult, StageError, VerificationAttempt } from './types.ts'
+import { isSafeBlindCode } from './candidate-failure.ts'
 import { EMPTY_HOST_STOP, EMPTY_TOKEN_STOP, MODEL_FAILURE } from './text.ts'
 
 function checksOf(checks: CheckResult[] | undefined): CheckResult[] | undefined {
@@ -50,17 +51,56 @@ function errorOf(error: StageError | undefined): StageError | undefined {
   const reason = symptoms.find(([pattern]) => pattern.test(message))
   if (reason) return { stage: error.stage, message: reason[1] }
   if (error.stage === 'sealing') return { stage: error.stage, message: '封存未完成。请先保留副本，核对改动后再清理。' }
+  if (error.stage === 'generating' && error.message.startsWith(MODEL_FAILURE)) return { stage: error.stage, message: `${MODEL_FAILURE}服务的原始返回在揭晓后显示。` }
   const labels: Record<string, string> = { preparing: '副本准备', generating: '生成', sealing: '改动封存', installing: '依赖安装', verifying: '检查与构建', previewing: '页面启动与验收' }
   return { stage: error.stage, message: `${labels[error.stage] ?? '当前步骤'}未能完成；阶段与检查结果已保留，详细说明在揭晓后显示。` }
 }
 
+/**
+ * Sanitize structured failure facts for blind mode: preserve safe non-identifying
+ * categories, explanations, next steps, and standardized codes (e.g. ACCOUNT_QUOTA),
+ * while withholding raw provider text until reveal (or redacting identity on all-failed runs).
+ */
+export function blindFailure(
+  failure: CandidateFailureFact | undefined,
+  strategy: Candidate['strategy'],
+  allFailed: boolean,
+): CandidateFailureFact | undefined {
+  if (!failure) return undefined
+  const safeCode = isSafeBlindCode(failure.code) ? failure.code : undefined
+  const technical = allFailed && failure.technical
+    ? maskTechnical(failure.technical, strategy)
+    : undefined
+  return {
+    kind: failure.kind,
+    stage: failure.stage,
+    ...(safeCode ? { code: safeCode } : {}),
+    summary: failure.summary,
+    hint: failure.hint,
+    retryable: failure.retryable,
+    ...(failure.sharedAccountWarning ? { sharedAccountWarning: true } : {}),
+    ...(technical ? { technical } : {}),
+  }
+}
+
+function maskTechnical(text: string, strategy: Candidate['strategy']): string {
+  const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  let out = text
+  for (const term of [strategy.title, strategy.id].filter(Boolean)) {
+    if (term.length >= 2) out = out.replace(new RegExp(escaped(term), 'gi'), '[hidden]')
+  }
+  return out
+}
+
 /** Evidence safe for an active blind comparison; the durable record stays intact. */
-export function blindEvidence(candidate: Candidate): Pick<Candidate, 'install' | 'checks' | 'error' | 'verificationHistory' | 'progress' | 'generation' | 'verdict'> {
+export function blindEvidence(candidate: Candidate, allFailed = false): Pick<Candidate, 'install' | 'checks' | 'error' | 'failure' | 'verificationHistory' | 'progress' | 'generation' | 'verdict'> {
   const { progress, generation, verdict } = candidate
+  const failure = blindFailure(candidate.failure, candidate.strategy, allFailed)
   return {
     ...(candidate.install ? { install: installOf(candidate.install) } : {}),
     ...(candidate.checks ? { checks: checksOf(candidate.checks) } : {}),
     ...(candidate.error ? { error: errorOf(candidate.error) } : {}),
+    ...(failure ? { failure } : {}),
     ...(candidate.verificationHistory ? { verificationHistory: candidate.verificationHistory.map((attempt): VerificationAttempt => ({
       recordedAt: attempt.recordedAt,
       ...(attempt.durationMs === undefined ? {} : { durationMs: attempt.durationMs }),

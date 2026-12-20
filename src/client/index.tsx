@@ -24,6 +24,7 @@ import { WindowsProcessControl, WindowsProcessEvidence } from './windows-compat.
 import { ConversationContextControl, selectedDigests, type ContextMode, type SelectedMessage } from './conversation-context.js'
 import { CopyButton, FilesView, ProjectDirectory, ProjectNotes, ResultView } from './results.js'
 import { TokenBudget, TokenNotice, UsageEstimate } from './token-budget.js'
+import { failureGuidance, translateFailureText } from './failure-guidance.js'
 import { BlindControl, MAX_VERSIONS, MIN_VERSIONS, revealedStyleName, Segmented, StyleSwatch, StyleCombos, StyleHabit, StylePicker, StyleSlots, stylesFor, VersionsControl, type StyleChoice } from './style-picker.js'
 import { LABELS, MAX_PICK_NOTE, PICK_REASONS, type Label, type PickReason, type StyleStat } from './model.js'
 import { Ambient, attachFx, burst, RunRing } from './fx.js'
@@ -454,7 +455,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           {live && <a className="ac-icon-btn ac-preview-open" href={c.previewUrl} target="_blank" rel="noreferrer" title={t("在浏览器标签页中打开 {0}；Cookie 与存储上下文可能和嵌入预览不同", { 0: c.previewUrl })} aria-label={t("在浏览器中打开 {0}", { 0: c.label })}><IconExternal /></a>}
           {revealed && c.strategy && <span className="ac-strategy" data-unmask={unmask}>{revealedStyleName(c.strategy)}{model ? ` · ${model}` : ''}</span>}
         </div>
-        <TokenNotice candidate={c} />
+        <TokenNotice candidate={c} limit={run.budget?.tokenBudget} />
         {busyStage(c.stage) && <Track c={c} />}
         {!!c.checks?.length && <details className="ac-check-summary"><summary>{t("检查 {0}/{1} 通过", {0:c.checks.filter(k => k.outcome==='passed').length,1:c.checks.length})}</summary><Checks checks={c.checks}/></details>}
         {c.stage === 'generating' && !stepsOpen && <LiveSteps trace={trace} onOpen={() => setStepsOpen(true)} />}
@@ -471,17 +472,63 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           {c.stage === 'previewing' && <div className="ac-page-note" role="status"><span className="ac-spin" />{t("页面已可操作，验收还在进行")}</div>}
           <LivePreview run={run} c={c} revealed={revealed} device={device} compact={compact} dense={dense} />
         </div>
-      ) : c.error || c.canRetryVerification ? (
-        <div className={`ac-fail${c.stage === 'interrupted' ? ' interrupted' : ''}`}>
-          {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
-          <b>{t(c.install?.failure?.summary) ?? (c.error ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(t(ERROR_STAGE[c.error.stage]) ?? t(STAGE_TEXT[c.error.stage]) ?? c.error.stage) : t("验收已停止"))}</b>
-          {c.install?.failure ? <p><Diagnostic text={c.install.failure.hint} />{c.install.failure.code ? `（${c.install.failure.code}）` : ''}</p> : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
-          {c.failureRetention === 'stop-unconfirmed' ? <p className="ac-retention">{t("有任务进程尚未确认退出，请先处理进程状态。")}</p>
-            : (c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable
-              && c.error?.stage !== 'preparing' && c.failureRetention !== 'unchanged' && <p className="ac-retention">
-                {run.copiesReleasedAt ? t("副本已释放，无法重新打开。") : c.failureRetention === 'sealed' ? t("已封存文件改动。清理前请先核对副本。") : t("尚未确认是否保留了文件。清理前请先检查副本。")}
-              </p>}
-          {revealed && c.error?.message && c.error.message !== c.install?.failure?.summary && <details className="ac-details ac-original"><summary>{t("原始错误")}</summary><pre className="ac-error-detail" tabIndex={0}>{c.error.message}</pre></details>}
+      ) : c.error || c.canRetryVerification ? (() => {
+        const guidance = failureGuidance({
+          ...(c.failure ? { failure: c.failure } : {}),
+          ...(c.install?.failure ? { installFailure: c.install.failure } : {}),
+          ...(c.salvageable !== undefined ? { salvageable: c.salvageable } : {}),
+          ...(c.canRetryVerification !== undefined ? { canRetryVerification: c.canRetryVerification } : {}),
+          ...(c.hasSealedCandidate !== undefined ? { hasSealedCandidate: c.hasSealedCandidate } : {}),
+          ...(c.failureRetention ? { failureRetention: c.failureRetention } : {}),
+          copiesReleased: Boolean(run.copiesReleasedAt),
+        })
+        const stageTitle = c.install?.failure?.summary
+          ? t(c.install.failure.summary)
+          : c.failure?.summary
+            ? translateFailureText(c.failure.summary)
+            : c.error
+              ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(t(ERROR_STAGE[c.error.stage]) ?? t(STAGE_TEXT[c.error.stage]) ?? c.error.stage)
+              : t("验收已停止")
+        const techText = revealed
+          ? (c.error?.message || guidance.technical || '')
+          : (guidance.technical ?? '')
+        const diagPayload = [
+          `stage=${c.error?.stage ?? c.failure?.stage ?? c.stage}`,
+          `kind=${c.failure?.kind ?? c.install?.failure?.kind ?? 'unknown'}`,
+          guidance.code ? `code=${guidance.code}` : '',
+          `summary=${stageTitle}`,
+          techText ? `detail=${techText}` : '',
+        ].filter(Boolean).join('\n')
+        return (
+        <div className={`ac-fail${c.stage === 'interrupted' ? ' interrupted' : ''}${c.failure?.kind === 'account-quota' ? ' quota' : ''}`}>
+          <div className="ac-fail-head">
+            {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
+            <b>{stageTitle}</b>
+            <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>
+            {guidance.code && <code className="ac-fail-code">{guidance.code}</code>}
+          </div>
+          {c.install?.failure
+            ? <p><Diagnostic text={c.install.failure.hint} />{c.install.failure.code ? `（${c.install.failure.code}）` : ''}</p>
+            : c.failure
+              ? <p>{translateFailureText(guidance.nextStep)}</p>
+              : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
+          {guidance.codeExplanation && <p className="ac-meta ac-fail-code-hint">{t(guidance.codeExplanation)}</p>}
+          {guidance.sharedAccountWarning && <p className="ac-meta ac-fail-shared">{t("多版若共用同一账户，直接重试仍可能同时失败。")}</p>}
+          {(c.failureRetention === 'stop-unconfirmed'
+            || ((c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable && c.error?.stage !== 'preparing' && c.failureRetention !== 'unchanged'))
+            && <p className="ac-retention">{t(guidance.retention)}</p>}
+          {(techText || guidance.code) && (
+            <details className="ac-details ac-original">
+              <summary>{revealed ? t("技术详情与原始错误") : t("技术详情")}</summary>
+              <div className="ac-fail-tech-meta ac-meta">
+                <span>{t("阶段：{0}", { 0: t(ERROR_STAGE[c.error?.stage ?? c.failure?.stage ?? c.stage]) ?? t(STAGE_TEXT[c.error?.stage ?? c.failure?.stage ?? c.stage]) })}</span>
+                <span>{t("分类：{0}", { 0: t(guidance.kindLabel) })}</span>
+                {guidance.code && <span>{t("代码：{0}", { 0: guidance.code })}</span>}
+                <CopyButton text={diagPayload} label={t("复制诊断")} />
+              </div>
+              {techText && <pre className="ac-error-detail" tabIndex={0}>{techText}</pre>}
+            </details>
+          )}
           {c.canRetryVerification && <div className="ac-salvage"><span>{c.commandMissing ? t("缺少运行环境时，先在设置区一键安装，再重新验收；不重新生成。") : t("保留已封存代码与共同验收，不重新生成。")}</span><button className="ac-btn primary sm" disabled={busy} onClick={() => act('retryVerification', { label: c.label })}>{t("重新验收 ")}{c.label}</button></div>}
           {revealed && c.install?.failure?.diagnostic && <details className="ac-details"><summary>{t("查看安装日志")}</summary><pre className="ac-install-log" tabIndex={0}>{c.install.failure.diagnostic}</pre></details>}
           {c.salvageable && (
@@ -491,7 +538,8 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
             </div>
           )}
         </div>
-      ) : c.stage === 'ready' && c.result ? (
+        )
+      })() : c.stage === 'ready' && c.result ? (
         <ResultView run={run} c={c} call={call} />
       ) : c.stage === 'ready' ? (
         <Screenshots runId={run.runId} c={c} busy={busy} act={act} device={device} />
@@ -536,6 +584,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const [setupError, setSetupError] = useState<string>()
   const [setupRetry, setSetupRetry] = useState(0)
   const [error, setError] = useState<string>()
+  const [contextChars, setContextChars] = useState(0)
   const state = inputSnapshot(sessionId)
   const enabled = p.enabled || state?.claim?.name === 'ab'
   const modelRequest = useRef<AbortController | undefined>(undefined)
@@ -614,7 +663,15 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   if (!enabled && !mode.error && !mode.saveError) return null
   return <section {...interfaceDirection()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
     <div className="ac-settings-head"><span className="ac-logo">A|B</span><div><b>{p.mode === "same-model" && versions === 2 && blind && p.generationMinutes === 30 && !p.tokenBudget && !p.styles?.some(choice=>choice.note) && styles[0]?.id === "conservative" && styles[1]?.id === "bold" && (p.contextMode ?? "recent") === "recent" && (p.contextTurns ?? 3) === 3 ? t("推荐设置") : t("自定义设置")}</b><span>{t("{0} · {1} 版 · {2} · 每版 {3} 分钟", { 0: p.mode === 'same-model' ? t("同一模型 · 不同风格") : t("不同模型 · 同一风格"), 1: versions, 2: blind ? t("盲选") : t("公开对比"), 3: p.generationMinutes })}</span></div><button className="ac-text-btn" onClick={toggleSettings} aria-expanded={!mode.collapsed}>{mode.collapsed ? t("展开设置") : t("收起")}</button><button className="ac-icon-btn" onClick={close} disabled={busy} aria-label={t("退出 A|B 模式")}><IconClose /></button></div>
-    <UsageEstimate draft={state?.draft ?? ''} versions={versions} limit={p.tokenBudget} />
+    <UsageEstimate
+      draft={state?.draft ?? ''}
+      versions={versions}
+      limit={p.tokenBudget}
+      contextChars={contextChars}
+      mode={p.mode}
+      selectedSlots={slots}
+      models={models}
+    />
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
     {setup?.capabilities?.warnings.includes('sessionController.resolveAgent') && <div className="ac-feedback" role="status">{t("当前 DSH 缺少会话恢复接口：sessionController.resolveAgent。已打开的对话仍可使用；历史对话请先在 DSH 中重新打开。")}</div>}
     {/* One text run: inline pieces must not become separate flex columns. */}
@@ -637,12 +694,12 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     </div>
     <ConversationContextControl key={sessionId} sessionId={sessionId} mode={p.contextMode ?? 'recent'} turns={p.contextTurns ?? 3} selected={mode.contextSelection} disabled={busy || !mode.loaded} call={call}
       onMode={contextMode => saveMode(sessionId, { ...p, contextMode })} onTurns={contextTurns => saveMode(sessionId, { ...p, contextTurns })}
-      onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} />
+      onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} onContextChars={setContextChars} />
     <button type="button" data-fold="all" className="ac-text-btn ac-more-settings" title={t("风格、时长和内置示例")} aria-controls={advancedId} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? t("收起更多设置") : t("更多设置")}<span aria-hidden="true">{advanced ? '▴' : '▾'}</span></button>
     <div id={advancedId} className="ac-advanced-settings" data-open={advanced} data-project-blocked={setup?.project?.supported === false}>
       <div className="ac-settings-row">
         <GenerationBudget minutes={p.generationMinutes} onChange={generationMinutes => saveMode(sessionId, { ...p, generationMinutes })}/>
-        <TokenBudget limit={p.tokenBudget} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
+        <TokenBudget limit={p.tokenBudget} versions={versions} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
       </div>
       {p.mode === 'cross-model' ? (
         <StylePicker index={0} shared open={!blind} choice={p.crossStyle ?? { id: 'balanced' }} disabled={busy || !mode.loaded} onChange={crossStyle => saveMode(sessionId, { ...p, crossStyle })} />

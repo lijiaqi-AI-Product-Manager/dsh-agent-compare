@@ -59,6 +59,8 @@ export class RunStore {
   // complete-history scan thrashing a bounded cache on every pass.
   private readonly historyCache = new Map<string, { stamp: string; bytes: number; entry: Entry }>()
   private historyCacheBytes = 0
+  private readonly sessionLatest = new Map<string, { runId: string; createdAt: number }>()
+  private sessionIndexReady = false
   readonly runsDir: string
   readonly worktreesDir: string
   readonly artifactsDir: string
@@ -143,6 +145,12 @@ export class RunStore {
       record.rev = next.rev
       record.updatedAt = next.updatedAt
       this.forgetHistory(record.runId)
+      if (record.sessionId) {
+        const existing = this.sessionLatest.get(record.sessionId)
+        if (!existing || record.createdAt >= existing.createdAt) {
+          this.sessionLatest.set(record.sessionId, { runId: record.runId, createdAt: record.createdAt })
+        }
+      }
     }, { waitMs: 5_000 })
   }
 
@@ -208,23 +216,60 @@ export class RunStore {
     return (await this.listAll()).current
   }
 
+  /** Find the newest record for one session using an in-memory index maintained on save/list. */
+  async latestForSession(sessionId: string): Promise<RunRecord | undefined> {
+    if (!this.sessionIndexReady) {
+      await this.listAll()
+    }
+    const entry = this.sessionLatest.get(sessionId)
+    if (!entry) return undefined
+    try {
+      const record = await this.load(entry.runId)
+      if (record && record.sessionId === sessionId) return record
+    } catch {
+      // Fall back to rebuilding the index if the indexed record was removed or became unavailable.
+    }
+    this.sessionIndexReady = false
+    const { current } = await this.listAll()
+    return current.find(record => record.sessionId === sessionId)
+  }
+
   async listAll(): Promise<{ current: RunRecord[]; legacy: LegacySummary[] }> {
     let names: string[] = []
     try { names = await readdir(this.runsDir) } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') { this.historyCache.clear(); this.historyCacheBytes = 0; return { current: [], legacy: [] } }
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        this.historyCache.clear()
+        this.historyCacheBytes = 0
+        this.sessionLatest.clear()
+        this.sessionIndexReady = true
+        return { current: [], legacy: [] }
+      }
       throw new Error(`无法读取比较记录目录（${(error as NodeJS.ErrnoException).code ?? '未知错误'}）`)
     }
     const current: RunRecord[] = []
     const legacy: LegacySummary[] = []
-    const present = new Set(names.filter(name => /^[0-9a-f]{8}\.json$/.test(name)).map(name => name.slice(0, -5)))
+    const ids = names.filter(name => /^[0-9a-f]{8}\.json$/.test(name)).map(name => name.slice(0, -5))
+    const present = new Set(ids)
     for (const id of this.historyCache.keys()) if (!present.has(id)) this.forgetHistory(id)
-    for (const n of names) {
-      if (!/^[0-9a-f]{8}\.json$/.test(n)) continue
-      const entry = await this.historyEntry(n.slice(0, -5))
-      if (entry.kind === 'current') current.push(entry.record)
-      else if (entry.kind === 'legacy' || entry.kind === 'unavailable') legacy.push(entry.summary)
+    const BATCH = 8
+    for (let i = 0; i < ids.length; i += BATCH) {
+      const slice = ids.slice(i, i + BATCH)
+      const entries = await Promise.all(slice.map(id => this.historyEntry(id)))
+      for (const entry of entries) {
+        if (entry.kind === 'current') current.push(entry.record)
+        else if (entry.kind === 'legacy' || entry.kind === 'unavailable') legacy.push(entry.summary)
+      }
     }
-    return { current: current.sort((a, b) => b.createdAt - a.createdAt), legacy: legacy.sort((a, b) => b.createdAt - a.createdAt) }
+    current.sort((a, b) => b.createdAt - a.createdAt)
+    legacy.sort((a, b) => b.createdAt - a.createdAt)
+    this.sessionLatest.clear()
+    for (const rec of current) {
+      if (rec.sessionId && !this.sessionLatest.has(rec.sessionId)) {
+        this.sessionLatest.set(rec.sessionId, { runId: rec.runId, createdAt: rec.createdAt })
+      }
+    }
+    this.sessionIndexReady = true
+    return { current, legacy }
   }
 
   private forgetHistory(runId: string): void {

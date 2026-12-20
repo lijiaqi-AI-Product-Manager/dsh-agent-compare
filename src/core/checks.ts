@@ -294,7 +294,9 @@ interface PwModule {
   chromium: { launch(opts: { channel?: string; headless: boolean }): Promise<PwBrowser> }
 }
 
-async function launchBrowser(): Promise<{ browser: PwBrowser; channel: string } | { error: string }> {
+export type SharedBrowser = PwBrowser
+
+export async function launchBrowser(): Promise<{ browser: PwBrowser; channel: string } | { error: string }> {
   let pw: PwModule
   try {
     pw = (await import('playwright-core' as string)) as PwModule
@@ -318,13 +320,21 @@ async function launchBrowser(): Promise<{ browser: PwBrowser; channel: string } 
  * meet the optional expectations and scripted steps, and (by default) raise no
  * console errors. A desktop screenshot (and a phone-sized one) is saved.
  */
-export async function runBrowserCheck(url: string, check: BrowserCheck, screenshotFile: string): Promise<CheckResult & { screenshot?: string; mobileScreenshot?: string }> {
+export async function runBrowserCheck(url: string, check: BrowserCheck, screenshotFile: string, sharedBrowser?: PwBrowser): Promise<CheckResult & { screenshot?: string; mobileScreenshot?: string }> {
   const started = Date.now()
-  const launched = await launchBrowser()
-  if ('error' in launched) return { name: 'browser', outcome: 'skipped', durationMs: Date.now() - started, tail: '', reason: launched.error }
-  const { browser } = launched
+  let browser: PwBrowser
+  let ownsBrowser = false
+  if (sharedBrowser) {
+    browser = sharedBrowser
+  } else {
+    const launched = await launchBrowser()
+    if ('error' in launched) return { name: 'browser', outcome: 'skipped', durationMs: Date.now() - started, tail: '', reason: launched.error }
+    browser = launched.browser
+    ownsBrowser = true
+  }
+  let context: { newPage(): Promise<PwPage>; close(): Promise<void> } | undefined
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await context.newPage()
     const consoleErrors: string[] = []
     page.on('console', (m) => {
@@ -370,7 +380,6 @@ export async function runBrowserCheck(url: string, check: BrowserCheck, screensh
       await page.screenshot({ path: mobileScreenshot, fullPage: false })
     }
     if ((check.failOnConsoleError ?? true) && consoleErrors.length > 0) problems.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`)
-    await context.close()
     return {
       name: 'browser',
       outcome: problems.length === 0 ? 'passed' : 'failed',
@@ -384,7 +393,8 @@ export async function runBrowserCheck(url: string, check: BrowserCheck, screensh
   } catch (error) {
     return { name: 'browser', outcome: 'failed', durationMs: Date.now() - started, tail: '', reason: (error as Error).message.split('\n')[0] }
   } finally {
-    await browser.close().catch(() => {})
+    await context?.close().catch(() => {})
+    if (ownsBrowser) await browser.close().catch(() => {})
   }
 }
 
