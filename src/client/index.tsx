@@ -400,7 +400,7 @@ function ExcludedCard({ c, onRestore }: { c: Cand; onRestore(): void }): React.R
     <div className="ac-row"><span className="ac-label">{c.label}</span><span className="ac-meta">{t("已排除，暂不比较")}</span><span className="ac-spacer" /><button type="button" className="ac-text-btn" onClick={onRestore}>{t("恢复 {0}", { 0: c.label })}</button></div>
   </section>
 }
-function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, hidden, onExclude, dense = false }: { run: Run; c: Cand; revealed: boolean; picked: boolean; busy: boolean; act: Act; device: PreviewDevice; compact: boolean; hidden?: boolean; onExclude?: () => void; dense?: boolean }): React.ReactElement {
+function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, hidden, onExclude, dense = false, forceStepsOpen = false }: { run: Run; c: Cand; revealed: boolean; picked: boolean; busy: boolean; act: Act; device: PreviewDevice; compact: boolean; hidden?: boolean; onExclude?: () => void; dense?: boolean; forceStepsOpen?: boolean }): React.ReactElement {
   const usage = !revealed ? undefined : c.usage?.kind !== 'reported' ? t("用量未知") : [
     c.usage.totalTokens === undefined ? t("总用量未知") : `${c.usage.totalTokens.toLocaleString(currentLocale())} tokens`,
     ...([['inputTokens', t("未缓存输入")], ['outputTokens', t("输出")], ['cacheReadTokens', t("缓存读取")], ['cacheWriteTokens', t("缓存写入")]] as const)
@@ -409,7 +409,8 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
   const live = c.previewUrl !== undefined && !['failed', 'cancelled', 'interrupted'].includes(c.stage)
   const step = busyStage(c.stage) && c.stage !== 'stopping' ? PIPELINE.findIndex((p) => p.stage === c.stage) + 1 : 0
   const [stepsOpen, setStepsOpen] = useState(false)
-  const trace = useTrace(run, c, call, stepsOpen)
+  const showSteps = forceStepsOpen || stepsOpen
+  const trace = useTrace(run, c, call, showSteps)
   const stepsId = `ac-steps-${run.runId}-${c.label}`
   // An answer is its own result; any other reply sits beside the page or files.
   const reply = c.result === 'answer' ? undefined : c.reply ?? (revealed ? c.summary : undefined)
@@ -458,14 +459,14 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         <TokenNotice candidate={c} limit={run.budget?.tokenBudget} />
         {busyStage(c.stage) && <Track c={c} />}
         {!!c.checks?.length && <details className="ac-check-summary"><summary>{t("检查 {0}/{1} 通过", {0:c.checks.filter(k => k.outcome==='passed').length,1:c.checks.length})}</summary><Checks checks={c.checks}/></details>}
-        {c.stage === 'generating' && !stepsOpen && <LiveSteps trace={trace} onOpen={() => setStepsOpen(true)} />}
+        {c.stage === 'generating' && !showSteps && <LiveSteps trace={trace} onOpen={() => setStepsOpen(true)} />}
       </div>
       <div className="ac-steps-bar">
-        <StepsToggle trace={trace} open={stepsOpen} onToggle={() => setStepsOpen(v => !v)} busy={c.stage === 'generating'} id={stepsId} steps={c.progress?.steps ?? 0} started={c.stage !== 'queued' && c.stage !== 'preparing'} />
+        <StepsToggle trace={trace} open={showSteps} onToggle={() => setStepsOpen(v => !v)} busy={c.stage === 'generating'} id={stepsId} steps={c.progress?.steps ?? 0} started={c.stage !== 'queued' && c.stage !== 'preparing'} />
         {c.stage === 'generating' && c.progress && Date.now() - c.progress.lastActivityAt > 90_000 && <span className="ac-meta ac-slow">{fmt(Date.now() - c.progress.lastActivityAt)}{t(" 没有新动作（在等模型或工具）")}</span>}
         {c.install?.prewarmed && <span className="ac-meta" title={t("依赖与基线相同，复用了比较开始时按锁文件预装的依赖")}>{t("依赖已预装")}</span>}
       </div>
-      {stepsOpen && <StepsPanel trace={trace} id={stepsId} busy={c.stage === 'generating'} />}
+      {showSteps && <StepsPanel trace={trace} id={stepsId} busy={c.stage === 'generating'} />}
       {reply && <ReplyBlock text={reply} label={c.label} />}
       {live ? (
         <div className="ac-browser">
@@ -1189,7 +1190,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     beforeLayout.current.clear()
   }, [excluded])
   useEffect(() => { setExcluded(new Set()); setLayout('side'); setAlignPages(false) }, [runId])
-  const [contentMode, setContentMode] = useState<'both' | 'pages' | 'replies'>('both')
+  const [contentMode, setContentMode] = useState<'both' | 'pages' | 'replies' | 'steps'>('both')
   useEffect(() => { setContentMode('both') }, [runId])
   const [preflight, setPreflight] = useState<{ ok: boolean; reasons: string[]; overlapping?: string[]; rehearsal?: boolean; protectedWorktreeApply?: boolean }>()
   const publish = useCallback((next: Run, expectedId: string): void => {
@@ -1358,9 +1359,13 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const judging = run.state === 'judging'
   const shown = run.candidates.filter(c => !excluded.has(c.label))
   const visibleCards = judging ? shown : run.candidates
-  const splitContent = visibleCards.length > 0 && visibleCards.every(c => c.previewUrl && c.stage === 'ready' && c.result !== 'answer' && (c.reply || (revealed && c.summary)))
-  const content = splitContent ? contentMode : 'both'
-  const canAlignPages = content !== 'replies' && layout === 'side' && visibleCards.length >= 2 && visibleCards.every(c => c.previewUrl && !['failed', 'cancelled', 'interrupted'].includes(c.stage))
+  const hasPreview = visibleCards.some(c => c.previewUrl && !['failed', 'cancelled', 'interrupted'].includes(c.stage))
+  const hasReply = visibleCards.some(c => Boolean(c.reply || c.answer || (revealed && c.summary)))
+  const hasSteps = visibleCards.some(c => c.stage !== 'queued' && c.stage !== 'preparing')
+  const splitContent = visibleCards.length > 0 && (hasPreview && hasReply)
+  const showContentSwitch = splitContent || (!compact && visibleCards.length > 0 && hasSteps && (hasPreview || hasReply))
+  const content = showContentSwitch ? contentMode : 'both'
+  const canAlignPages = content !== 'replies' && content !== 'steps' && layout === 'side' && visibleCards.length >= 2 && visibleCards.every(c => c.previewUrl && !['failed', 'cancelled', 'interrupted'].includes(c.stage))
   // Narrowing down is offered while choosing among three or more; at least two stay in view.
   const canExclude = judging && run.candidates.length > 2 && shown.length > 2
   const exclude = (label: Label): void => { measureCards(); setExcluded(previous => new Set([...previous, label])); if (layout === label) setLayout('side') }
@@ -1408,12 +1413,12 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
       <Banners run={run} />
       <div className="ac-compare-tools"><button type="button" className="ac-view-trigger" aria-expanded={viewsOpen} aria-controls={viewControlsId}
         onClick={() => setViewsOpen(value => !value)}>{t("视图")} <span aria-hidden="true">⌄</span></button>
-        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); return <button key={v} className={layout === v ? 'on' : ''} aria-pressed={layout === v} data-text={text} data-shortcut={v==='side' ? 0 : LABELS.indexOf(v)+1} onClick={() => setLayout(v)}>{text}</button> })}</div>{splitContent && <div className="ac-seg ac-switch-content" role="group" aria-label={t("结果内容")}>{([["both",t("回答与网页")],["pages",t("只看网页")],["replies",t("只看回复")]] as const).map(([value,label]) => <button key={value} type="button" aria-pressed={value === content} className={value === content ? "on" : ""} onClick={() => setContentMode(value)}>{label}</button>)}</div>}{!contentOnly && content !== "replies" && <div className="ac-seg" role="group" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{content === "replies" ? t("只看回复") : previewHint}</span></div>
+        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); return <button key={v} className={layout === v ? 'on' : ''} aria-pressed={layout === v} data-text={text} data-shortcut={v==='side' ? 0 : LABELS.indexOf(v)+1} onClick={() => setLayout(v)}>{text}</button> })}</div>{showContentSwitch && <div className="ac-seg ac-switch-content" role="group" aria-label={t("结果内容")}>{([["both",t("回答与网页")] as const,...(hasPreview ? [["pages",t("只看网页")] as const] : []),...(hasReply ? [["replies",t("只看回复")] as const] : []),...(!compact && hasSteps ? [["steps",t("只看步骤")] as const] : [])]).map(([value,label]) => <button key={value} type="button" aria-pressed={value === content} className={value === content ? "on" : ""} onClick={() => setContentMode(value)}>{label}</button>)}</div>}{!contentOnly && content !== "replies" && content !== "steps" && <div className="ac-seg" role="group" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{content === "replies" ? t("只看回复") : content === "steps" ? t("只看步骤") : previewHint}</span></div>
       {previewHosts.length > 0 && <details className="ac-preview-limits"><summary>{t("预览环境与限制")}</summary><p>{independentHosts ? t("候选使用独立本地地址，避免同名 Cookie 相互影响。") : t("这条旧记录的预览没有独立本地域名，两个端口的 Cookie 可能相互影响；建议使用当前版本重新开始比较。")}{t("嵌入页面仍受浏览器的 Cookie 与存储策略限制；登录、外部后端和共享数据库暂不在支持范围内。重新启动预览会更换浏览器地址，页面内临时数据不保留；比较记录和验收截图仍保留。外部标签页可能使用不同的存储上下文。")}</p></details>}
       <div ref={grid} className={`ac-grid count-${layout === 'side' ? (judging ? shown.length : run.candidates.length) : 1}${layout !== 'side' ? ' focus' : ''}`} data-state={run.state} data-content={content} data-scroll={layout === "side" && visibleCards.length > 1 && (contentOnly || content === "replies" || (content === "both" && !canAlignPages && visibleCards.some(c => c.result === "answer" || c.result === "files" || c.reply)))} data-align-pages={canAlignPages && alignPages} onKeyDown={keyboard}>
         {run.candidates.map((c) => judging && excluded.has(c.label)
           ? (layout === 'side' ? <ExcludedCard key={c.label} c={c} onRestore={() => restore(c.label)} /> : null)
-          : <CandidateCard key={c.label} run={run} c={c} revealed={revealed} picked={revealed && run.choice?.pick === c.label} busy={blocked} act={act} device={device} compact={compact === true} hidden={layout !== 'side' && layout !== c.label} dense={layout === 'side' && (judging ? shown.length : run.candidates.length) > 2} {...(canExclude ? { onExclude: () => exclude(c.label) } : {})} />)}
+          : <CandidateCard key={c.label} run={run} c={c} revealed={revealed} picked={revealed && run.choice?.pick === c.label} busy={blocked} act={act} device={device} compact={compact === true} hidden={layout !== 'side' && layout !== c.label} dense={layout === 'side' && (judging ? shown.length : run.candidates.length) > 2} forceStepsOpen={content === 'steps'} {...(canExclude ? { onExclude: () => exclude(c.label) } : {})} />)}
       </div>
       {run.choice !== undefined && run.choice.pick !== 'none' && run.control?.allowed !== false && run.state !== 'recovery' && <PickReasons key={`${runId}:${run.choice.pick}`} run={run} busy={blocked} act={act} settledSaves={settledExplanations} />}
       {/* Secondary facts follow the applications: what went in from the main conversation and whether the result came back. */}

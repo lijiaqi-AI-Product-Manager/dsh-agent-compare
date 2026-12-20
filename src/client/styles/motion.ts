@@ -1,4 +1,9 @@
-export const WHALE_MOTION = `@keyframes ac-whale-bob{50%{transform:translateY(-5px) rotate(-1.2deg)}}
+export const WHALE_MOTION = `@keyframes ac-whale-bob{50%{transform:translateY(-6px) rotate(-1.4deg)}}
+@keyframes ac-whale-shadow-bob{50%{transform:scale(.84,.78);opacity:.38}}
+@keyframes ac-whale-shadow-jiggle{25%{transform:scale(1.12,.92);opacity:.72}55%{transform:scale(.76,.7);opacity:.3}80%{transform:scale(1.03,.96)}}
+@keyframes ac-whale-shadow-spin{0%{transform:scale(1);opacity:.55}35%{transform:scale(.62,.58);opacity:.22}70%{transform:scale(.86,.8);opacity:.38}100%{transform:scale(1);opacity:.55}}
+@keyframes ac-whale-orbit{from{transform:rotateX(70deg) rotateZ(0deg)}to{transform:rotateX(70deg) rotateZ(360deg)}}
+@keyframes ac-whale-halo-breathe{50%{transform:scale(1.08);opacity:.85}}
 @keyframes ac-whale-drift{to{transform:translateX(var(--ac-p))}}
 @keyframes ac-whale-rise{0%{opacity:0;transform:translateY(0)}20%{opacity:.75}100%{opacity:0;transform:translateY(-2.6px)}}
 @keyframes ac-whale-trace{to{stroke-dashoffset:-100}}
@@ -41,4 +46,19 @@ export const UI_MOTION = `
 @media(prefers-reduced-motion:reduce){.ac-root .ac-adoption-splash{display:none}}
 @media(prefers-reduced-motion:no-preference){.ac-root .ac-style-sample{animation:ac-style-in var(--ac-d-action,180ms) backwards}}
 @keyframes ac-style-in{from{transform:translateY(2px);opacity:.55}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .ac-root .ac-whale-halo{animation:ac-whale-halo-breathe 4.2s ease-in-out infinite}
+ .ac-root .ac-whale-orbit{animation:ac-whale-orbit 14s linear infinite}
+ .ac-root .ac-whale-stage:not(.asleep):not(.poked) .ac-whale-shadow{animation:ac-whale-shadow-bob 3.6s ease-in-out infinite}
+ .ac-root .ac-whale-stage.poked .ac-whale-shadow{animation:ac-whale-shadow-jiggle .65s var(--ac-v-out)}
+ .ac-root .ac-whale-stage.spin .ac-whale-shadow{animation:ac-whale-shadow-spin .9s var(--ac-v-out)}
+ .ac-root .ac-grid>.ac-card:not(.ac-card-excluded){transition:transform .22s var(--ac-v-out),box-shadow .24s var(--ac-v-out)}
+}
+@media(prefers-reduced-motion:reduce){
+ .ac-root .ac-whale-orbit,.ac-root .ac-whale-halo{animation:none!important}
+ .ac-root .ac-card::before,.ac-root .ac-card-spot{transition:none!important}
+}
+@media(forced-colors:active){
+ .ac-root .ac-whale-orbit,.ac-root .ac-whale-halo,.ac-root .ac-whale-shadow{display:none!important}
+}
 `

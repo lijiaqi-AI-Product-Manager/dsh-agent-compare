@@ -62,17 +62,18 @@ export function UsageEstimate({
     [draft, versions, contextChars],
   )
   const hasModels = mode === 'cross-model' && selectedSlots.some(s => s.model)
-  if (!breakdown.draftTokens && !limit && !breakdown.contextTokens && !hasModels) return null
+  const summaryParts = [
+    breakdown.draftTokens ? t('需求约 {0} tokens/版 · 合计约 {1}', { 0: format(breakdown.draftTokens), 1: format(breakdown.draftTokens * versions) }) : '',
+    breakdown.contextTokens ? t('附带上下文约 {0} tokens/版', { 0: format(breakdown.contextTokens) }) : '',
+    limit ? t('每版 {0} tokens · 共 {1} 版', { 0: format(limit), 1: versions }) : '',
+  ].filter(Boolean)
+  if (!summaryParts.length) return null
 
   const findModel = (slot: Route): ModelItem | undefined =>
     slot.provider && slot.model ? models.find(m => m.provider === slot.provider && m.id === slot.model) : undefined
 
   return <details className="ac-budget-summary ac-meta">
-    <summary>{[
-      breakdown.draftTokens ? t('需求约 {0} tokens/版 · 合计约 {1}', { 0: format(breakdown.draftTokens), 1: format(breakdown.draftTokens * versions) }) : '',
-      breakdown.contextTokens ? t('附带上下文约 {0} tokens/版', { 0: format(breakdown.contextTokens) }) : '',
-      limit ? t('每版 {0} tokens · 共 {1} 版', { 0: format(limit), 1: versions }) : '',
-    ].filter(Boolean).join(' · ')}</summary>
+    <summary>{summaryParts.join(' · ')}</summary>
     {breakdown.perVersionInputFloor > 0 && <p>{t('输入下限估算（每版）：需求 {0} + 上下文 {1} + 系统提示 {2} ≈ {3} tokens；{4} 版合计输入下限约 {5} tokens。', {
       0: format(breakdown.draftTokens),
       1: format(breakdown.contextTokens),

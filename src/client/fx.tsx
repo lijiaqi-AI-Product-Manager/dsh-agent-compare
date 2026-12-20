@@ -177,12 +177,36 @@ export function attachFx(root: HTMLElement): () => void {
   sizes?.observe(root)
   void document.fonts?.ready.then(schedule, () => {})
   schedule()
+  // Lightweight optical spotlight on candidate cards (fine pointers & motion enabled only).
+  let spotFrame = 0
+  let activeCard: HTMLElement | undefined
+  let spotX = 0, spotY = 0
+  const allowSpot = !reduced() && (typeof matchMedia !== 'function' || matchMedia('(hover: hover) and (pointer: fine)').matches)
+  const onPointerMove = (event: PointerEvent): void => {
+    if (!allowSpot) return
+    const target = (event.target as Element | null)?.closest?.('.ac-card')
+    if (!(target instanceof HTMLElement) || !owns(root, target)) return
+    activeCard = target
+    spotX = event.clientX
+    spotY = event.clientY
+    if (spotFrame) return
+    spotFrame = requestAnimationFrame(() => {
+      spotFrame = 0
+      if (!activeCard) return
+      const rect = activeCard.getBoundingClientRect()
+      activeCard.style.setProperty('--ac-mx', `${Math.round(spotX - rect.left)}px`)
+      activeCard.style.setProperty('--ac-my', `${Math.round(spotY - rect.top)}px`)
+    })
+  }
+  if (allowSpot) root.addEventListener('pointermove', onPointerMove, { passive: true })
   return () => {
     document.removeEventListener('visibilitychange', visibility)
+    if (allowSpot) root.removeEventListener('pointermove', onPointerMove)
     attached.delete(root)
     mutations.disconnect()
     sizes?.disconnect()
     if (frame) cancelAnimationFrame(frame)
+    if (spotFrame) cancelAnimationFrame(spotFrame)
   }
 }
 

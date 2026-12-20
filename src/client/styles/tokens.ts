@@ -16,14 +16,15 @@ export const TOKENS = `
 
 export const UI_TOKENS = `
 .ac-root {
-  --ac-glass-thin:var(--ac-bg);
-  --ac-glass-mid:var(--ac-bg);
-  --ac-glass-thick:var(--ac-bg);
+  --ac-glass-thin:color-mix(in srgb,var(--ac-bg) 82%,transparent);
+  --ac-glass-mid:color-mix(in srgb,var(--ac-bg) 90%,transparent);
+  --ac-glass-thick:color-mix(in srgb,var(--ac-bg) 96%,transparent);
   --ac-glass-solid:var(--ac-bg);
-  --ac-glass-edge:var(--dsw-alias-border-l2,rgba(15,17,21,.12));
-  --ac-reading-ink:#23344f;
-  --ac-reading-soft:#485970;
-  --ac-thick-shadow:0 0 0 1px var(--ac-glass-edge);
+  --ac-glass-edge:var(--dsw-alias-border-l2,rgba(20,42,102,.12));
+  --ac-glass-rim:rgba(255,255,255,.78);
+  --ac-reading-ink:#1e2f4b;
+  --ac-reading-soft:#44556d;
+  --ac-thick-shadow:0 0 0 1px var(--ac-glass-edge),0 8px 24px -16px rgba(18,38,94,.18);
   --ac-ver-a:#3b5af2; --ac-ver-b:#1670cc; --ac-ver-c:#6a54f0; --ac-ver-d:#0b7d99;
   --ac-ver-on:#fff;
   --ac-d-press:120ms; --ac-d-small:220ms; --ac-d-panel:360ms; --ac-d-ceremony:620ms; --ac-stagger:40ms;
@@ -35,8 +36,9 @@ export const UI_TOKENS = `
 .ac-root [data-label="D"] { --ac-version:var(--ac-ver-d) }
 @media(prefers-color-scheme:dark) {
   .ac-root {
-    --ac-glass-edge:rgba(166,191,255,.2); --ac-reading-ink:#e6efff; --ac-reading-soft:#b6c5de;
-    --ac-ver-a:#99aeff; --ac-ver-b:#74bdff; --ac-ver-c:#b9a6ff; --ac-ver-d:#69d3e0; --ac-ver-on:#101b32;
+    --ac-glass-edge:rgba(166,191,255,.22); --ac-glass-rim:rgba(180,205,255,.16);
+    --ac-reading-ink:#eaf1ff; --ac-reading-soft:#b4c4de;
+    --ac-ver-a:#99aeff; --ac-ver-b:#74bdff; --ac-ver-c:#b9a6ff; --ac-ver-d:#69d3e0; --ac-ver-on:#0f172a;
   }
 }
 @media(prefers-reduced-transparency:reduce) {

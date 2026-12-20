@@ -1112,4 +1112,5 @@ export const messages: Readonly<Record<string, string>> = {
   "候选副本中已有改动，可以先验收已写入的内容，再决定是否采用。": "The copy already contains edits; verify them first before deciding whether to adopt.",
   "修复已识别的环境或配置问题后，可以直接重新验收，无需重新生成代码。": "After fixing the environment or config issue, retry verification without regenerating.",
   "请展开下方技术详情确认原因，修正环境或配置后再发起新的比较。": "Expand Technical details below to confirm the cause, fix the issue, then start a new comparison.",
+  "只看步骤": "Steps only",
 }
