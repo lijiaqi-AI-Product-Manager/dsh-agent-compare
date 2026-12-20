@@ -47,6 +47,11 @@ fetch_packages() {
   fi
   return "$result"
 }
+# Limit the Playwright subprocess to signed Ubuntu sources. Third-party
+# feeds on the runner are unrelated to browser dependencies.
+if [ -s /etc/apt/sources.list.d/ubuntu.sources ]; then
+  export APT_CONFIG="$(dirname "$0")/ubuntu-only.conf"
+fi
 case "\${1:-}" in
   update) fetch_packages 45s "$@" ;;
   install)
@@ -57,6 +62,7 @@ case "\${1:-}" in
   *) printf '%s\\n' 'Unexpected Playwright APT command' >&2; exit 64 ;;
 esac
 `
+    await writeFile(path.join(bin, 'ubuntu-only.conf'), 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";\nDir::Etc::sourceparts "-";\n', { flag: 'wx', mode: 0o600 })
     await writeFile(path.join(bin, 'apt-get'), apt, { flag: 'wx', mode: 0o700 })
     const env = { ...process.env, PATH: bin + path.delimiter + (process.env.PATH ?? ''), LC_ALL: 'C' }
     const result = await installUbuntuBrowserDependencies({
