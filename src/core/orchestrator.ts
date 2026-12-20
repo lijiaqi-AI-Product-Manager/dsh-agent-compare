@@ -140,7 +140,8 @@ interface LiveRun {
   managerFailure?: string
   warm?: WarmInstall
   warmStarted?: boolean
-  sharedBrowserPromise?: Promise<SharedBrowser | undefined>
+  sharedBrowserPromise?: Promise<{ browser: SharedBrowser } | { error: string }>
+  sharedBrowserUsers?: number
   readonly record: RunRecord
   readonly hostContext: unknown
   readonly controller: AbortController
@@ -390,7 +391,7 @@ export class Comparer {
     }))
     // Every version has installed or failed; the shared warm install and browser are no longer needed.
     if (lr.warm) { const warm = lr.warm; delete lr.warm; warm.stop(); await warm.ready; await removeTree(warm.dir).catch(() => {}) }
-    await this.closeSharedBrowser(lr)
+    await this.closeSharedBrowser(lr, true)
     if (settled.some(result => result.status === 'rejected')) {
       record.state = 'interrupted'
     } else if (record.state === 'running') {
@@ -449,10 +450,10 @@ export class Comparer {
     lr.perCandidate.set(c.label, ctl)
     const signal = AbortSignal.any([lr.controller.signal, ctl.signal])
     const enter = async (stage: CandidateStage): Promise<void> => {
-      const prev = c.timings[c.stage]
-      if (prev && prev.endedAt === undefined) prev.endedAt = Date.now()
+      const now = Date.now()
+      for (const t of Object.values(c.timings)) if (t && t.endedAt === undefined) t.endedAt = now
       if (c.stage !== 'stopping') c.stage = stage
-      c.timings[stage] = { startedAt: Date.now() }
+      c.timings[stage] = { startedAt: now }
       await this.persist(record)
     }
     const repo = record.baseline.repoRoot
@@ -591,8 +592,8 @@ export class Comparer {
           : classifyCandidateFailure({
             stage: targetStage,
             message,
-            ...(c.generation?.ended ? { generationEnded: c.generation.ended } : {}),
-            ...(c.generation?.ended === 'budget' ? { timeoutMinutes: Math.round(record.budget.generationMs / 60_000) } : {}),
+            ...(targetStage === 'generating' && c.generation?.ended ? { generationEnded: c.generation.ended } : {}),
+            ...(targetStage === 'generating' && c.generation?.ended === 'budget' ? { timeoutMinutes: Math.round(record.budget.generationMs / 60_000) } : {}),
             ...(c.install?.failure && targetStage === 'installing' ? { installFailure: c.install.failure } : {}),
           })
       }
@@ -674,7 +675,7 @@ export class Comparer {
     const v = await this.verifyCopy(record.acceptance, dir, copy, c.candidateTree, path.join(artifacts, c.label), signal, enter, async evidence => {
       Object.assign(c, evidence)
       await this.persist(record)
-    }, { projectPath: record.baseline.projectPath, answerOnly: c.result === 'answer', warm: lr.warm, sharedBrowser: () => this.sharedBrowser(lr) })
+    }, { projectPath: record.baseline.projectPath, answerOnly: c.result === 'answer', warm: lr.warm, sharedBrowser: (force?: boolean) => this.sharedBrowser(lr, force) })
     if (v.preview) lr.previews.set(c.label, v.preview.handle)
     if (v.install) c.install = v.install
     if (v.execution) c.execution = v.execution
@@ -786,10 +787,10 @@ export class Comparer {
     lr.perCandidate.set(label, ctl)
     const signal = AbortSignal.any([this.lifetime.signal, lr.controller.signal, ctl.signal])
     const enter = async (stage: CandidateStage): Promise<void> => {
-      const prev = cand.timings[cand.stage]
-      if (prev && prev.endedAt === undefined) prev.endedAt = Date.now()
+      const now = Date.now()
+      for (const t of Object.values(cand.timings)) if (t && t.endedAt === undefined) t.endedAt = now
       cand.stage = stage
-      cand.timings[stage] = { startedAt: Date.now() }
+      cand.timings[stage] = { startedAt: now }
       await this.persist(record)
     }
     const failedWhy = cand.error?.message
@@ -798,6 +799,7 @@ export class Comparer {
     cand.generation ??= { ended: /预算/.test(failedWhy ?? '') ? 'budget' : 'agent-stopped', ...(cand.stopReason ? { stopReason: cand.stopReason } : {}) }
     if (record.state === 'interrupted') record.state = 'judging'
     await enter('sealing')
+    lr.sharedBrowserUsers = (lr.sharedBrowserUsers ?? 0) + 1
     // Runs in the background like a fresh candidate; `wait(runId)` resolves when it settles.
     lr.done = (async () => {
       try {
@@ -822,6 +824,7 @@ export class Comparer {
         await this.stopPreview(lr, label)
         delete cand.preview
       }
+      lr.sharedBrowserUsers = Math.max(0, (lr.sharedBrowserUsers ?? 1) - 1)
       await this.closeSharedBrowser(lr)
       record.checksFavoured = favoured(record.candidates)
       await this.persist(record)
@@ -839,7 +842,7 @@ export class Comparer {
    * an HTML page is served as files; anything else has no live page. A result
    * without a live page is judged by its files, or by the answer alone.
    */
-  private async verifyCopy(acceptance: Acceptance, dir: string, copy: OwnedCopy, sealedTree: string, shotBase: string, signal: AbortSignal, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, scope: { projectPath?: string; answerOnly?: boolean; warm?: WarmInstall; sharedBrowser?: () => Promise<SharedBrowser | undefined> } = {}): Promise<{
+  private async verifyCopy(acceptance: Acceptance, dir: string, copy: OwnedCopy, sealedTree: string, shotBase: string, signal: AbortSignal, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, scope: { projectPath?: string; answerOnly?: boolean; warm?: WarmInstall; sharedBrowser?: (forceRelaunch?: boolean) => Promise<{ browser: SharedBrowser } | { error: string }> } = {}): Promise<{
     install?: NonNullable<Candidate['install']>
     execution?: NonNullable<Candidate['execution']>
     checks: CheckResult[]
@@ -874,7 +877,7 @@ export class Comparer {
   }
 
   /** No installation: serve an HTML page as files when there is one, otherwise keep the files as the result. */
-  private async serveFiles(acceptance: Acceptance, projectDir: string, dir: string, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, note?: string, sharedBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview?: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; result?: 'files'; previewNote?: string }> {
+  private async serveFiles(acceptance: Acceptance, projectDir: string, dir: string, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, note?: string, sharedBrowser?: (forceRelaunch?: boolean) => Promise<{ browser: SharedBrowser } | { error: string }>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview?: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; result?: 'files'; previewNote?: string }> {
     const entry = project.profile === 'files' ? undefined : project.entry ?? await staticEntry(projectDir)
     if (entry === undefined) {
       return { checks: [], checkedTree, drift: await driftOf(), result: 'files', ...(note ? { previewNote: note } : {}) }
@@ -893,7 +896,7 @@ export class Comparer {
   }
 
   /** Install, run the shared commands, then serve: Vite's build, or the project's server script. */
-  private async verifyNodeCopy(acceptance: Acceptance, dir: string, projectDir: string, copy: OwnedCopy, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, warm?: WarmInstall, sharedBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{
+  private async verifyNodeCopy(acceptance: Acceptance, dir: string, projectDir: string, copy: OwnedCopy, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, onEvidence?: (facts: Partial<Pick<Candidate, 'install' | 'checks' | 'execution' | 'preview'>>) => Promise<void>, warm?: WarmInstall, sharedBrowser?: (forceRelaunch?: boolean) => Promise<{ browser: SharedBrowser } | { error: string }>): Promise<{
     install?: NonNullable<Candidate['install']>
     execution?: NonNullable<Candidate['execution']>
     checks: CheckResult[]
@@ -1015,26 +1018,41 @@ export class Comparer {
   }
 
   /** Lazily launch one shared Chromium instance per live run to avoid repeated browser cold starts. */
-  private sharedBrowser(lr: LiveRun): Promise<SharedBrowser | undefined> {
+  private async sharedBrowser(lr: LiveRun, forceRelaunch = false): Promise<{ browser: SharedBrowser } | { error: string }> {
+    if (forceRelaunch && lr.sharedBrowserPromise) {
+      const old = await lr.sharedBrowserPromise.catch(() => undefined)
+      delete lr.sharedBrowserPromise
+      if (old && 'browser' in old) {
+        await Promise.race([old.browser.close().catch(() => {}), new Promise(r => setTimeout(r, 2000))])
+      }
+    }
     if (!lr.sharedBrowserPromise) {
       lr.sharedBrowserPromise = launchBrowser()
-        .then(res => ('error' in res ? undefined : res.browser))
-        .catch(() => undefined)
+        .then(res => ('error' in res ? res : { browser: res.browser }))
+        .catch(err => ({ error: String((err as Error)?.message ?? err) }))
     }
-    return lr.sharedBrowserPromise
+    const result = await lr.sharedBrowserPromise
+    if ('browser' in result && result.browser.isConnected?.() === false) {
+      delete lr.sharedBrowserPromise
+      return this.sharedBrowser(lr, false)
+    }
+    return result
   }
 
-  /** Close a run's shared Chromium instance if one was started. */
-  private async closeSharedBrowser(lr: LiveRun): Promise<void> {
+  /** Close a run's shared Chromium instance if no active candidate/salvage still needs it. */
+  private async closeSharedBrowser(lr: LiveRun, force = false): Promise<void> {
+    if (!force && (lr.sharedBrowserUsers ?? 0) > 0) return
     const pending = lr.sharedBrowserPromise
     delete lr.sharedBrowserPromise
     if (!pending) return
-    const browser = await pending.catch(() => undefined)
-    await browser?.close().catch(() => {})
+    const result = await pending.catch(() => undefined)
+    if (result && 'browser' in result) {
+      await Promise.race([result.browser.close().catch(() => {}), new Promise(r => setTimeout(r, 5000))])
+    }
   }
 
   /** Run the page acceptance on a live preview; the preview stops if anything after it fails. */
-  private async finishPreview(acceptance: Acceptance, checks: CheckResult[], preview: { info: PreviewInfo; handle: Preview }, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, previewNote?: string, getBrowser?: () => Promise<SharedBrowser | undefined>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; previewNote?: string }> {
+  private async finishPreview(acceptance: Acceptance, checks: CheckResult[], preview: { info: PreviewInfo; handle: Preview }, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, previewNote?: string, getBrowser?: (forceRelaunch?: boolean) => Promise<{ browser: SharedBrowser } | { error: string }>): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; previewNote?: string }> {
     let screenshot: string | undefined
     let mobileScreenshot: string | undefined
     try {
@@ -1044,8 +1062,19 @@ export class Comparer {
         // The default static check must open the same page as the panel, including its resource base.
         const page = preview.info.kind === 'static' && (check.path ?? '/') === '/'
           ? { ...check, path: new URL(preview.info.url).pathname } : check
-        const browser = await getBrowser?.()
-        const b = await runBrowserCheck(preview.info.url, page, `${shotBase}.png`, browser)
+        const resolved = await getBrowser?.()
+        let b: CheckResult & { screenshot?: string; mobileScreenshot?: string }
+        if (resolved && 'error' in resolved) {
+          b = { name: 'browser', outcome: 'skipped', durationMs: 0, tail: '', reason: resolved.error }
+        } else {
+          b = await runBrowserCheck(preview.info.url, page, `${shotBase}.png`, resolved?.browser)
+          if (b.outcome === 'skipped' && /closed|disconnected|Target page, context or browser has been closed/i.test(b.reason ?? '') && getBrowser) {
+            const retried = await getBrowser(true)
+            b = 'error' in retried
+              ? { name: 'browser', outcome: 'skipped', durationMs: 0, tail: '', reason: retried.error }
+              : await runBrowserCheck(preview.info.url, page, `${shotBase}.png`, retried.browser)
+          }
+        }
         checks.push(b)
         screenshot = b.screenshot
         mobileScreenshot = b.mobileScreenshot
@@ -1798,8 +1827,8 @@ export class Comparer {
         // salvage or retry cannot turn an idle restart gap into multi-hour elapsed time.
         for (const t of Object.values(c.timings)) {
           if (t && t.endedAt === undefined) {
-            const fallbackEnd = c.progress?.lastActivityAt ?? t.startedAt
-            t.endedAt = Math.min(now, Math.max(t.startedAt, fallbackEnd))
+            const fallbackEnd = Math.max(t.startedAt, c.progress?.lastActivityAt ?? 0, r.updatedAt ?? 0)
+            t.endedAt = Math.min(now, fallbackEnd)
           }
         }
         c.error = { stage: prevStage, message: msg }
@@ -1855,7 +1884,7 @@ export class Comparer {
     await Promise.allSettled([...this.live.values()].map(lr => lr.done))
     const errors: unknown[] = []
     for (const lr of this.live.values()) {
-      await this.closeSharedBrowser(lr)
+      await this.closeSharedBrowser(lr, true)
       let changed = false
       for (const key of [...lr.previews.keys()]) {
         try {

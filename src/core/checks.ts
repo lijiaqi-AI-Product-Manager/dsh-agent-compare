@@ -287,6 +287,7 @@ async function runStep(page: PwPage, s: BrowserStep): Promise<string | undefined
   }
 }
 interface PwBrowser {
+  isConnected?(): boolean
   newContext(opts: { viewport: { width: number; height: number } }): Promise<{ newPage(): Promise<PwPage>; close(): Promise<void> }>
   close(): Promise<void>
 }

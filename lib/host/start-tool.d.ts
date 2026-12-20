@@ -4,7 +4,7 @@ export interface StartToolArgs {
     task: string;
     mode?: 'same-model' | 'cross-model';
     time_limit_minutes?: number;
-    token_budget?: number;
+    token_budget?: number | null;
     versions?: number;
 }
 export declare function startToolComparison<A extends {

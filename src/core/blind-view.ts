@@ -1,5 +1,6 @@
-import type { Candidate, CandidateFailureFact, CheckResult, StageError, VerificationAttempt } from './types.ts'
+import type { AgentRoute, Candidate, CandidateFailureFact, CheckResult, RunRecord, StageError, VerificationAttempt } from './types.ts'
 import { isSafeBlindCode } from './candidate-failure.ts'
+import { maskStyle } from './trace.ts'
 import { EMPTY_HOST_STOP, EMPTY_TOKEN_STOP, MODEL_FAILURE } from './text.ts'
 
 function checksOf(checks: CheckResult[] | undefined): CheckResult[] | undefined {
@@ -65,11 +66,17 @@ export function blindFailure(
   failure: CandidateFailureFact | undefined,
   strategy: Candidate['strategy'],
   allFailed: boolean,
+  options?: {
+    mode?: RunRecord['mode']
+    route?: AgentRoute
+    actualRoute?: AgentRoute
+  },
 ): CandidateFailureFact | undefined {
   if (!failure) return undefined
   const safeCode = isSafeBlindCode(failure.code) ? failure.code : undefined
-  const technical = allFailed && failure.technical
-    ? maskTechnical(failure.technical, strategy)
+  const suppressTechnical = options?.mode === 'cross-model'
+  const technical = allFailed && failure.technical && !suppressTechnical
+    ? maskTechnical(failure.technical, strategy, options?.route, options?.actualRoute)
     : undefined
   return {
     kind: failure.kind,
@@ -83,19 +90,40 @@ export function blindFailure(
   }
 }
 
-function maskTechnical(text: string, strategy: Candidate['strategy']): string {
+function maskTechnical(
+  text: string,
+  strategy: Candidate['strategy'],
+  route?: AgentRoute,
+  actualRoute?: AgentRoute,
+): string {
   const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  let out = text
-  for (const term of [strategy.title, strategy.id].filter(Boolean)) {
-    if (term.length >= 2) out = out.replace(new RegExp(escaped(term), 'gi'), '[hidden]')
+  let out = maskStyle(text, strategy).replace(/https?:\/\/[^\s/]+/gi, 'https://[host]')
+  const terms = [
+    strategy.title,
+    strategy.id,
+    route?.model,
+    route?.provider,
+    actualRoute?.model,
+    actualRoute?.provider,
+  ].filter((t): t is string => typeof t === 'string' && t.length >= 2)
+  for (const term of terms) {
+    out = out.replace(new RegExp(escaped(term), 'gi'), '[hidden]')
   }
   return out
 }
 
 /** Evidence safe for an active blind comparison; the durable record stays intact. */
-export function blindEvidence(candidate: Candidate, allFailed = false): Pick<Candidate, 'install' | 'checks' | 'error' | 'failure' | 'verificationHistory' | 'progress' | 'generation' | 'verdict'> {
+export function blindEvidence(
+  candidate: Candidate,
+  allFailed = false,
+  mode?: RunRecord['mode'],
+): Pick<Candidate, 'install' | 'checks' | 'error' | 'failure' | 'verificationHistory' | 'progress' | 'generation' | 'verdict'> {
   const { progress, generation, verdict } = candidate
-  const failure = blindFailure(candidate.failure, candidate.strategy, allFailed)
+  const failure = blindFailure(candidate.failure, candidate.strategy, allFailed, {
+    ...(mode ? { mode } : {}),
+    route: candidate.route,
+    ...(candidate.actualRoute ? { actualRoute: candidate.actualRoute } : {}),
+  })
   return {
     ...(candidate.install ? { install: installOf(candidate.install) } : {}),
     ...(candidate.checks ? { checks: checksOf(candidate.checks) } : {}),

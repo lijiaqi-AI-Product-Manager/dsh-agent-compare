@@ -1,4 +1,4 @@
-import { link, lstat, mkdir, open, readdir, rename, rm } from 'node:fs/promises'
+import { link, lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
 import { createHash, randomBytes } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import os from 'node:os'
@@ -61,6 +61,8 @@ export class RunStore {
   private historyCacheBytes = 0
   private readonly sessionLatest = new Map<string, { runId: string; createdAt: number }>()
   private sessionIndexReady = false
+  private dirSig = ''
+  private saveSeq = 0
   readonly runsDir: string
   readonly worktreesDir: string
   readonly artifactsDir: string
@@ -145,12 +147,14 @@ export class RunStore {
       record.rev = next.rev
       record.updatedAt = next.updatedAt
       this.forgetHistory(record.runId)
+      this.saveSeq++
       if (record.sessionId) {
         const existing = this.sessionLatest.get(record.sessionId)
         if (!existing || record.createdAt >= existing.createdAt) {
           this.sessionLatest.set(record.sessionId, { runId: record.runId, createdAt: record.createdAt })
         }
       }
+      this.dirSig = await this.runsDirSig()
     }, { waitMs: 5_000 })
   }
 
@@ -216,9 +220,20 @@ export class RunStore {
     return (await this.listAll()).current
   }
 
+  private async runsDirSig(): Promise<string> {
+    try {
+      const info = await stat(this.runsDir, { bigint: true })
+      return `${info.dev}:${info.ino}:${info.mtimeNs}:${info.ctimeNs}:${info.size}`
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'ENOENT'
+      return ''
+    }
+  }
+
   /** Find the newest record for one session using an in-memory index maintained on save/list. */
   async latestForSession(sessionId: string): Promise<RunRecord | undefined> {
-    if (!this.sessionIndexReady) {
+    const sig = await this.runsDirSig()
+    if (!this.sessionIndexReady || !sig || sig !== this.dirSig) {
       await this.listAll()
     }
     const entry = this.sessionLatest.get(sessionId)
@@ -235,13 +250,20 @@ export class RunStore {
   }
 
   async listAll(): Promise<{ current: RunRecord[]; legacy: LegacySummary[] }> {
+    const seq = this.saveSeq
+    const sigBefore = await this.runsDirSig()
     let names: string[] = []
     try { names = await readdir(this.runsDir) } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         this.historyCache.clear()
         this.historyCacheBytes = 0
-        this.sessionLatest.clear()
-        this.sessionIndexReady = true
+        if (this.saveSeq === seq) {
+          this.sessionLatest.clear()
+          this.dirSig = 'ENOENT'
+          this.sessionIndexReady = true
+        } else {
+          this.sessionIndexReady = false
+        }
         return { current: [], legacy: [] }
       }
       throw new Error(`无法读取比较记录目录（${(error as NodeJS.ErrnoException).code ?? '未知错误'}）`)
@@ -262,13 +284,18 @@ export class RunStore {
     }
     current.sort((a, b) => b.createdAt - a.createdAt)
     legacy.sort((a, b) => b.createdAt - a.createdAt)
-    this.sessionLatest.clear()
-    for (const rec of current) {
-      if (rec.sessionId && !this.sessionLatest.has(rec.sessionId)) {
-        this.sessionLatest.set(rec.sessionId, { runId: rec.runId, createdAt: rec.createdAt })
+    if (this.saveSeq === seq) {
+      this.sessionLatest.clear()
+      for (const rec of current) {
+        if (rec.sessionId && !this.sessionLatest.has(rec.sessionId)) {
+          this.sessionLatest.set(rec.sessionId, { runId: rec.runId, createdAt: rec.createdAt })
+        }
       }
+      this.dirSig = sigBefore
+      this.sessionIndexReady = Boolean(sigBefore)
+    } else {
+      this.sessionIndexReady = false
     }
-    this.sessionIndexReady = true
     return { current, legacy }
   }
 

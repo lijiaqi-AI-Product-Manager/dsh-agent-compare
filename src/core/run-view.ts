@@ -230,7 +230,7 @@ export function publicView(r: RunRecord): PublicRun {
       const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget)
       const retention = failureRetention(candidate)
       const sealed = hasSealedCopy(candidate)
-      const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate, allFailed) }
+      const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate, allFailed, r.mode) }
       const shownText = (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
       return {
       label: c.label,

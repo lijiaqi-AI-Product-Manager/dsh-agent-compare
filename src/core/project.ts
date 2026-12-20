@@ -157,24 +157,28 @@ export interface ProfiledProject {
 
 /** Preferred output directories when disambiguating multiple nested index.html files. */
 const PREFERRED_STATIC_DIRS = ['dist', 'build', 'out', 'www', 'public'] as const
+const MAX_STATIC_DEPTH = 6
+const MAX_STATIC_DIRS = 2000
 
 /** Prefer top-level pages. Fall back to a unique nested index.html, or a unique match in a preferred output directory. */
 export async function staticEntry(dir: string): Promise<string | undefined> {
   if (existsSync(path.join(dir, 'index.html'))) return 'index.html'
-  const pending = ['']
+  const pending: Array<{ rel: string; depth: number }> = [{ rel: '', depth: 0 }]
   const found: string[] = []
+  let visited = 0
   while (pending.length) {
-    const parent = pending.pop()!
+    if (++visited > MAX_STATIC_DIRS) return undefined // Too large to prove uniqueness safely.
+    const { rel: parent, depth } = pending.pop()!
     const children = await readdir(path.join(dir, parent), { withFileTypes: true }).catch(() => undefined)
     if (!children) return undefined // An incomplete search cannot prove uniqueness.
     if (!parent) {
-      const top = children.map(child => child.name).filter(name => /\.html?$/i.test(name)).sort((a, b) => a.localeCompare(b))[0]
+      const top = children.filter(child => child.isFile() && /\.html?$/i.test(child.name)).map(child => child.name).sort((a, b) => a.localeCompare(b))[0]
       if (top) return top
     }
     for (const child of children) {
       // Never follow links or look for pages in repository metadata and dependencies.
       if (child.isDirectory() && !child.name.startsWith('.') && child.name !== 'node_modules') {
-        pending.push(path.posix.join(parent, child.name))
+        if (depth < MAX_STATIC_DEPTH) pending.push({ rel: path.posix.join(parent, child.name), depth: depth + 1 })
       } else if (child.isFile() && child.name === 'index.html') {
         found.push(path.posix.join(parent, child.name))
       }

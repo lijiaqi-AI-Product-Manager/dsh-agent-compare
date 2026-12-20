@@ -35,7 +35,7 @@ describe('classifyProviderFailure (#245)', () => {
     expect(fact.code).toBe(expectedCode)
   })
 
-  it('falls back to model-error and redacts secrets', () => {
+  it('falls back to model-error and redacts secrets, JSON-quoted values, JWTs, query params, and user paths', () => {
     const fact = classifyProviderFailure({
       code: 'UPSTREAM_ERR',
       message: 'failed with Authorization: Bearer secret123 and sk-abcdefghijklmnopqrstuvwxyz',
@@ -45,6 +45,24 @@ describe('classifyProviderFailure (#245)', () => {
     expect(fact.technical).not.toContain('secret123')
     expect(fact.technical).not.toContain('sk-abcdefghijklmnopqrstuvwxyz')
     expect(redactDiagnostic('api_key=my_secret_value')).not.toContain('my_secret_value')
+    expect(redactDiagnostic('{"api_key": "json_secret_999", "token": "tok_888"}')).not.toContain('json_secret_999')
+    expect(redactDiagnostic('{"api_key": "json_secret_999", "token": "tok_888"}')).not.toContain('tok_888')
+    expect(redactDiagnostic('Bearer standalone_tok_123')).not.toContain('standalone_tok_123')
+    expect(redactDiagnostic('https://example.test/v1?key=query_secret_abc&ok=1')).not.toContain('query_secret_abc')
+    expect(redactDiagnostic('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U')).toBe('[redacted]')
+    expect(redactDiagnostic('AIzaSyA1234567890abcdefghij')).toBe('[redacted]')
+    expect(redactDiagnostic('AKIAIOSFODNN7EXAMPLE')).toBe('[redacted]')
+    expect(redactDiagnostic('C:\\Users\\alice\\project\\secret.txt')).not.toContain('alice')
+    expect(redactDiagnostic('/Users/bob/app and /home/carol/app')).not.toContain('bob')
+    expect(redactDiagnostic('/Users/bob/app and /home/carol/app')).not.toContain('carol')
+  })
+
+  it('does not fabricate HTTP_502 from random request IDs or RPM false positives', () => {
+    const reqId = classifyProviderFailure({ message: 'fetch failed: req_50299' })
+    expect(reqId.kind).toBe('network')
+    expect(reqId.code).not.toBe('HTTP_502')
+    const rpmMention = classifyProviderFailure({ message: 'unexpected schema field rpm in output' })
+    expect(rpmMention.kind).toBe('model-error')
   })
 })
 
@@ -69,15 +87,30 @@ describe('classifyCandidateFailure across stages', () => {
       installFailure: { kind: 'lockfile', summary: '锁文件与依赖定义不一致', hint: '先让依赖声明与锁文件保持一致', code: 'YN0028' },
     })).toMatchObject({ kind: 'install', code: 'YN0028', retryable: false })
   })
+  it('does not misclassify post-generation sealing/previewing errors as timeout or token-budget', () => {
+    const sealing = classifyCandidateFailure({ stage: 'sealing', message: 'ENOSPC: no space left on device', generationEnded: 'budget', timeoutMinutes: 30 })
+    expect(sealing.kind).toBe('sealing')
+    expect(sealing.code).toBe('ENOSPC')
+    const preview = classifyCandidateFailure({ stage: 'previewing', message: 'vite exited', generationEnded: 'token-budget' })
+    expect(preview.kind).toBe('preview')
+    const netGen = classifyCandidateFailure({ stage: 'generating', message: 'fetch failed ECONNRESET' })
+    expect(netGen.kind).toBe('network')
+    expect(netGen.code).toBe('ECONNRESET')
+  })
 })
 
 describe('blindFailure & publicView privacy', () => {
   const strategy = { id: 'bold-style', title: '大胆创意', instruction: 'be bold' }
-  const quotaFailure = classifyProviderFailure({ code: 'ACCOUNT_QUOTA', message: 'Insufficient Balance for bold-style' })
+  const quotaFailure = classifyProviderFailure({ code: 'ACCOUNT_QUOTA', message: 'Insufficient Balance for bold-style at https://api.vendor-x.example/v1 model=vendor-pro' })
 
-  it('preserves safe standardized codes and hides raw provider text before reveal unless all failed', () => {
+  it('uses strict allowlist for blind codes and suppresses cross-model technical text', () => {
     expect(isSafeBlindCode('ACCOUNT_QUOTA')).toBe(true)
+    expect(isSafeBlindCode('HTTP_402')).toBe(true)
+    expect(isSafeBlindCode('ECONNRESET')).toBe(true)
     expect(isSafeBlindCode('custom-model-name')).toBe(false)
+    expect(isSafeBlindCode('DEEPSEEK_INSUFFICIENT_BALANCE')).toBe(false)
+    expect(isSafeBlindCode('VERTEX_QUOTA')).toBe(false)
+    expect(isSafeBlindCode('AZURE_CONTENT_FILTER')).toBe(false)
 
     const partialBlind = blindFailure(quotaFailure, strategy, false)!
     expect(partialBlind.kind).toBe('account-quota')
@@ -85,10 +118,15 @@ describe('blindFailure & publicView privacy', () => {
     expect(partialBlind.sharedAccountWarning).toBe(true)
     expect(partialBlind.technical).toBeUndefined()
 
-    const allFailedBlind = blindFailure(quotaFailure, strategy, true)!
+    const allFailedBlind = blindFailure(quotaFailure, strategy, true, { mode: 'same-model', route: { provider: 'vendor-x', model: 'vendor-pro' } })!
     expect(allFailedBlind.technical).toBeDefined()
     expect(allFailedBlind.technical).not.toContain('bold-style')
+    expect(allFailedBlind.technical).not.toContain('vendor-pro')
+    expect(allFailedBlind.technical).not.toContain('api.vendor-x.example')
     expect(allFailedBlind.technical).toContain('[hidden]')
+
+    const allFailedCross = blindFailure(quotaFailure, strategy, true, { mode: 'cross-model', route: { provider: 'vendor-x', model: 'vendor-pro' } })!
+    expect(allFailedCross.technical).toBeUndefined()
   })
 
   it('exposes sanitized failure facts in publicView for blind all-failed runs', () => {
@@ -135,6 +173,14 @@ describe('turnFailureDetail extraction', () => {
     ])
     expect(detail).toEqual({ code: 'HTTP_429', message: 'Too Many Requests', raw: 'HTTP_429 · Too Many Requests' })
   })
+  it('returns undefined when turn/end succeeded after an earlier retried assistant/attempt error', () => {
+    const detail = turnFailureDetail([
+      { type: 'turn/start' },
+      { type: 'assistant/attempt', data: { error: { status: 429, message: 'Too Many Requests' } } },
+      { type: 'turn/end', data: { reason: { kind: 'completed' } } },
+    ])
+    expect(detail).toBeUndefined()
+  })
 })
 
 describe('elapsed() active-stage summation regression (263m44s bug)', () => {
@@ -150,5 +196,19 @@ describe('elapsed() active-stage summation regression (263m44s bug)', () => {
       },
     })
     expect(ms).toBe(25_000)
+  })
+
+  it('does not double-count unclosed earlier stages while a later stage is running', () => {
+    const now = Date.now()
+    const ms = elapsed({
+      label: 'A',
+      stage: 'verifying',
+      timings: {
+        generating: { startedAt: now - 60_000 },
+        verifying: { startedAt: now - 5_000 },
+      },
+    })
+    expect(ms).toBeGreaterThanOrEqual(4_500)
+    expect(ms).toBeLessThan(10_000)
   })
 })

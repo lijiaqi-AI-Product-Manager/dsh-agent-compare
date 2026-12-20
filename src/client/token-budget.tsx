@@ -26,9 +26,11 @@ export interface UsageBreakdown {
 }
 
 /** Compute an itemized input-floor estimate without fabricating output or tool-loop costs. */
-export function estimateUsageBreakdown(draft: string, versions: number, contextChars = 0): UsageBreakdown {
+export function estimateUsageBreakdown(draft: string, versions: number, contextChars = 0, contextText?: string): UsageBreakdown {
   const draftTokens = estimateTaskTokens(draft)
-  const contextTokens = contextChars > 0 ? Math.ceil(contextChars / 4) : 0
+  const contextTokens = contextText !== undefined
+    ? (contextText ? estimateTaskTokens(contextText) : 0)
+    : (contextChars > 0 ? Math.ceil(contextChars / 4) : 0)
   const baselineTokens = draftTokens > 0 ? PROMPT_BASELINE_TOKENS : 0
   const perVersionInputFloor = draftTokens + contextTokens + baselineTokens
   return {
@@ -45,6 +47,7 @@ export function UsageEstimate({
   versions,
   limit,
   contextChars = 0,
+  contextText,
   mode = 'same-model',
   selectedSlots = [],
   models = [],
@@ -53,13 +56,14 @@ export function UsageEstimate({
   versions: number
   limit?: number
   contextChars?: number
+  contextText?: string
   mode?: 'same-model' | 'cross-model'
   selectedSlots?: readonly Route[]
   models?: readonly ModelItem[]
 }): React.ReactElement | null {
   const breakdown = React.useMemo(
-    () => estimateUsageBreakdown(draft, versions, contextChars),
-    [draft, versions, contextChars],
+    () => estimateUsageBreakdown(draft, versions, contextChars, contextText),
+    [draft, versions, contextChars, contextText],
   )
   const hasModels = mode === 'cross-model' && selectedSlots.some(s => s.model)
   const summaryParts = [
@@ -87,8 +91,8 @@ export function UsageEstimate({
       {selectedSlots.map((slot, idx) => {
         if (!slot.model) return null
         const info = findModel(slot)
-        const priceNote = info?.pricingAvailable && info.pricing
-          ? t('输入单价 {0}/百万 tokens', { 0: `${info.pricing.currency ?? ''}${info.pricing.inputPerMillion ?? '—'}` })
+        const priceNote = info?.pricingAvailable && info.pricing?.inputPerMillion !== undefined
+          ? t('输入单价 {0}/百万 tokens', { 0: `${info.pricing.currency ?? ''}${info.pricing.inputPerMillion}` })
           : t('宿主未提供单价，无法估算费用')
         const ctxNote = info?.contextWindow ? t('上下文 {0}', { 0: format(info.contextWindow) }) : ''
         return <li key={`${slot.provider}/${slot.model}/${idx}`}>{[info?.name ?? slot.model, ctxNote, priceNote].filter(Boolean).join(' · ')}</li>

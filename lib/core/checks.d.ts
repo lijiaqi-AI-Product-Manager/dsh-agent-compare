@@ -51,6 +51,7 @@ interface PwPage {
     waitForTimeout(ms: number): Promise<void>;
 }
 interface PwBrowser {
+    isConnected?(): boolean;
     newContext(opts: {
         viewport: {
             width: number;

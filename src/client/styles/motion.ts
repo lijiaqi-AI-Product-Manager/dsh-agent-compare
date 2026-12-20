@@ -56,7 +56,8 @@ export const UI_MOTION = `
 }
 @media(prefers-reduced-motion:reduce){
  .ac-root .ac-whale-orbit,.ac-root .ac-whale-halo{animation:none!important}
- .ac-root .ac-card::before,.ac-root .ac-card-spot{transition:none!important}
+ .ac-root .ac-card::before{transition:none!important}
+ .ac-root .ac-card::after{transition:none!important;display:none!important}
 }
 @media(forced-colors:active){
  .ac-root .ac-whale-orbit,.ac-root .ac-whale-halo,.ac-root .ac-whale-shadow{display:none!important}

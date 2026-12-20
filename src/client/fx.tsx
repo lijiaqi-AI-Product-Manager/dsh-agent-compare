@@ -192,7 +192,7 @@ export function attachFx(root: HTMLElement): () => void {
     if (spotFrame) return
     spotFrame = requestAnimationFrame(() => {
       spotFrame = 0
-      if (!activeCard) return
+      if (!activeCard?.isConnected) { activeCard = undefined; return }
       const rect = activeCard.getBoundingClientRect()
       activeCard.style.setProperty('--ac-mx', `${Math.round(spotX - rect.left)}px`)
       activeCard.style.setProperty('--ac-my', `${Math.round(spotY - rect.top)}px`)
@@ -207,6 +207,7 @@ export function attachFx(root: HTMLElement): () => void {
     sizes?.disconnect()
     if (frame) cancelAnimationFrame(frame)
     if (spotFrame) cancelAnimationFrame(spotFrame)
+    activeCard = undefined
   }
 }
 

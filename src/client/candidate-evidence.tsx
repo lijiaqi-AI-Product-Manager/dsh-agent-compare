@@ -31,11 +31,16 @@ export function fmt(ms: number): string {
 export function elapsed(c: Cand): number {
   const retryStages = c.verificationHistory?.length ? new Set(['installing', 'verifying', 'previewing']) : undefined
   const now = Date.now()
+  const activeStage = c.stage === 'stopping'
+    ? Object.entries(c.timings)
+      .filter(([stage, timing]) => stage !== 'ready' && timing && timing.endedAt === undefined && (!retryStages || retryStages.has(stage)))
+      .sort((a, b) => (b[1]?.startedAt ?? 0) - (a[1]?.startedAt ?? 0))[0]?.[0]
+    : busyStage(c.stage) ? c.stage : undefined
   let total = 0
   for (const [stage, timing] of Object.entries(c.timings)) {
     if (stage === 'ready' || !timing) continue
     if (retryStages && !retryStages.has(stage)) continue
-    const end = timing.endedAt ?? (busyStage(c.stage) ? now : timing.startedAt)
+    const end = timing.endedAt ?? (stage === activeStage ? now : timing.startedAt)
     total += Math.max(0, end - timing.startedAt)
   }
   return total

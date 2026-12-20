@@ -1,14 +1,11 @@
-import { diagnosticText, type RunResult } from './proc.ts'
+import type { RunResult } from './proc.ts'
+import { redactDiagnostic } from './candidate-failure.ts'
 import type { InstallFailure } from './types.ts'
 
 /** Classify observed installation output; never infer a lock mismatch from a frozen install alone. */
 export function installFailure(result: Pick<RunResult, 'stdout' | 'stderr' | 'timedOut' | 'aborted'>): InstallFailure {
   const output = [result.stderr, result.stdout].filter(Boolean).join('\n').trim()
-  const diagnostic = diagnosticText(output
-    .replace(/\b(https?:\/\/)[^\s/?#@]+@/gi, '$1[redacted]@')
-    .replace(/(authorization\s*[:=]\s*(?:Bearer|Basic)\s+)[^\s]+/gi, '$1[redacted]')
-    .replace(/((?:_authToken|_auth|password|token)\s*[:=]\s*)[^\s"'&]+/gi, '$1[redacted]')
-    .replace(/\b(?:npm_[a-zA-Z0-9]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,})\b/g, '[redacted]'), 1200)
+  const diagnostic = redactDiagnostic(output, 1200)
   const fact = (kind: InstallFailure['kind'], summary: string, hint: string, code?: string): InstallFailure => ({ kind, summary, hint, ...(code ? { code } : {}), ...(diagnostic ? { diagnostic } : {}) })
   if (result.aborted) return fact('cancelled', '依赖安装已停止', '已写出的候选仍保留；需要时可重新验收，不必重新生成。')
   if (result.timedOut) return fact('timeout', '依赖安装超过时间上限', '检查 registry、网络和安装脚本；解决后可保留候选重新验收。')

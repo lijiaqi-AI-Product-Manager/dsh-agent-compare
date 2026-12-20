@@ -7,6 +7,7 @@ import { staticEntry } from '../src/core/project.ts'
 import { RunStore } from '../src/core/run-store.ts'
 import { RUN_SCHEMA, type RunRecord } from '../src/core/types.ts'
 import { startToolComparison } from '../src/host/start-tool.ts'
+import { defaultPreferences, parsePreferences } from '../src/host/preferences.ts'
 import { settled } from '../src/host/index.ts'
 
 const temps: string[] = []
@@ -54,11 +55,14 @@ describe('estimateUsageBreakdown (#253)', () => {
     expect(b.baselineTokens).toBe(650)
     expect(b.perVersionInputFloor).toBe(753)
     expect(b.totalInputFloor).toBe(753 * 3)
+
+    const cjk = estimateUsageBreakdown('hello world!', 2, 4, '你好世界')
+    expect(cjk.contextTokens).toBe(4)
   })
 })
 
 describe('RunStore.latestForSession O(1) index', () => {
-  it('returns the newest run per session, updates on save, and recovers after deletion', async () => {
+  it('returns the newest run per session, invalidates on external writes, and recovers after deletion', async () => {
     const home = await tmpDir('ac-store-idx-')
     const store = new RunStore(home)
     await store.save(makeRecord('00000001', 's1', 100))
@@ -69,8 +73,13 @@ describe('RunStore.latestForSession O(1) index', () => {
     expect((await store.latestForSession('s2'))?.runId).toBe('00000002')
     expect(await store.latestForSession('s-missing')).toBeUndefined()
 
-    await rm(path.join(home, 'runs', '00000003.json'))
-    expect((await store.latestForSession('s1'))?.runId).toBe('00000001')
+    // External writer adds a newer record directly to runsDir.
+    const external = new RunStore(home)
+    await external.save(makeRecord('00000004', 's1', 400))
+    expect((await store.latestForSession('s1'))?.runId).toBe('00000004')
+
+    await rm(path.join(home, 'runs', '00000004.json'))
+    expect((await store.latestForSession('s1'))?.runId).toBe('00000003')
   })
 })
 
@@ -89,6 +98,10 @@ describe('staticEntry nested disambiguation', () => {
     await writeFile(path.join(ambig, 'app1', 'index.html'), '<h1>1</h1>')
     await writeFile(path.join(ambig, 'app2', 'index.html'), '<h1>2</h1>')
     expect(await staticEntry(ambig)).toBeUndefined()
+
+    const fakeDir = await tmpDir('ac-static-fakedir-')
+    await mkdir(path.join(fakeDir, 'fake.html'), { recursive: true })
+    expect(await staticEntry(fakeDir)).toBeUndefined()
   })
 })
 
@@ -120,6 +133,13 @@ describe('startToolComparison token_budget override', () => {
     await startToolComparison({ task: 'test', token_budget: 120_000 }, exec, ports)
     expect(captured?.tokenBudget).toBe(120_000)
 
+    await startToolComparison({ task: 'test', token_budget: null }, exec, ports)
+    expect(captured?.tokenBudget).toBeUndefined()
+
     await expect(startToolComparison({ task: 'test', token_budget: 100 }, exec, ports)).rejects.toThrow(/token/)
+    expect(() => parsePreferences({ ...defaultPreferences(), tokenBudget: 500 })).toThrow(/token/)
+    expect(() => parsePreferences({ ...defaultPreferences(), tokenBudget: 60_000_000 })).toThrow(/token/)
+    expect(parsePreferences({ ...defaultPreferences(), tokenBudget: 1000 }).tokenBudget).toBe(1000)
+    expect(parsePreferences({ ...defaultPreferences(), tokenBudget: 50_000_000 }).tokenBudget).toBe(50_000_000)
   })
 })

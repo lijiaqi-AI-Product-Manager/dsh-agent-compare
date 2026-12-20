@@ -337,6 +337,7 @@ export function Whale({ stage, level, steps, caption, action, waiting }: { stage
       })
     }
     const leave = (): void => {
+      if (frame) { cancelAnimationFrame(frame); frame = 0 }
       el.style.setProperty('--ac-px', '0')
       el.style.setProperty('--ac-py', '0')
       if (lean.current) lean.current.style.transform = ''

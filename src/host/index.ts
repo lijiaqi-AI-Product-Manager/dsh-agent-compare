@@ -246,7 +246,11 @@ export function turnFailureDetail(events: readonly SessionEvent[]): ProviderFail
       raw: rawText,
     }
   }
-  const endReason = events.filter((e) => e.type === 'turn/end').at(-1)?.data?.reason
+  const lastEnd = events.filter((e) => e.type === 'turn/end').at(-1)
+  if (lastEnd !== undefined && lastEnd.data?.reason?.kind !== 'error') {
+    return undefined
+  }
+  const endReason = lastEnd?.data?.reason
   if (endReason?.kind === 'error') {
     const detail = extract(endReason.error ?? endReason.failure)
     if (detail) return detail
@@ -335,8 +339,16 @@ export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'when
   let ended = -1
   let started = -1
   let lastProgressAt = 0
+  let progressDirty = false
   const finished = (): boolean => {
     const events = child.session.snapshotEvents(start)
+    if (events.length < observed) {
+      observed = 0
+      ended = -1
+      started = -1
+      begun = false
+      progressDirty = false
+    }
     if (events.length > observed) {
       let sawUsage = false
       for (let i = observed; i < events.length; i++) {
@@ -347,17 +359,24 @@ export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'when
       }
       observed = events.length
       if (started >= 0 || ended >= 0) begun = true
+      progressDirty = true
       const doneNow = ended >= 0 && ended > started && pending() === 0
       // Observe usage incrementally using the same snapshot cursor.
       if (onUsage && !doneNow && !signal.aborted && sawUsage) {
         const usage = usageFromEvents(events)
         onUsage(usage.kind === 'reported' ? usage.totalTokens : undefined)
       }
-      if (onEvents && !signal.aborted && Date.now() - lastProgressAt >= 900) {
+      if (onEvents && progressDirty && !signal.aborted && (doneNow || Date.now() - lastProgressAt >= 900)) {
         lastProgressAt = Date.now()
+        progressDirty = false
         try { onEvents(events) } catch { /* progress is best effort */ }
       }
       return doneNow
+    }
+    if (onEvents && progressDirty && !signal.aborted && Date.now() - lastProgressAt >= 900) {
+      lastProgressAt = Date.now()
+      progressDirty = false
+      try { onEvents(events) } catch { /* progress is best effort */ }
     }
     return ended >= 0 && ended > started && pending() === 0
   }
@@ -570,7 +589,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
   const store = new RunStore(location.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
-    latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
+    latest: async sessionId => store.latestForSession(sessionId),
     warn: message => ctx.logger.warn(message),
   })), 'agent-compare: current state in scoped prompt assembly')
   const preferences = new PreferencesStore(store, defaultPreferences(config.generationMinutes ?? 30))

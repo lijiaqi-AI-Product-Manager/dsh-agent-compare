@@ -1,4 +1,5 @@
 import { diagnosticText } from './proc.ts'
+import { MODEL_FAILURE } from './text.ts'
 import type { CandidateFailureFact, CandidateFailureKind, CandidateStage, InstallFailure } from './types.ts'
 
 export interface ProviderFailureDetail {
@@ -7,24 +8,89 @@ export interface ProviderFailureDetail {
   readonly raw?: string
 }
 
-/** Redact bearer tokens, auth keys, URL userinfo, and common API secret shapes. */
+/** Redact bearer tokens, auth keys, JSON-quoted secrets, JWTs, query params, URL userinfo, API keys, and OS user paths. */
 export function redactDiagnostic(input: string, maxChars = 1200): string {
   return diagnosticText(
     input
       .replace(/\b(https?:\/\/)[^\s/?#@]+@/gi, '$1[redacted]@')
-      .replace(/(authorization\s*[:=]\s*(?:Bearer|Basic)\s+)[^\s]+/gi, '$1[redacted]')
-      .replace(/((?:_authToken|_auth|api[_-]?key|password|token|secret)\s*[:=]\s*)[^\s"'&]+/gi, '$1[redacted]')
-      .replace(/\b(?:sk-[a-zA-Z0-9_-]{16,}|npm_[a-zA-Z0-9]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,})\b/g, '[redacted]'),
+      .replace(/(authorization\s*[:=]\s*["']?(?:Bearer|Basic)\s+)[^\s"',;]+/gi, '$1[redacted]')
+      .replace(/\b(Bearer\s+)[^\s"',;]+/gi, '$1[redacted]')
+      .replace(/((?:_authToken|_auth|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|password|token|secret)["']?\s*[:=]\s*["']?)[^\s"'&,;)}\]]+/gi, '$1[redacted]')
+      .replace(/([?&](?:api_?key|key|token|access_token)=)[^&\s"'#]+/gi, '$1[redacted]')
+      .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[redacted]')
+      .replace(/\b(?:sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|npm_[a-zA-Z0-9]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,})\b/g, '[redacted]')
+      .replace(/([A-Za-z]:\\Users\\)[^\\/\s"']+/gi, '$1[user]')
+      .replace(/(\/(?:Users|home)\/)[^/\s"']+/g, '$1[user]'),
     maxChars,
   )
 }
 
-const SAFE_STANDARD_CODE = /^[A-Z0-9_]{2,48}$|^(?:HTTP_)?[45]\d{2}$/
+const SAFE_BLIND_CODES = new Set([
+  'ACCOUNT_QUOTA',
+  'INSUFFICIENT_BALANCE',
+  'INSUFFICIENT_QUOTA',
+  'RATE_LIMIT',
+  'RATE_LIMIT_EXCEEDED',
+  'INVALID_API_KEY',
+  'CONTEXT_LENGTH_EXCEEDED',
+  'MODEL_ERROR',
+  'TIMEOUT',
+  'TOKEN_BUDGET',
+  'NO_CHANGES',
+  'EACCES',
+  'EPERM',
+  'ENOENT',
+  'ENOSPC',
+  'EROFS',
+  'EBUSY',
+  'EMFILE',
+  'ENFILE',
+  'EDQUOT',
+  'ENAMETOOLONG',
+  'ENOTFOUND',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ECONNABORTED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'EPROTO',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'ERR_SOCKET_TIMEOUT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'CERT_HAS_EXPIRED',
+  'ERR_PNPM_OUTDATED_LOCKFILE',
+  'ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE',
+  'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
+  'ERR_PNPM_NO_LOCKFILE',
+  'ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY',
+  'ERR_PNPM_NO_MATCHING_VERSION',
+  'ERR_PNPM_UNSUPPORTED_ENGINE',
+  'EBADENGINE',
+  'EBADPLATFORM',
+  'ENEEDAUTH',
+  'EOTP',
+  'EUSAGE',
+  'ETARGET',
+  'E401',
+  'E403',
+  'E404',
+  'E429',
+  'E500',
+  'E502',
+  'E503',
+  'E504',
+  'WIN32_ACCESS_DENIED',
+])
 
 /** Keep only standardized non-identifying error codes safe to show before reveal. */
 export function isSafeBlindCode(code: string | undefined): boolean {
   if (!code) return false
-  return SAFE_STANDARD_CODE.test(code)
+  return /^HTTP_[45]\d{2}$/.test(code) || SAFE_BLIND_CODES.has(code)
 }
 
 /** Classify a model/provider error using structured codes and canonical error shapes. */
@@ -65,8 +131,8 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
     )
   }
 
-  if (/\b(?:RATE_LIMIT|rate_limit_exceeded|too_many_requests|RPM|TPM|throttl(?:e|ed|ing)|频率限制|请求过于频繁)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)429\b|\b429\s+Too\s+Many/i.test(haystack)) {
-    const matchedCode = /\bRATE_LIMIT(?:_EXCEEDED)?\b/i.test(haystack) ? 'RATE_LIMIT' : /\b429\b/.test(haystack) ? 'HTTP_429' : code
+  if (/\b(?:RATE_LIMIT|rate_limit_exceeded|too_many_requests|throttl(?:e|ed|ing)|频率限制|请求过于频繁)\b/i.test(haystack) || /\b(?:RPM|TPM)\b(?=[\s:=_-]*(?:limit|exceeded|quota|reached|429))/i.test(haystack) || /\b(?:limit|exceeded|reached)\b.{0,20}\b(?:RPM|TPM)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)429\b|\b429\s+Too\s+Many/i.test(haystack)) {
+    const matchedCode = /\bRATE_LIMIT(?:_EXCEEDED)?\b/i.test(haystack) ? 'RATE_LIMIT' : /\b(?:HTTP[\/\s]*|status[:\s]+)429\b|\b429\s+Too\s+Many/i.test(haystack) ? 'HTTP_429' : code
     return make(
       'rate-limit',
       '模型服务触发频率限制，本版请求被暂时拒绝。',
@@ -99,8 +165,10 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
   }
 
   const netCode = /\b(ECONNRESET|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ERR_SOCKET_TIMEOUT)\b/.exec(haystack)?.[1]
-  if (netCode || /\b(?:fetch\s+failed|socket\s+hang\s+up|network\s+error|service_unavailable|overloaded|bad\s+gateway|gateway\s+timeout)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)(?:502|503|504)\b/i.test(haystack)) {
-    const matchedCode = netCode ?? (/502/.test(haystack) ? 'HTTP_502' : /503/.test(haystack) ? 'HTTP_503' : /504/.test(haystack) ? 'HTTP_504' : code)
+  const httpNetStatus = /\b(?:HTTP[\/\s]*|status(?:Code)?[:\s=]+|code[:\s=]+)(502|503|504)\b/i.exec(haystack)?.[1]
+    ?? /\b(502)\s+Bad\s+Gateway\b|\b(503)\s+Service\s+Unavailable\b|\b(504)\s+Gateway\s+Timeout\b/i.exec(haystack)?.slice(1).find(Boolean)
+  if (netCode || httpNetStatus || /\b(?:fetch\s+failed|socket\s+hang\s+up|network\s+error|service_unavailable|overloaded|bad\s+gateway|gateway\s+timeout)\b/i.test(haystack)) {
+    const matchedCode = netCode ?? (httpNetStatus ? `HTTP_${httpNetStatus}` : code)
     return make(
       'network',
       '连接模型服务失败或上游服务暂时不可用。',
@@ -112,7 +180,7 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
 
   return make(
     'model-error',
-    '模型服务返回错误，这一版没有完成，也没有改动任何文件。',
+    MODEL_FAILURE,
     '请展开技术详情查看服务返回的错误代码与说明，修复后重新发起比较。',
     true,
     code,
@@ -179,7 +247,7 @@ export function classifyCandidateFailure(input: CandidateFailureInput): Candidat
     }
   }
 
-  if (input.generationEnded === 'token-budget' || input.kind === 'token-budget') {
+  if ((input.stage === 'generating' && input.generationEnded === 'token-budget') || input.kind === 'token-budget') {
     return {
       kind: 'token-budget',
       stage: 'generating',
@@ -190,7 +258,7 @@ export function classifyCandidateFailure(input: CandidateFailureInput): Candidat
     }
   }
 
-  if (input.generationEnded === 'budget' || input.kind === 'timeout') {
+  if ((input.stage === 'generating' && input.generationEnded === 'budget') || input.kind === 'timeout') {
     const mins = input.timeoutMinutes
     return {
       kind: 'timeout',
@@ -204,8 +272,9 @@ export function classifyCandidateFailure(input: CandidateFailureInput): Candidat
   }
 
   // Check if a generating-stage raw error matches known provider failure signatures.
-  if (input.stage === 'generating' && /(?:ACCOUNT_QUOTA|insufficient[_ ]balance|insufficient[_ ]quota|rate[_ ]limit|invalid[_ ]api[_ ]key|context_length_exceeded|\b402\b|\b429\b|\b401\b|\b403\b)/i.test(input.message)) {
-    return classifyProviderFailure({ code: input.code, message: input.message, raw: input.message })
+  if (input.stage === 'generating' && input.message) {
+    const provider = classifyProviderFailure({ code: input.code, message: input.message, raw: input.message })
+    if (provider.kind !== 'model-error') return provider
   }
 
   // Filesystem / OS errors during sealing or preparing.

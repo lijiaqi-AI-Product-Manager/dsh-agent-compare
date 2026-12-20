@@ -462,7 +462,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         {c.stage === 'generating' && !showSteps && <LiveSteps trace={trace} onOpen={() => setStepsOpen(true)} />}
       </div>
       <div className="ac-steps-bar">
-        <StepsToggle trace={trace} open={showSteps} onToggle={() => setStepsOpen(v => !v)} busy={c.stage === 'generating'} id={stepsId} steps={c.progress?.steps ?? 0} started={c.stage !== 'queued' && c.stage !== 'preparing'} />
+        {!forceStepsOpen && <StepsToggle trace={trace} open={showSteps} onToggle={() => setStepsOpen(v => !v)} busy={c.stage === 'generating'} id={stepsId} steps={c.progress?.steps ?? 0} started={c.stage !== 'queued' && c.stage !== 'preparing'} />}
         {c.stage === 'generating' && c.progress && Date.now() - c.progress.lastActivityAt > 90_000 && <span className="ac-meta ac-slow">{fmt(Date.now() - c.progress.lastActivityAt)}{t(" 没有新动作（在等模型或工具）")}</span>}
         {c.install?.prewarmed && <span className="ac-meta" title={t("依赖与基线相同，复用了比较开始时按锁文件预装的依赖")}>{t("依赖已预装")}</span>}
       </div>
@@ -505,7 +505,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           <div className="ac-fail-head">
             {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
             <b>{stageTitle}</b>
-            <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>
+            {(c.failure || c.install?.failure) && <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>}
             {guidance.code && <code className="ac-fail-code">{guidance.code}</code>}
           </div>
           {c.install?.failure
@@ -586,6 +586,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const [setupRetry, setSetupRetry] = useState(0)
   const [error, setError] = useState<string>()
   const [contextChars, setContextChars] = useState(0)
+  const [contextText, setContextText] = useState('')
   const state = inputSnapshot(sessionId)
   const enabled = p.enabled || state?.claim?.name === 'ab'
   const modelRequest = useRef<AbortController | undefined>(undefined)
@@ -668,7 +669,8 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       draft={state?.draft ?? ''}
       versions={versions}
       limit={p.tokenBudget}
-      contextChars={contextChars}
+      contextChars={(p.contextMode ?? 'recent') === 'none' ? 0 : contextChars}
+      contextText={(p.contextMode ?? 'recent') === 'none' ? '' : contextText}
       mode={p.mode}
       selectedSlots={slots}
       models={models}
@@ -695,7 +697,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     </div>
     <ConversationContextControl key={sessionId} sessionId={sessionId} mode={p.contextMode ?? 'recent'} turns={p.contextTurns ?? 3} selected={mode.contextSelection} disabled={busy || !mode.loaded} call={call}
       onMode={contextMode => saveMode(sessionId, { ...p, contextMode })} onTurns={contextTurns => saveMode(sessionId, { ...p, contextTurns })}
-      onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} onContextChars={setContextChars} />
+      onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} onContextChars={setContextChars} onContextText={setContextText} />
     <button type="button" data-fold="all" className="ac-text-btn ac-more-settings" title={t("风格、时长和内置示例")} aria-controls={advancedId} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? t("收起更多设置") : t("更多设置")}<span aria-hidden="true">{advanced ? '▴' : '▾'}</span></button>
     <div id={advancedId} className="ac-advanced-settings" data-open={advanced} data-project-blocked={setup?.project?.supported === false}>
       <div className="ac-settings-row">
@@ -1363,8 +1365,13 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const hasReply = visibleCards.some(c => Boolean(c.reply || c.answer || (revealed && c.summary)))
   const hasSteps = visibleCards.some(c => c.stage !== 'queued' && c.stage !== 'preparing')
   const splitContent = visibleCards.length > 0 && (hasPreview && hasReply)
-  const showContentSwitch = splitContent || (!compact && visibleCards.length > 0 && hasSteps && (hasPreview || hasReply))
-  const content = showContentSwitch ? contentMode : 'both'
+  const availableModes = visibleCards.length === 0 ? [] : [
+    'both' as const,
+    ...(splitContent ? ['pages' as const, 'replies' as const] : []),
+    ...(!compact && hasSteps && (hasPreview || hasReply) ? ['steps' as const] : []),
+  ]
+  const showContentSwitch = availableModes.length >= 2
+  const content = showContentSwitch && availableModes.includes(contentMode) ? contentMode : 'both'
   const canAlignPages = content !== 'replies' && content !== 'steps' && layout === 'side' && visibleCards.length >= 2 && visibleCards.every(c => c.previewUrl && !['failed', 'cancelled', 'interrupted'].includes(c.stage))
   // Narrowing down is offered while choosing among three or more; at least two stay in view.
   const canExclude = judging && run.candidates.length > 2 && shown.length > 2
@@ -1413,7 +1420,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
       <Banners run={run} />
       <div className="ac-compare-tools"><button type="button" className="ac-view-trigger" aria-expanded={viewsOpen} aria-controls={viewControlsId}
         onClick={() => setViewsOpen(value => !value)}>{t("视图")} <span aria-hidden="true">⌄</span></button>
-        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); return <button key={v} className={layout === v ? 'on' : ''} aria-pressed={layout === v} data-text={text} data-shortcut={v==='side' ? 0 : LABELS.indexOf(v)+1} onClick={() => setLayout(v)}>{text}</button> })}</div>{showContentSwitch && <div className="ac-seg ac-switch-content" role="group" aria-label={t("结果内容")}>{([["both",t("回答与网页")] as const,...(hasPreview ? [["pages",t("只看网页")] as const] : []),...(hasReply ? [["replies",t("只看回复")] as const] : []),...(!compact && hasSteps ? [["steps",t("只看步骤")] as const] : [])]).map(([value,label]) => <button key={value} type="button" aria-pressed={value === content} className={value === content ? "on" : ""} onClick={() => setContentMode(value)}>{label}</button>)}</div>}{!contentOnly && content !== "replies" && content !== "steps" && <div className="ac-seg" role="group" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{content === "replies" ? t("只看回复") : content === "steps" ? t("只看步骤") : previewHint}</span></div>
+        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); return <button key={v} className={layout === v ? 'on' : ''} aria-pressed={layout === v} data-text={text} data-shortcut={v==='side' ? 0 : LABELS.indexOf(v)+1} onClick={() => setLayout(v)}>{text}</button> })}</div>{showContentSwitch && <div className="ac-seg ac-switch-content" role="group" aria-label={t("结果内容")}>{([["both", hasPreview ? t("回答与网页") : t("只看回复")] as const,...(availableModes.includes('pages') ? [["pages",t("只看网页")] as const] : []),...(availableModes.includes('replies') ? [["replies",t("只看回复")] as const] : []),...(availableModes.includes('steps') ? [["steps",t("只看步骤")] as const] : [])]).map(([value,label]) => <button key={value} type="button" aria-pressed={value === content} className={value === content ? "on" : ""} onClick={() => setContentMode(value)}>{label}</button>)}</div>}{!contentOnly && content !== "replies" && content !== "steps" && <div className="ac-seg" role="group" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{content === "replies" ? t("只看回复") : content === "steps" ? t("只看步骤") : previewHint}</span></div>
       {previewHosts.length > 0 && <details className="ac-preview-limits"><summary>{t("预览环境与限制")}</summary><p>{independentHosts ? t("候选使用独立本地地址，避免同名 Cookie 相互影响。") : t("这条旧记录的预览没有独立本地域名，两个端口的 Cookie 可能相互影响；建议使用当前版本重新开始比较。")}{t("嵌入页面仍受浏览器的 Cookie 与存储策略限制；登录、外部后端和共享数据库暂不在支持范围内。重新启动预览会更换浏览器地址，页面内临时数据不保留；比较记录和验收截图仍保留。外部标签页可能使用不同的存储上下文。")}</p></details>}
       <div ref={grid} className={`ac-grid count-${layout === 'side' ? (judging ? shown.length : run.candidates.length) : 1}${layout !== 'side' ? ' focus' : ''}`} data-state={run.state} data-content={content} data-scroll={layout === "side" && visibleCards.length > 1 && (contentOnly || content === "replies" || (content === "both" && !canAlignPages && visibleCards.some(c => c.result === "answer" || c.result === "files" || c.reply)))} data-align-pages={canAlignPages && alignPages} onKeyDown={keyboard}>
         {run.candidates.map((c) => judging && excluded.has(c.label)

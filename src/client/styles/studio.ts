@@ -63,7 +63,7 @@ export const STUDIO = `
   background:linear-gradient(90deg,var(--ac-version,var(--ac-brand)),color-mix(in srgb,var(--ac-version,var(--ac-brand)) 40%,#45b6ff) 65%,transparent);
   opacity:.85
 }
-.ac-root .ac-grid>.ac-card:not(.ac-card-excluded)::after{
+.ac-root .ac-grid>.ac-card:not(.ac-card-excluded):not(.ac-revealing)::after{
   content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;
   background:radial-gradient(280px circle at var(--ac-mx,50%) var(--ac-my,0%),color-mix(in srgb,var(--ac-version,var(--ac-brand)) 9%,transparent),transparent 70%);
   transition:opacity .25s ease
@@ -72,7 +72,7 @@ export const STUDIO = `
   .ac-root .ac-grid>.ac-card:not(.ac-card-excluded):hover{
     box-shadow:0 0 0 1px color-mix(in srgb,var(--ac-version,var(--ac-brand)) 34%,var(--ac-soft-edge)),inset 0 1px 0 var(--ac-glass-rim),var(--ac-shadow-lift)
   }
-  .ac-root .ac-grid>.ac-card:not(.ac-card-excluded):hover::after{opacity:1}
+  .ac-root .ac-grid>.ac-card:not(.ac-card-excluded):not(.ac-revealing):hover::after{opacity:1}
 }
 @media(prefers-reduced-motion:no-preference) and (hover:hover){
   .ac-root .ac-grid>.ac-card:not(.ac-card-excluded):hover{transform:translateY(-2px)}
