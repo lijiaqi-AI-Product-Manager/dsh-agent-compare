@@ -36,13 +36,13 @@
 
 ## Watch a comparison
 
-[![AgentCompare 4.0.0 in action in the comparison card](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![AgentCompare 4.1.0 in action in the comparison card](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[Watch the 24-second walkthrough](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[Watch the 24-second walkthrough](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · The 4.0.0 recording and screenshots show the running plugin in a test host with sample data. They illustrate the controls. Model speed and cost depend on the actual task and provider.
+**4.1.0** · The 4.1.0 recording and screenshots show the running plugin in a test host with sample data. They illustrate the controls. Model speed and cost depend on the actual task and provider.
 
-[![Compare interactive pages](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![Compare interactive pages](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![Set up 2–6 versions and styles, run, try and choose, then review and continue. Product illustration.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@ Set versions and styles → run in parallel → try and choose → review and co
 
 ## Install
 
-> **4.0.0** · The default command installs the npm release tagged `latest`. To pin version 4.0.0 in DSH Web, append this suffix to the package name `@4.0.0`
+> **4.1.0** · The default command installs the npm release tagged `latest`. To pin version 4.1.0 in DSH Web, append this suffix to the package name `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -116,7 +116,7 @@ For your first run, click **A|B** and use the recommended settings. The current 
 
 ### Check usage before sending
 
-The estimate counts only the draft, roughly one token per four ASCII characters or one other character. Context, tools and output add to it. On supported hosts, set a token threshold per version in **More settings**. When reported usage including cache reaches it, the plugin requests a stop. Late reports can overshoot it. Without totals, automatic stopping is unavailable. This cannot cap spending.
+Before sending, the composer shows an itemized input-floor estimate (draft + CJK-aware attached conversation context + prompt baseline, roughly one token per four ASCII characters or one other character) scaled by version count, along with real context-window and pricing info when provided by the host (never fabricated). On supported hosts, pick a preset or enter a custom per-version token threshold (`1,000–50,000,000`) in **More settings**, with live progress bars and 80%/100% alerts. Late reports can overshoot it. Without totals, automatic stopping is unavailable. This cannot cap spending.
 
 Choose from eleven interface languages. Missing translations fall back to English. Provider diagnostics retain their original text. Each version is asked to reply and summarize in the language of your task unless you request another. Changing the interface leaves saved work intact.
 
@@ -150,7 +150,7 @@ In 1.3.0, A|B works in any folder. A folder outside Git, including the DSH defau
 
 Switch to **Pages only** to type and click in a preview, or **Replies only** to read the answers. In the two-column desktop view, scroll A while keeping B in place. Narrow screens keep page scrolling.
 
-[![Read answers side by side](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![Read answers side by side](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 If a version fails, check the stage, next step and which files remain. Identifying details stay hidden until a blind pick is revealed.
 
@@ -159,13 +159,13 @@ Open **More settings → Copy location**. To use a new folder, enter the absolut
 <details>
 <summary>Gallery and capture details</summary>
 
-[![Comparison settings](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![Comparison settings](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![Failure stage and next steps](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![Failure stage and next steps](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![Results in the English interface](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![Results in the English interface](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![Comparison history](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![Comparison history](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -446,6 +446,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 
 ## What's new
 
+**4.1.0** · Adds 15-category structured failure diagnostics (including `ACCOUNT_QUOTA`), standardized code hints, redacted technical details, one-click Copy diagnostics, and active-stage elapsed timing. Introduces itemized pre-run input-floor estimates (draft + CJK-aware context + prompt baseline), real model context/pricing disclosure, and custom per-version token caps (`1,000–50,000,000`). Upgrades the 2.5D/3D blue whale stage and three-tier optical surfaces, adds a 4-mode view switcher (reply and page / pages only / replies only / steps only), sharpens dark/light WCAG 2.1 AA contrast and 14-inch composer ergonomics, optimizes O(1) session history reads and shared browser checks, and integrates All-Contributors to credit issue reporters, testers, and idea proposers.
+
 **4.0.0** · Compare up to six versions. Start with recommended settings, check usage and switch between replies and pages. This version adds independent scrolling, eleven interface languages, failure guidance and copy location settings.
 
 **3.7.1** · Adds DSH 0.3.0-rc.1 support. Start A|B in an empty chat and reopen it from the sidebar. You can now copy the active storage path from the copy space panel. If there is no top-level HTML page, a single nested `index.html` opens with its own relative styles and scripts.
@@ -463,7 +465,7 @@ Its Chinese name is **鲸挑细选** (*jīng tiāo xì xuǎn*), a pun on 精挑�
 
 MIT
 
-Thanks to everyone who reported issues, tested real workflows, designed, translated or contributed code. [Contributors and their work · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Thanks to everyone who reported issues, tested real workflows, designed, translated or contributed code. Issue reporters, testers and idea proposers are recognized via All-Contributors even without a PR. [Contributors and their work · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

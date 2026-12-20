@@ -35,13 +35,13 @@
 
 ## Как выглядит сравнение
 
-[![Карточка сравнения AgentCompare 4.0.0](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![Карточка сравнения AgentCompare 4.1.0](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[Демонстрация · 24 секунды](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[Демонстрация · 24 секунды](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · На записи и снимках экрана плагин работает в тестовой среде с демонстрационными данными. Время выполнения и стоимость зависят от задачи и поставщика модели.
+**4.1.0** · На записи и снимках экрана плагин работает в тестовой среде с демонстрационными данными. Время выполнения и стоимость зависят от задачи и поставщика модели.
 
-[![Две интерактивные страницы в одном окне](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![Две интерактивные страницы в одном окне](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![От выбора стилей до проверки результата. Схема работы плагина.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -60,7 +60,7 @@
 
 ## Установка
 
-> **4.0.0** · По умолчанию устанавливается версия с меткой `latest` из npm. Для установки 4.0.0 в DSH Web добавьте к имени пакета `@4.0.0`
+> **4.1.0** · По умолчанию устанавливается версия с меткой `latest` из npm. Для установки 4.1.0 в DSH Web добавьте к имени пакета `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -85,7 +85,7 @@ dsh plugin --profile web add dsh-agent-compare
 <details>
 <summary>Сборка и установка из исходного кода</summary>
 
-Для разработки используются Node.js 26.13.0 и npm 12.2.2. В комплекте исходного кода проверьте, что в `package.json` указана версия 4.0.0.
+Для разработки используются Node.js 26.13.0 и npm 12.2.2. В комплекте исходного кода проверьте, что в `package.json` указана версия 4.1.0.
 
 ```bash
 git clone https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare.git
@@ -97,7 +97,7 @@ npm pack
 Установите полученный архив в нужный профиль и перезапустите DSH.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -135,20 +135,20 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 
 Оставьте на экране только страницы, чтобы проверить фильтр, или только ответы, чтобы сравнить объяснения. На широком экране в двух колонках можно прокручивать A, не меняя положения B. В узком окне прокручивается всё сравнение.
 
-[![Сравнение текстовых ответов без веб-страниц](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![Сравнение текстовых ответов без веб-страниц](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 Если что-то пошло не так, карточка покажет этап сбоя, доступное действие и сохранившиеся файлы. Подробности, по которым можно узнать вариант, появятся после раскрытия. В шагах видны только сведения, которые передают модель и DSH.
 
 <details>
 <summary>Настройки, ошибки, английский интерфейс и история</summary>
 
-[![Настройки сравнения в основном чате](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![Настройки сравнения в основном чате](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![Этап сбоя и следующий шаг](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![Этап сбоя и следующий шаг](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![Результат в английском интерфейсе](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![Результат в английском интерфейсе](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![История сравнений и сохранённый выбор](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![История сравнений и сохранённый выбор](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -219,6 +219,8 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 <a id="whats-new"></a>
 
 ## Что изменилось
+
+**4.1.0** · Добавлена структурированная диагностика ошибок из 15 категорий (включая `ACCOUNT_QUOTA`), пояснения кодов, очищенные от секретов технические детали, копирование диагностики и подсчёт активного времени этапов. Появились детальная оценка минимума входных токенов, реальные данные контекста и тарифов моделей, пользовательские лимиты токенов (`1,000–50,000,000`), сцена 2.5D/3D с синим китом, переключение 4 режимов просмотра (ответ и страница / только страницы / только ответы / только шаги), улучшенный контраст WCAG 2.1 AA, индекс истории O(1), общий браузер проверок и All-Contributors.
 
 **4.0.0** · До шести вариантов, рекомендуемые настройки, 11 языков, раздельный просмотр страниц и ответов, независимая прокрутка, оценка расхода и порог остановки. При сбое виден следующий шаг. Папку для копий можно выбрать в настройках.
 

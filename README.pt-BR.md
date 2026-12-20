@@ -36,13 +36,13 @@
 
 ## Veja uma comparação
 
-[![Cartão de comparação do AgentCompare 4.0.0 em uso](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![Cartão de comparação do AgentCompare 4.1.0 em uso](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[Ver a demonstração de 24 segundos](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[Ver a demonstração de 24 segundos](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · A gravação e as capturas mostram o plugin em execução em um ambiente de teste com dados de exemplo. A velocidade e o custo dependem da tarefa e do provedor.
+**4.1.0** · A gravação e as capturas mostram o plugin em execução em um ambiente de teste com dados de exemplo. A velocidade e o custo dependem da tarefa e do provedor.
 
-[![Compare páginas interativas](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![Compare páginas interativas](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![Configurar 2–6 versões e estilos, executar, experimentar e escolher, revisar e continuar. Ilustração.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@ Configure versões e estilos → execute em paralelo → experimente e escolha �
 
 ## Instalação
 
-> **4.0.0** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.0.0 no DSH Web, acrescente ao nome do pacote o sufixo `@4.0.0`
+> **4.1.0** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.1.0 no DSH Web, acrescente ao nome do pacote o sufixo `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Este comando instala o arquivo no perfil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -144,7 +144,7 @@ Escolha não compartilhar contexto, incluir trocas recentes ou selecionar mensag
 
 Selecione **Só páginas** para digitar e clicar nas prévias ou **Só respostas** para ler os textos. No computador, role cada coluna separadamente. Em telas estreitas, a página inteira rola.
 
-[![Leia respostas lado a lado](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![Leia respostas lado a lado](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 Em caso de falha, confira a etapa, o próximo passo e os arquivos que restaram. A escolha às cegas oculta os dados de identificação até a revelação.
 
@@ -153,13 +153,13 @@ Se a configuração e as variáveis de ambiente não definirem o local, abra **M
 <details>
 <summary>Galeria e detalhes da gravação</summary>
 
-[![Configurações da comparação](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![Configurações da comparação](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![Etapa da falha e próximos passos](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![Etapa da falha e próximos passos](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![Resultados na interface em inglês](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![Resultados na interface em inglês](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![Histórico de comparações](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![Histórico de comparações](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -274,6 +274,8 @@ A [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/w
 <a id="whats-new"></a>
 
 ## Novidades por versão
+
+**4.1.0** · Adiciona diagnóstico estruturado em 15 categorias (incluindo `ACCOUNT_QUOTA`), explicação de códigos, detalhes técnicos higienizados, cópia de diagnóstico e tempo ativo por etapa. Traz estimativa detalhada de entrada mínima, exibição de contexto e preços reais do modelo e limites personalizados de tokens (`1,000–50,000,000`). Atualiza o palco 2.5D/3D da baleia azul, adiciona alternância entre 4 visualizações (resposta e página / apenas páginas / apenas respostas / apenas etapas), melhora o contraste WCAG 2.1 AA, otimiza o histórico O(1) e o navegador compartilhado, e integra o All-Contributors.
 
 **4.0.0** · Compare até seis versões com configurações recomendadas e alterne entre páginas e respostas. Agora há estimativa de consumo, rolagem independente, onze idiomas de interface, orientação em caso de erro e escolha de pasta para cópias.
 

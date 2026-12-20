@@ -36,13 +36,13 @@
 
 ## 比較の流れを見る
 
-[![4.0.0 の比較カードで候補を確認する操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![4.1.0 の比較カードで候補を確認する操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[24 秒の操作デモを見る](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[24 秒の操作デモを見る](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · 動画と画面は、テスト環境で実際のプラグインをサンプルデータで操作したものです。モデルの生成速度や料金の目安にはなりません。
+**4.1.0** · 動画と画面は、テスト環境で実際のプラグインをサンプルデータで操作したものです。モデルの生成速度や料金の目安にはなりません。
 
-[![ページを並べて操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![ページを並べて操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![2〜6版とスタイルを設定し、実行、体験と選択、確認して続行。機能イメージ。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@
 
 ## インストール
 
-> **4.0.0** · 通常は npm の `latest` がインストールされます。DSH Web で 4.0.0 に固定する場合は、パッケージ名の末尾に次の文字列を追加してください。 `@4.0.0`
+> **4.1.0** · 通常は npm の `latest` がインストールされます。DSH Web で 4.1.0 に固定する場合は、パッケージ名の末尾に次の文字列を追加してください。 `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 次のコマンドはアーカイブを Web プロファイル `web` にインストールします。
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -144,7 +144,7 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 
 ページだけを表示して動作を試したり、回答だけを表示して文章を読み比べたりできます。デスクトップの 2 列表示では、B の位置を保ったまま A をスクロールできます。狭い画面では全体がスクロールします。
 
-[![回答を読み比べる](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![回答を読み比べる](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 失敗時は段階、次の操作、残ったファイルを確認してください。候補を特定できる詳細はブラインド解除後に表示します。
 
@@ -153,13 +153,13 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 <details>
 <summary>ギャラリーと撮影条件</summary>
 
-[![比較の設定](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![比較の設定](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![失敗した段階と次の操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![失敗した段階と次の操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![英語表示の結果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![英語表示の結果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![比較履歴](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![比較履歴](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -281,6 +281,8 @@ npm run test:ui
 <a id="whats-new"></a>
 
 ## 更新内容
+
+**4.1.0** · `ACCOUNT_QUOTA` など 15 分類の構造化エラー診断、エラーコード解説、機密情報をマスクした技術詳細、診断コピー、アクティブ段階のみの経過時間集計を追加。実行前の入力下限見積もり（プロンプト + 添付コンテキスト + ベースライン）、実価格・コンテキスト長の表示、カスタム token 上限（`1,000–50,000,000`）に対応。2.5D/3D クジラ演出と 3 層光学サーフェス、4 ビュー切替（回答とページ / ページのみ / 回答のみ / 手順のみ）、暗色モードのコントラスト改善、高速履歴インデックス、共有ブラウザ検証に加え、All-Contributors で Issue 報告者やテスターも表彰します。
 
 **4.0.0** · 最大 6 案を比較できます。おすすめ設定、使用量の目安、回答とページの切り替え、独立スクロール、11 言語の UI、失敗時の案内、コピー先の設定を追加しました。
 

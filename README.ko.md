@@ -36,13 +36,13 @@
 
 ## 비교 과정 보기
 
-[![4.0.0 비교 카드에서 결과를 확인하는 모습](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+[![4.1.0 비교 카드에서 결과를 확인하는 모습](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/comparison-preview.gif)
 
-[24초 시연 보기](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+[24초 시연 보기](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.1.0/comparison-demo.mp4)
 
-**4.0.0** · 녹화와 스크린샷은 테스트 환경에서 예시 데이터로 실제 플러그인을 조작한 것입니다. 모델의 생성 속도나 비용을 나타내지 않습니다.
+**4.1.0** · 녹화와 스크린샷은 테스트 환경에서 예시 데이터로 실제 플러그인을 조작한 것입니다. 모델의 생성 속도나 비용을 나타내지 않습니다.
 
-[![웹페이지 나란히 비교](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+[![웹페이지 나란히 비교](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/02-live-comparison.png)
 
 [![2~6개 버전과 스타일 설정, 실행, 체험과 선택, 검토 후 계속. 기능 예시.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
 
@@ -61,7 +61,7 @@
 
 ## 설치
 
-> **4.0.0** · 기본 명령은 npm에서 `latest` 버전을 설치합니다. DSH Web에서 4.0.0을 설치하려면 패키지 이름 뒤에 다음을 붙이세요. `@4.0.0`
+> **4.1.0** · 기본 명령은 npm에서 `latest` 버전을 설치합니다. DSH Web에서 4.1.0을 설치하려면 패키지 이름 뒤에 다음을 붙이세요. `@4.1.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 다음 명령은 압축 파일을 웹 프로필 `web`에 설치합니다.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 ```
 
 </details>
@@ -144,7 +144,7 @@ DSH를 다시 시작합니다. 업데이트 전에는 같은 기록을 사용하
 
 웹페이지만 표시해 직접 조작하거나 답변만 표시해 글을 읽을 수 있습니다. 데스크톱의 두 열 보기에서는 B의 위치를 고정한 채 A만 스크롤할 수 있습니다. 좁은 화면에서는 페이지 전체를 스크롤합니다.
 
-[![답변 비교](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+[![답변 비교](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/03-answers.png)
 
 실패한 단계와 다음 조치, 남은 파일을 확인하세요. 블라인드 비교에서는 선택 후에만 후보의 신원을 드러낼 수 있는 정보를 보여 줍니다.
 
@@ -153,13 +153,13 @@ DSH를 다시 시작합니다. 업데이트 전에는 같은 기록을 사용하
 <details>
 <summary>갤러리와 촬영 조건</summary>
 
-[![비교 설정](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+[![비교 설정](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/04-comparison-settings.png)
 
-[![실패 단계와 다음 조치](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+[![실패 단계와 다음 조치](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/05-failure.png)
 
-[![영어 인터페이스의 결과](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+[![영어 인터페이스의 결과](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/06-english-results.png)
 
-[![비교 기록](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+[![비교 기록](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/07-history.png)
 
 </details>
 
@@ -274,6 +274,8 @@ Windows, Linux, macOS에서 네이티브 검증을 실행합니다. npm, pnpm, Y
 <a id="whats-new"></a>
 
 ## 업데이트 내역
+
+**4.1.0** · `ACCOUNT_QUOTA` 등 15가지 구조화 오류 진단, 코드 설명, 민감정보를 가린 기술 상세, 진단 복사, 활성 단계 기준 소요 시간 집계를 추가했습니다. 실행 전 입력 하한 추정(요청 + 문맥 + 기본 프롬프트), 실제 모델 가격/컨텍스트 표시, 사용자 지정 token 상한(`1,000–50,000,000`)을 지원합니다. 2.5D/3D 고래 무대와 3단계 광학 UI, 4가지 보기 전환(답변과 웹 / 웹만 / 답변만 / 단계만), 다크 모드 대비 개선, O(1) 기록 인덱스, 공유 브라우저 검증 및 All-Contributors 기여자 표기를 도입했습니다.
 
 **4.0.0** · 최대 6개 버전을 비교할 수 있습니다. 추천 설정, 사용량 추정, 답변과 웹페이지 전환, 독립 스크롤, 11개 언어, 실패 안내, 복사본 위치 설정을 제공합니다.
 
