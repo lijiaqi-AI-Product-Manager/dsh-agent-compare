@@ -12,10 +12,10 @@
       "title": "Overview",
       "kind": "illustration",
       "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/01-overview.png",
-      "width": 1920,
-      "height": 820,
-      "bytes": 1261591,
-      "sha256": "8f4f31049f9b607a3ef274cd5b30874db2e3aa3aa301f744d32cfd904e07f1b0"
+      "width": 1921,
+      "height": 819,
+      "bytes": 1701225,
+      "sha256": "f01ff3bd2de1f60fae2e525d0ba1c075a1ded86318c7a558cff87501c0548d81"
     },
     {
       "path": "assets/readme/gallery-4.1.0/02-live-comparison.png",
@@ -84,8 +84,8 @@
       "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.1.0/08-workflow.png",
       "width": 1680,
       "height": 910,
-      "bytes": 459785,
-      "sha256": "ea3c4d923aee02ddbd776bd2b2b94956a25b5fe22861446fea2eb912bb006b14"
+      "bytes": 482857,
+      "sha256": "7a503eef22c88d95f056401659da1a20a0ca352e4c84851eb2b23b1ea9239db2"
     }
   ],
   "motion": {
