@@ -3,9 +3,9 @@
   "package": "dsh-agent-compare",
   "firstPublishedAt": "2026-11-03T10:41:11.580Z",
   "firstDay": "2026-11-03",
-  "asOf": "2026-12-23",
-  "total": 770075,
-  "checkedAt": "2026-12-24T17:29:22.118Z",
+  "asOf": "2026-12-24",
+  "total": 784574,
+  "checkedAt": "2026-12-25T17:26:37.319Z",
   "timeZone": "UTC",
   "unit": "download requests",
   "includes": "All published versions; repeated and automated requests may be included",
@@ -13,7 +13,7 @@
     "registry": "https://registry.npmjs.org/dsh-agent-compare",
     "lastAvailableDay": "https://api.npmjs.org/downloads/point/last-day/dsh-agent-compare",
     "ranges": [
-      "https://api.npmjs.org/downloads/range/2026-11-03:2026-12-23/dsh-agent-compare"
+      "https://api.npmjs.org/downloads/range/2026-11-03:2026-12-24/dsh-agent-compare"
     ]
   },
   "daily": [
@@ -220,6 +220,10 @@
     {
       "day": "2026-12-23",
       "downloads": 30804
+    },
+    {
+      "day": "2026-12-24",
+      "downloads": 14499
     }
   ]
 }
