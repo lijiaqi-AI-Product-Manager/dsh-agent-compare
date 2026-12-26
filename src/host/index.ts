@@ -31,11 +31,15 @@ import { EMPTY_TRACE, traceView } from '../core/trace.ts'
 import { traceOf } from './trace.ts'
 import { commandResultText, parseAbInput } from './conversation.ts'
 import { profileProject, type ProjectProfile } from '../core/project.ts'
-import { checkEnableGit, enableGit, resolveWorkspace } from '../core/workspace.ts'
+import { checkEnableGit, enableGit, resolveWorkspace, type Workspace } from '../core/workspace.ts'
+import { GIT_MISSING, GitMissingError } from '../core/git.ts'
+import { resolveGit } from '../core/proc.ts'
+import { usageHistory } from '../core/usage-history.ts'
 import { comparisonPlan, contextRequestOf, defaultPreferences, parseContextSelection, parsePreferences, parseUiSubmission, PreferencesStore, type ComparisonPlan } from './preferences.ts'
 import { buildConversationContext, ChangedContextSelectionError, CONTEXT_CHARS, listedEntries, MESSAGE_CHARS, type ConversationContext } from './conversation-context.ts'
 import { StepMemory, withComparisonNotes, SESSION_MARK_TEXT, needsSessionMark, type StepDecision, type StepPayload } from './step-memory.ts'
 import { historyPage, HistoryQueryError } from './history.ts'
+import { listModels, ModelListError } from './model-list.ts'
 import { observedRoute, selectedRoute } from './routes.ts'
 import { createProjectProcess, projectRuntime, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
 import { currentNodeAsset, installNodeRuntime, MANAGED_NODE_VERSION, managedNodeDirectory, managedNodeForCommands, nodeInstallProgress, runtimeAdvice, type RuntimeInstallPlan } from './managed-node.ts'
@@ -124,7 +128,6 @@ interface HostCtx {
   logger: { info(m: string): void; warn(m: string): void }
 }
 interface WorkingDirectory { ensure(agent: AgentLike, signal: AbortSignal): Promise<string> }
-interface LlmService { listProviders(): Array<{ id: string; name?: string }>; listModels(provider: string): Promise<Array<{ provider: string; id: string; name: string }>> }
 
 const DELEGATION_TEXT = 'You are a delegated candidate agent for AgentCompare: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. Work only in your working directory under the host write policy. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply.'
 
@@ -771,7 +774,12 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     // A conversation outlives its folder: a moved or deleted folder is a state
     // to explain, not a server error.
     if (cwd?.trim() && !existsSync(path.resolve(cwd))) return { path: path.resolve(cwd), supported: false, workspace: 'folder', reason: FOLDER_MISSING }
-    const workspace = await resolveWorkspace(cwd)
+    let workspace: Workspace
+    try { workspace = await resolveWorkspace(cwd) } catch (error) {
+      if (error instanceof GitMissingError) return { path: cwd ? path.resolve(cwd) : '', supported: false, workspace: 'folder', gitMissing: true, reason: error.message }
+      throw error
+    }
+    if (workspace.kind === 'folder' && !resolveGit()) return { path: workspace.folder ?? '', supported: false, workspace: 'folder', gitMissing: true, reason: GIT_MISSING }
     if (workspace.kind === 'folder') return { path: workspace.folder ?? '', supported: true, workspace: 'folder', canEnableGit: workspace.folder !== undefined }
     const dir = workspace.projectPath ? path.join(workspace.root, ...workspace.projectPath.split('/')) : workspace.root
     const profiled = await profileProject(dir)
@@ -889,40 +897,15 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       }
       return { comparisons, styles: [...stats.values()].sort((a, b) => b.picked - a.picked || b.picked / b.offered - a.picked / a.offered || a.id.localeCompare(b.id)) }
     },
+    /** What finished versions of each model reported, as the only honest basis for a total before a run. */
+    async usageHistory() { return { models: usageHistory(await store.list()) } },
     async models(b, signal) {
       const agent = await agentFor(b, signal)
-      const modelMeta = (raw: Record<string, unknown>) => {
-        const ctxRaw = raw.contextWindow ?? raw.context_window ?? raw.maxContextTokens ?? raw.max_context_tokens
-        const maxOutRaw = raw.maxOutputTokens ?? raw.max_output_tokens ?? raw.maxTokens
-        const contextWindow = typeof ctxRaw === 'number' && Number.isFinite(ctxRaw) && ctxRaw > 0 ? Math.floor(ctxRaw) : undefined
-        const maxOutputTokens = typeof maxOutRaw === 'number' && Number.isFinite(maxOutRaw) && maxOutRaw > 0 ? Math.floor(maxOutRaw) : undefined
-        const p = (raw.pricing ?? raw.cost) as Record<string, unknown> | undefined
-        const inRaw = p ? (p.inputPerMillion ?? p.input_per_million ?? p.input) : undefined
-        const outRaw = p ? (p.outputPerMillion ?? p.output_per_million ?? p.output) : undefined
-        const inputPerMillion = typeof inRaw === 'number' && Number.isFinite(inRaw) && inRaw >= 0 ? inRaw : undefined
-        const outputPerMillion = typeof outRaw === 'number' && Number.isFinite(outRaw) && outRaw >= 0 ? outRaw : undefined
-        const currency = p && typeof p.currency === 'string' && p.currency.trim() ? p.currency.trim().slice(0, 12) : undefined
-        const pricingAvailable = inputPerMillion !== undefined || outputPerMillion !== undefined
-        return {
-          ...(contextWindow === undefined ? {} : { contextWindow }),
-          ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
-          ...(pricingAvailable ? { pricing: { ...(inputPerMillion === undefined ? {} : { inputPerMillion }), ...(outputPerMillion === undefined ? {} : { outputPerMillion }), ...(currency ? { currency } : {}) } } : {}),
-          pricingAvailable,
-        }
+      try { return { current: currentRoute(agent), models: await listModels(name => agent.ctx.get(name) ?? ctx.get(name)) } }
+      catch (error) {
+        if (error instanceof ModelListError) throw new HttpError(503, `模型列表读取失败：${error.providers.join('、')}；可以返回同一模型模式或稍后重试。`)
+        throw error
       }
-      const controller = (agent.ctx.get('sessionController') ?? ctx.get('sessionController')) as { modelCatalog(): Promise<{ groups: Array<{ id: string; name: string; models: Array<Record<string, unknown> & { id: string; name: string }> }>; failures: Array<{ name: string; message: string }> }> } | undefined
-      if (controller) {
-        const catalog = await controller.modelCatalog()
-        if (!catalog.groups.length && catalog.failures.length) throw new HttpError(503, `模型列表读取失败：${catalog.failures.map(p => p.name).join('、')}；可以返回同一模型模式或稍后重试。`)
-        return { current: currentRoute(agent), models: catalog.groups.flatMap(p => p.models.map(m => ({ provider: p.id, providerName: p.name, id: m.id, name: m.name, ...modelMeta(m) }))) }
-      }
-      const llm = (agent.ctx.get('llm') ?? ctx.get('llm')) as LlmService | undefined
-      const models: Array<{ provider: string; providerName: string; id: string; name: string; contextWindow?: number; maxOutputTokens?: number; pricing?: { inputPerMillion?: number; outputPerMillion?: number; currency?: string }; pricingAvailable: boolean }> = []
-      for (const p of llm?.listProviders() ?? []) {
-        const listed = await llm!.listModels(p.id)
-        for (const m of listed) models.push({ provider: p.id, providerName: p.name ?? p.id, id: m.id, name: m.name, ...modelMeta(m as unknown as Record<string, unknown>) })
-      }
-      return { current: currentRoute(agent), models }
     },
     async start(b, signal) {
       const agent = await agentFor(b, signal)
@@ -1113,6 +1096,8 @@ interface ProjectDescription {
   readonly script?: 'dev' | 'start'
   /** Why the project's package.json cannot be used this time (no install). */
   readonly packageNote?: string
+  /** Git could not be found, so no comparison can start, the built-in example included. */
+  readonly gitMissing?: true
   /** A folder outside Git that may become a repository, so both versions start from its files. */
   readonly canEnableGit?: boolean
   /** The package manager is missing and the private Node.js install would provide it: what would be installed, and where. */

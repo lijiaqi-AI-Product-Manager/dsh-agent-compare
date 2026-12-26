@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import path from 'node:path'
 
 const isWin = process.platform === 'win32'
@@ -88,6 +89,35 @@ export function which(command: string, envPath = process.env.PATH ?? process.env
   return undefined
 }
 
+/** What `resolveGit` reads from the system; tests replace it. */
+export interface GitLookup {
+  readonly platform: NodeJS.Platform
+  readonly env: NodeJS.ProcessEnv
+  readonly home: string
+  readonly onPath: () => string | undefined
+  readonly exists: (file: string) => boolean
+}
+
+/**
+ * Git on PATH, otherwise where its installers put it. A desktop app keeps the
+ * PATH it started with, so Git installed afterwards (or by Homebrew, for an
+ * app opened from the Dock) is present but not on that PATH.
+ */
+export function resolveGit(system: GitLookup = { platform: process.platform, env: process.env, home: homedir(), onPath: () => which('git'), exists: existsSync }): string | undefined {
+  const { platform, env, home, exists } = system
+  const found = system.onPath()
+  if (platform === 'win32') {
+    if (found) return found
+    const roots = [env.ProgramFiles, env.ProgramW6432, env['ProgramFiles(x86)'], env.LOCALAPPDATA && path.win32.join(env.LOCALAPPDATA, 'Programs')].filter((root): root is string => !!root)
+    return [...roots.map(root => path.win32.join(root, 'Git', 'cmd', 'git.exe')), path.win32.join(home, 'scoop', 'shims', 'git.exe')].find(exists)
+  }
+  if (platform !== 'darwin') return found
+  // Without the developer tools, /usr/bin/git only prints how to install them.
+  const placeholder = found === '/usr/bin/git' && !exists('/Library/Developer/CommandLineTools/usr/bin/git') && !exists('/Applications/Xcode.app/Contents/Developer/usr/bin/git')
+  if (found && !placeholder) return found
+  return ['/opt/homebrew/bin/git', '/usr/local/bin/git'].find(exists) ?? found
+}
+
 /** Quote one argument for cmd.exe. Only used for `.cmd`/`.bat` shims. */
 function quoteCmdArg(arg: string): string {
   if (arg === '') return '""'
@@ -109,7 +139,7 @@ export interface SpawnSpec {
 export function spawnSpec(argv: readonly string[]): SpawnSpec {
   const [cmd, ...rest] = argv
   if (cmd === undefined) throw new Error('empty argv')
-  const resolved = cmd === 'node' ? process.execPath : (which(cmd) ?? cmd)
+  const resolved = cmd === 'node' ? process.execPath : ((cmd === 'git' ? resolveGit() : which(cmd)) ?? cmd)
   if (isWin && /\.(cmd|bat)$/i.test(resolved)) {
     return { file: [resolved, ...rest].map(quoteCmdArg).join(' '), args: [], shell: true }
   }

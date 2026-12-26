@@ -16,14 +16,35 @@ function gitEnvironment(env?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), ...env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }
 }
 
+export const GIT_MISSING = '没有找到 Git。比较需要用 Git 为每一版建立独立副本，请先从 git-scm.com 安装 Git。装好后这里会自动重新检查；如果仍未识别，请完全退出 DSH 再打开。'
+
+/** Git itself could not run, so nothing is known about the folder. */
+export class GitMissingError extends Error {
+  constructor() {
+    super(GIT_MISSING)
+    this.name = 'GitMissingError'
+  }
+}
+
+/** Node reports a missing executable and a missing working directory with the same ENOENT. */
+export function gitFailure(error: unknown, cwd: string): Error {
+  const failure = error as NodeJS.ErrnoException
+  if (failure.code === 'ENOENT' && failure.syscall?.startsWith('spawn')) return existsSync(cwd) ? new GitMissingError() : new Error(`找不到工作目录：${cwd}`)
+  // macOS ships a placeholder that asks for the developer tools instead of running Git.
+  if (process.platform === 'darwin' && /xcrun: error: invalid active developer path|xcode-select: (?:note|error): no developer tools/i.test(failure.message)) return new GitMissingError()
+  return failure
+}
+
+const explained = <T>(cwd: string, operation: Promise<T>): Promise<T> => operation.catch((error: unknown) => { throw gitFailure(error, cwd) })
+
 export function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv, input?: string, limits?: { timeoutMs?: number; signal?: AbortSignal }): Promise<string> {
-  return runOk(['git', ...args], {
+  return explained(cwd, runOk(['git', ...args], {
     cwd,
     maxOutput: MAX_PATCH_CHARS,
     env: gitEnvironment(env),
     ...(input === undefined ? {} : { input }),
     ...limits,
-  })
+  }))
 }
 
 /** Materialize paths from the sealed tree without reading attributes from the user's files. */
@@ -56,7 +77,7 @@ export async function checkoutTreeFiles(repo: string, tree: string, options: {
 }
 
 export async function gitTry(cwd: string, args: readonly string[]): Promise<string | undefined> {
-  const r = await run(['git', ...args], { cwd, env: gitEnvironment() })
+  const r = await explained(cwd, run(['git', ...args], { cwd, env: gitEnvironment() }))
   return r.code === 0 ? r.stdout : undefined
 }
 

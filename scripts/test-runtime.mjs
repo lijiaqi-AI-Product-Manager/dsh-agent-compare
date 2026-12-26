@@ -27,12 +27,23 @@ for (const name of ['dsh-sandbox', 'dsh-sandbox-local', 'dsh-subprocess']) {
 
 const { evaluatePluginCompatibility } = await load('@deepseek-ai/dsh-app-boot')
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
-const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.0', '0.3.0-rc.5', '0.3.0', '0.3.1', '1.0.0']
+const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
+const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.0', '0.3.0-rc.6', '0.3.0', '0.3.1', '0.4.0-alpha.0', '0.4.0-alpha.2', '0.4.0', '1.0.0']
 for (const version of admitted) assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
 for (const version of rejected) assert.ok(evaluatePluginCompatibility(manifest, {}, version)?.requirements['engines.dsh'], version)
 assert.equal(evaluatePluginCompatibility(manifest, {}, hostVersion), undefined, 'the executing host must admit this package')
 console.log(JSON.stringify({ host: hostVersion, compatibilityRange: manifest.engines.dsh, admitted, rejected }))
+
+// Services AgentCompare calls by name. A release can keep a service and move its method.
+const { SessionController } = await load('@deepseek-ai/dsh-api-session-controller')
+const modelPackage = await load('@deepseek-ai/dsh-api-settings-controller').catch(() => ({}))
+const { createUserMessage } = await load('@deepseek-ai/dsh-llm'), { defineTool } = await load('@deepseek-ai/dsh-tools')
+const modelCatalog = typeof modelPackage.ModelController?.prototype.catalog === 'function' ? 'modelController.catalog' : typeof SessionController.prototype.modelCatalog === 'function' ? 'sessionController.modelCatalog' : undefined
+assert.ok(modelCatalog, 'different-model comparisons need a model catalog')
+assert.equal(typeof SessionController.prototype.resolveAgent, 'function')
+assert.equal(typeof createUserMessage, 'function')
+assert.equal(typeof defineTool, 'function')
+console.log(JSON.stringify({ host: hostVersion, modelCatalog }))
 
 // Place the negative canary outside platform-wide writable temp areas.
 const base = path.resolve(process.env.AGENT_COMPARE_RUNTIME_WORK ?? '.runtime-checks')

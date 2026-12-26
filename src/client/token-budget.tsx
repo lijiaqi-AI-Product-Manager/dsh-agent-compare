@@ -1,6 +1,6 @@
 import React from 'react'
 import { currentLocale, t } from './i18n.js'
-import type { Cand, ModelItem, Route } from './model.js'
+import type { Cand, ModelItem, ModelUsage, Route } from './model.js'
 
 const LEVELS = [5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2000000]
 const MIN_CUSTOM_LIMIT = 1000
@@ -42,33 +42,53 @@ export function estimateUsageBreakdown(draft: string, versions: number, contextC
   }
 }
 
+const usageOf = (slot: Route, usage: readonly ModelUsage[]): ModelUsage | undefined =>
+  slot.model ? usage.find(item => item.model === slot.model && (item.provider === undefined || slot.provider === undefined || item.provider === slot.provider)) : undefined
+
+/** The past range for all versions together, or nothing when any version's model has no history. */
+export function usageReference(slots: readonly Route[], versions: number, usage: readonly ModelUsage[]): { low: number; high: number } | undefined {
+  const each = slots.length === 1 ? Array.from({ length: Math.max(1, versions) }, () => slots[0]!) : slots
+  if (each.length !== versions) return undefined
+  let low = 0, high = 0
+  for (const slot of each) {
+    const past = usageOf(slot, usage)
+    if (!past) return undefined
+    low += past.low; high += past.high
+  }
+  return { low, high }
+}
+
 export function UsageEstimate({
   draft,
   versions,
   limit,
   contextChars = 0,
   contextText,
-  mode = 'same-model',
-  selectedSlots = [],
+  slots = [],
   models = [],
+  usage = [],
+  onToggle,
 }: {
   draft: string
   versions: number
   limit?: number
   contextChars?: number
   contextText?: string
-  mode?: 'same-model' | 'cross-model'
-  selectedSlots?: readonly Route[]
+  /** One route per version, or a single route that every version shares. */
+  slots?: readonly Route[]
   models?: readonly ModelItem[]
+  usage?: readonly ModelUsage[]
+  onToggle?: (open: boolean) => void
 }): React.ReactElement | null {
   const breakdown = React.useMemo(
     () => estimateUsageBreakdown(draft, versions, contextChars, contextText),
     [draft, versions, contextChars, contextText],
   )
-  const hasModels = mode === 'cross-model' && selectedSlots.some(s => s.model)
+  const past = usageReference(slots, versions, usage)
   const summaryParts = [
     breakdown.draftTokens ? t('需求约 {0} tokens/版 · 合计约 {1}', { 0: format(breakdown.draftTokens), 1: format(breakdown.draftTokens * versions) }) : '',
     breakdown.contextTokens ? t('附带上下文约 {0} tokens/版', { 0: format(breakdown.contextTokens) }) : '',
+    past ? t('参考以往用量，{0} 版合计约 {1}–{2} tokens', { 0: versions, 1: format(past.low), 2: format(past.high) }) : '',
     limit ? t('每版 {0} tokens · 共 {1} 版', { 0: format(limit), 1: versions }) : '',
   ].filter(Boolean)
   if (!summaryParts.length) return null
@@ -76,7 +96,7 @@ export function UsageEstimate({
   const findModel = (slot: Route): ModelItem | undefined =>
     slot.provider && slot.model ? models.find(m => m.provider === slot.provider && m.id === slot.model) : undefined
 
-  return <details className="ac-budget-summary ac-meta">
+  return <details className="ac-budget-summary ac-meta" onToggle={event => onToggle?.(event.currentTarget.open)}>
     <summary>{summaryParts.join(' · ')}</summary>
     {breakdown.perVersionInputFloor > 0 && <p>{t('输入下限估算（每版）：需求 {0} + 上下文 {1} + 系统提示 {2} ≈ {3} tokens；{4} 版合计输入下限约 {5} tokens。', {
       0: format(breakdown.draftTokens),
@@ -87,15 +107,18 @@ export function UsageEstimate({
       5: format(breakdown.totalInputFloor),
     })}</p>}
     <p>{t('仅估算输入下限（约每 4 个 ASCII 字符或 1 个其他字符计 1 token）。模型输出、工具循环与重试另计，实际总量与费用以服务商账单为准。')}</p>
-    {hasModels && <ul className="ac-budget-models">
-      {selectedSlots.map((slot, idx) => {
+    {past && <p>{t('以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。')}</p>}
+    {slots.some(slot => slot.model) && <ul className="ac-budget-models">
+      {slots.map((slot, idx) => {
         if (!slot.model) return null
         const info = findModel(slot)
         const priceNote = info?.pricingAvailable && info.pricing?.inputPerMillion !== undefined
           ? t('输入单价 {0}/百万 tokens', { 0: `${info.pricing.currency ?? ''}${info.pricing.inputPerMillion}` })
-          : t('宿主未提供单价，无法估算费用')
+          : models.length ? t('宿主未提供单价，无法估算费用') : ''
         const ctxNote = info?.contextWindow ? t('上下文 {0}', { 0: format(info.contextWindow) }) : ''
-        return <li key={`${slot.provider}/${slot.model}/${idx}`}>{[info?.name ?? slot.model, ctxNote, priceNote].filter(Boolean).join(' · ')}</li>
+        const history = usageOf(slot, usage)
+        const pastNote = history ? t('以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）', { 0: format(history.low), 1: format(history.high), 2: format(history.median), 3: history.samples }) : ''
+        return <li key={`${slot.provider}/${slot.model}/${idx}`}>{[info?.name ?? slot.model, ctxNote, pastNote, priceNote].filter(Boolean).join(' · ')}</li>
       })}
     </ul>}
     {limit ? <p>{t('每版独立计量，累计用量含缓存。{0} 版合计上限约 {1} tokens；达到阈值后请求停止，可能超出。总量缺失时无法自动停止。', { 0: versions, 1: format(limit * versions) })}</p> : null}

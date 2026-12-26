@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { blindEvidence, noChangeMessage } from './blind-view.ts'
+import { redactDiagnostic } from './candidate-failure.ts'
 import { checksScore } from './checks.ts'
 import { fileTransferDirectory } from './file-transfer.ts'
 import { COMMAND_MISSING } from './project-process.ts'
@@ -190,6 +191,10 @@ export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance'
   adoption?: Omit<NonNullable<RunRecord['adoption']>, 'rehearsal' | 'preAdoptCommit' | 'expectedTree' | 'headBefore' | 'stagedBefore' | 'fileTransfer' | 'transferReturn' | 'retainedTransfers' | 'exportDigests' | 'retainedExports'> & { rehearsed?: boolean; rehearsalChecks?: CheckResult[]; retainedDirectory?: string; retainedDirectories?: string[] }
 }
 
+/** Failure text leaves the durable record only after redaction: it is shown, copied and pasted into reports. */
+const shownError = (error: NonNullable<Candidate['error']>): NonNullable<Candidate['error']> => ({ stage: error.stage, message: redactDiagnostic(error.message, 6000) })
+const shownChecks = (checks: CheckResult[]): CheckResult[] => checks.map(check => ({ ...check, tail: redactDiagnostic(check.tail, 6000), ...(check.reason === undefined ? {} : { reason: redactDiagnostic(check.reason, 6000) }), ...(check.steps === undefined ? {} : { steps: check.steps.map(step => step.detail === undefined ? step : { ...step, detail: redactDiagnostic(step.detail, 6000) }) }) }))
+
 /**
  * The view the UI and the model see. Before the reveal it carries nothing
  * that names the strategy or model. Each version's reply is part of what is
@@ -251,16 +256,16 @@ export function publicView(r: RunRecord): PublicRun {
       canRetryVerification: canRetryVerification(r, c),
       ...(c.error?.message.includes(COMMAND_MISSING) ? { commandMissing: true as const } : {}),
       ...(c.install === undefined ? {} : { install: c.install }),
-      ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory }),
+      ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory.map(attempt => ({ ...attempt, ...(attempt.checks ? { checks: shownChecks(attempt.checks) } : {}), ...(attempt.error ? { error: shownError(attempt.error) } : {}) })) }),
       ...(c.generation === undefined ? {} : { generation: c.generation }),
       ...(tokenStatus === undefined ? {} : { tokenStatus }),
       ...(c.progress === undefined || c.stage !== 'generating' ? {} : { progress: c.progress }),
       ...(c.preview === undefined ? {} : { previewUrl: c.preview.url, previewKind: c.preview.kind }),
-      ...(c.checks === undefined ? {} : { checks: c.checks }),
+      ...(c.checks === undefined ? {} : { checks: shownChecks(c.checks) }),
       ...(c.execution === undefined ? {} : { execution: c.execution }),
       ...(!revealed || c.patchStats === undefined ? {} : { patchStats: c.patchStats }),
       ...(!revealed || c.touchedFiles === undefined ? {} : { touchedFiles: c.touchedFiles }),
-      ...(c.error === undefined ? {} : { error: c.error }),
+      ...(c.error === undefined ? {} : { error: shownError(c.error) }),
       ...(c.failure === undefined ? {} : { failure: c.failure }),
       ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
       ...(!revealed || c.usage === undefined ? {} : { usage: c.usage }),

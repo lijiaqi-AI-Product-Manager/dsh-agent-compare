@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { publicView } from '../src/core/orchestrator.ts'
+import { verdictOf } from '../src/core/run-view.ts'
 import { memoryNote } from '../src/host/conversation.ts'
 import { MODEL_FAILURE } from '../src/core/text.ts'
 import { fixtureRecord } from './record-fixture.ts'
@@ -63,6 +64,15 @@ describe('blind public evidence', () => {
       expect(view.candidates[0]?.patchStats).toEqual(r.candidates[0]?.patchStats)
       expect(JSON.stringify(view)).toContain('identity-canary')
     }
+  })
+  it('keeps the paths of unsealed changes for after the reveal', () => {
+    const r = record(), c = r.candidates[0]!
+    c.stage = 'ready'; c.drift = ['identity-canary.log']; c.acceptanceTouched = []; c.verdict = verdictOf(c, r.acceptance)
+    const before = JSON.stringify(publicView(r).candidates[0]?.verdict)
+    expect(before).toContain('详细路径在揭晓后显示')
+    expect(before).not.toContain('identity-canary')
+    r.revealedAt = 100; r.state = 'revealed'
+    expect(JSON.stringify(publicView(r).candidates[0]?.verdict)).toContain('identity-canary.log')
   })
   it('retains the factual no-change explanation without the candidate quotation', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'sealing', message: 'Agent 没有改动任何文件。\nAgent 的说明：identity-canary' }

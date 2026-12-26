@@ -1,4 +1,9 @@
 export declare const MAX_PATCH_CHARS: number;
+export declare const GIT_MISSING = "\u6CA1\u6709\u627E\u5230 Git\u3002\u6BD4\u8F83\u9700\u8981\u7528 Git \u4E3A\u6BCF\u4E00\u7248\u5EFA\u7ACB\u72EC\u7ACB\u526F\u672C\uFF0C\u8BF7\u5148\u4ECE git-scm.com \u5B89\u88C5 Git\u3002\u88C5\u597D\u540E\u8FD9\u91CC\u4F1A\u81EA\u52A8\u91CD\u65B0\u68C0\u67E5\uFF1B\u5982\u679C\u4ECD\u672A\u8BC6\u522B\uFF0C\u8BF7\u5B8C\u5168\u9000\u51FA DSH \u518D\u6253\u5F00\u3002";
+export declare class GitMissingError extends Error {
+    constructor();
+}
+export declare function gitFailure(error: unknown, cwd: string): Error;
 export declare function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv, input?: string, limits?: {
     timeoutMs?: number;
     signal?: AbortSignal;

@@ -12230,5 +12230,60 @@
     "Yalnızca adımlar",
     "Только шаги",
     "الخطوات فقط"
+  ],
+  "没有找到 Git。比较需要用 Git 为每一版建立独立副本，请先从 git-scm.com 安装 Git。装好后这里会自动重新检查；如果仍未识别，请完全退出 DSH 再打开。": [
+    "Git が見つかりません。比較では Git を使って各バージョンの独立したコピーを作るため、先に git-scm.com から Git をインストールしてください。インストール後は自動で再確認します。それでも認識されない場合は、DSH を完全に終了してから開き直してください。",
+    "Git을 찾을 수 없습니다. 비교는 Git으로 버전마다 독립된 사본을 만들므로 먼저 git-scm.com에서 Git을 설치하세요. 설치 후 자동으로 다시 확인합니다. 그래도 인식되지 않으면 DSH를 완전히 종료한 뒤 다시 여세요.",
+    "No se encontró Git. La comparación usa Git para dar a cada versión su propia copia; instala Git desde git-scm.com. Después se comprobará de nuevo automáticamente; si sigue sin reconocerse, cierra DSH por completo y vuelve a abrirlo.",
+    "O Git não foi encontrado. A comparação usa o Git para dar a cada versão sua própria cópia; instale o Git em git-scm.com. Depois a verificação é refeita automaticamente; se ainda não for reconhecido, feche o DSH por completo e abra-o de novo.",
+    "Git est introuvable. La comparaison utilise Git pour donner à chaque version sa propre copie ; installez d’abord Git depuis git-scm.com. La vérification reprend ensuite automatiquement ; si Git n’est toujours pas reconnu, quittez complètement DSH puis rouvrez-le.",
+    "Git wurde nicht gefunden. Der Vergleich gibt jeder Version mit Git eine eigene Kopie; installiere Git zuerst von git-scm.com. Danach wird automatisch erneut geprüft. Wird Git weiterhin nicht erkannt, beende DSH vollständig und öffne es neu.",
+    "Git bulunamadı. Karşılaştırma her sürüme ayrı bir kopya vermek için Git kullanır; önce git-scm.com adresinden Git’i kurun. Ardından otomatik olarak yeniden denetlenir; hâlâ tanınmıyorsa DSH’yi tamamen kapatıp yeniden açın.",
+    "Git не найден. Сравнение использует Git, чтобы дать каждой версии отдельную копию, поэтому сначала установите Git с git-scm.com. После этого проверка повторится автоматически; если Git всё ещё не распознан, полностью закройте DSH и откройте снова.",
+    "لم يتم العثور على Git. تستخدم المقارنة Git لإنشاء نسخة مستقلة لكل إصدار، لذا ثبّت Git أولًا من git-scm.com. ستتم إعادة التحقق تلقائيًا بعد ذلك؛ وإن لم يتم التعرف عليه، فأغلق DSH تمامًا ثم افتحه من جديد."
+  ],
+  "已遮掉常见的密钥和用户名，公开发布前仍请看一遍。": [
+    "一般的なキーとユーザー名は伏せてあります。公開する前に、もう一度内容を確認してください。",
+    "흔한 형식의 키와 사용자 이름은 가려져 있습니다. 공개하기 전에 한 번 더 확인하세요.",
+    "Las claves habituales y tu nombre de usuario están ocultos. Aun así, revísalo antes de publicarlo.",
+    "Chaves comuns e seu nome de usuário estão ocultos. Mesmo assim, revise antes de publicar.",
+    "Les clés courantes et votre nom d’utilisateur sont masqués. Relisez tout de même avant de publier.",
+    "Gängige Schlüssel und dein Benutzername sind verdeckt. Lies den Text vor dem Veröffentlichen trotzdem durch.",
+    "Yaygın anahtarlar ve kullanıcı adınız gizlendi. Yine de herkese açık paylaşmadan önce okuyun.",
+    "Распространённые ключи и имя пользователя скрыты. Перед публикацией всё равно просмотрите текст.",
+    "تم إخفاء المفاتيح الشائعة واسم المستخدم. راجع النص مع ذلك قبل نشره علنًا."
+  ],
+  "参考以往用量，{0} 版合计约 {1}–{2} tokens": [
+    "過去の使用量では、{0} バージョン合計で約 {1}–{2} トークン",
+    "과거 사용량 기준, {0}개 버전 합계 약 {1}–{2} 토큰",
+    "Según el uso anterior, unos {1}–{2} tokens para {0} versiones",
+    "Pelo uso anterior, cerca de {1}–{2} tokens para {0} versões",
+    "D’après l’usage passé, environ {1}–{2} tokens pour {0} versions",
+    "Nach bisheriger Nutzung etwa {1}–{2} Tokens für {0} Versionen",
+    "Geçmiş kullanıma göre {0} sürüm için yaklaşık {1}–{2} token",
+    "По прошлому расходу: около {1}–{2} токенов на {0} верс.",
+    "وفق الاستخدام السابق، نحو {1}–{2} رمزًا لعدد {0} من الإصدارات"
+  ],
+  "以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）": [
+    "過去は 1 バージョン {0}–{1} トークン、中央値 {2}（{3} バージョン）",
+    "과거 버전당 {0}–{1} 토큰, 중앙값 {2} ({3}개 버전)",
+    "antes, {0}–{1} tokens por versión, mediana {2} ({3} versiones)",
+    "antes, {0}–{1} tokens por versão, mediana {2} ({3} versões)",
+    "auparavant {0}–{1} tokens par version, médiane {2} ({3} versions)",
+    "bisher {0}–{1} Tokens je Version, Median {2} ({3} Versionen)",
+    "geçmişte sürüm başına {0}–{1} token, ortanca {2} ({3} sürüm)",
+    "ранее {0}–{1} токенов на версию, медиана {2} (версий: {3})",
+    "سابقًا {0}–{1} رمزًا لكل إصدار، الوسيط {2} (عدد الإصدارات {3})"
+  ],
+  "以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。": [
+    "過去の使用量は、このコンピューターで完了し、使用量が完全に報告されたバージョンのものです。キャッシュ、出力、ツールの反復を含みます。タスクによって大きく変わるため、参考値です。",
+    "과거 사용량은 이 컴퓨터에서 완료되고 사용량이 모두 보고된 버전의 값으로 캐시, 출력, 도구 반복을 포함합니다. 작업에 따라 크게 달라지므로 참고만 하세요.",
+    "El uso anterior procede de versiones terminadas en este equipo con un total completo, e incluye caché, salida y ciclos de herramientas. Puede variar mucho según la tarea; es solo una referencia.",
+    "O uso anterior vem de versões concluídas neste computador com total completo e inclui cache, saída e ciclos de ferramentas. Pode variar muito conforme a tarefa; é só uma referência.",
+    "L’usage passé provient des versions terminées sur cet ordinateur avec un total complet ; il inclut le cache, la sortie et les boucles d’outils. Il varie fortement selon la tâche : simple repère.",
+    "Die bisherige Nutzung stammt von fertigen Versionen auf diesem Computer mit vollständiger Angabe, einschließlich Cache, Ausgabe und Werkzeugschleifen. Je nach Aufgabe weicht sie stark ab und dient nur als Anhaltspunkt.",
+    "Geçmiş kullanım, bu bilgisayarda tamamlanan ve toplamı eksiksiz bildirilen sürümlerden alınır; önbellek, çıktı ve araç döngülerini içerir. Göreve göre çok değişebilir, yalnızca fikir verir.",
+    "Прошлый расход взят из завершённых на этом компьютере версий с полным отчётом и включает кэш, вывод и циклы инструментов. Для других задач он может сильно отличаться, это лишь ориентир.",
+    "الاستخدام السابق مأخوذ من إصدارات مكتملة على هذا الحاسوب أبلغت عن مجموع كامل، ويشمل الذاكرة المؤقتة والمخرجات وحلقات الأدوات. قد يختلف كثيرًا حسب المهمة، فهو للاسترشاد فقط."
   ]
 }
