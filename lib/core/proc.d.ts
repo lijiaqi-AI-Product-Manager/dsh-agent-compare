@@ -36,6 +36,15 @@ export declare class ProcessStopError extends Error {
     constructor(pid: number | undefined);
 }
 export declare function which(command: string, envPath?: string): string | undefined;
+export interface GitLookup {
+    readonly platform: NodeJS.Platform;
+    readonly env: NodeJS.ProcessEnv;
+    readonly home: string;
+    readonly onPath: () => string | undefined;
+    readonly exists: (file: string) => boolean;
+    readonly recorded: () => string | undefined;
+}
+export declare function resolveGit(system?: GitLookup): string | undefined;
 export interface SpawnSpec {
     readonly file: string;
     readonly args: readonly string[];

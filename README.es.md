@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Métricas y fuentes de clasificación</a></sub>
 
@@ -61,7 +61,7 @@ Configura versiones y estilos → ejecuta en paralelo → prueba y elige → rev
 
 ## Instalación
 
-> **4.1.0** · El comando instala la versión con la etiqueta `latest` en npm. Para instalar la versión 4.1.0 en DSH Web, añade al nombre del paquete el sufijo `@4.1.0`
+> **4.2.0** · El comando instala la versión con la etiqueta `latest` en npm. Para instalar la versión 4.2.0 en DSH Web, añade al nombre del paquete el sufijo `@4.2.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Este comando instala el archivo en el perfil web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </details>
@@ -273,6 +273,8 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 
 ## Novedades por versión
 
+**4.2.0** · Compatible con DSH 0.3.0-rc.5 y 0.4.0-alpha.1. Corrige la lista de modelos que no se podía leer al comparar modelos distintos en DSH 0.3. Si falta Git, se indica la causa y cómo instalarlo, y se vuelve a comprobar automáticamente. La estimación de uso desplegada muestra el contexto del modelo actual y el rango usado antes en este equipo; DSH aún no indica precios, por lo que no se estima el coste. El diagnóstico copiado oculta claves habituales y tu nombre de usuario; revísalo antes de publicarlo.
+
 **4.1.0** · Añade diagnóstico estructurado en 15 categorías (incluida `ACCOUNT_QUOTA`), explicación de códigos, detalles técnicos redactados, copia de diagnóstico y tiempo activo por etapa. Incorpora estimación desglosada del mínimo de entrada, ventana de contexto y precios reales del modelo, y límites personalizados de tokens (`1,000–50,000,000`). Renueva el escenario 2.5D/3D de la ballena azul, añade cambio entre 4 vistas (respuesta y página / solo páginas / solo respuestas / solo pasos), mejora el contraste WCAG 2.1 AA, optimiza el historial O(1) y el navegador compartido, e integra All-Contributors para reconocer también a quienes informan problemas y prueban el complemento.
 
 **4.0.0** · Compara hasta seis versiones. Los ajustes recomendados, la estimación de uso y las vistas separadas facilitan la elección. Se añaden desplazamiento independiente, once idiomas de interfaz, orientación ante fallos y una carpeta configurable para las copias.
@@ -301,7 +303,7 @@ npm run test:ui
 
 Licencia [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Si te ayuda a obtener un resultado útil, puedes apoyar con una Star o un caso reproducible. Compartir y dar una Star es opcional.
 
-Gracias a quienes informaron de problemas, probaron la aplicación, diseñaron, tradujeron o aportaron código. [Personas y contribuciones · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Gracias a quienes informaron de problemas, probaron la aplicación, diseñaron, tradujeron o aportaron código. [Personas y contribuciones · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

@@ -1,8 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { localizeResponseProblem, readApiResponse } from '../src/client/api-response.ts'
 import { setLanguagePreference } from '../src/client/i18n.ts'
+import { modelListResponse } from '../src/client/setup-response.ts'
 
 afterEach(() => setLanguagePreference('auto'))
+
+describe('model list responses', () => {
+  const model = { provider: 'p', providerName: 'P', id: 'm', name: 'M' }
+  it('keeps the details the host stated', () => {
+    const stated = { ...model, contextWindow: 64000, maxOutputTokens: 8000, pricing: { inputPerMillion: 0, currency: '$' } }
+    expect(modelListResponse({ models: [stated] })).toEqual([{ ...stated, pricingAvailable: true }])
+  })
+  it('leaves out malformed details without losing the model', () => {
+    expect(modelListResponse({ models: [{ ...model, contextWindow: 'big', maxOutputTokens: -1, pricing: { inputPerMillion: 'free' } }] })).toEqual([{ ...model, pricingAvailable: false }])
+  })
+})
 
 describe('comparison API responses', () => {
   it('returns success values and supports existing empty successes', async () => {

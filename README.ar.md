@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">مصادر الأرقام والترتيب</a></sub>
 
@@ -66,7 +66,7 @@
 
 ## التثبيت
 
-> **4.1.0** · يثبّت الأمر الافتراضي النسخة الموسومة بـ `latest` على npm. لتثبيت الإصدار 4.1.0 في DSH Web، أضف هذه اللاحقة إلى اسم الحزمة `@4.1.0`
+> **4.2.0** · يثبّت الأمر الافتراضي النسخة الموسومة بـ `latest` على npm. لتثبيت الإصدار 4.2.0 في DSH Web، أضف هذه اللاحقة إلى اسم الحزمة `@4.2.0`
 
 <div dir="ltr">
 
@@ -99,7 +99,7 @@ dsh plugin --profile web add dsh-agent-compare
 <details>
 <summary>البناء والتثبيت من الشفرة المصدرية</summary>
 
-تستخدم بيئة التطوير Node.js 26.13.0 وnpm 12.2.2. تأكد من أن رقم الإصدار في `package.json` هو 4.1.0 قبل إنشاء الحزمة.
+تستخدم بيئة التطوير Node.js 26.13.0 وnpm 12.2.2. تأكد من أن رقم الإصدار في `package.json` هو 4.2.0 قبل إنشاء الحزمة.
 
 <div dir="ltr">
 
@@ -117,7 +117,7 @@ npm pack
 <div dir="ltr">
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </div>
@@ -242,6 +242,8 @@ dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
 
 ## جديد الإصدارات
 
+**4.2.0** · يدعم DSH 0.3.0-rc.5 و0.4.0-alpha.1. يصلح تعذّر قراءة قائمة النماذج عند مقارنة نماذج مختلفة على DSH 0.3. عند عدم العثور على Git يوضح السبب وطريقة التثبيت ثم يعيد التحقق تلقائيًا. يعرض تقدير الاستخدام المفتوح حجم سياق النموذج الحالي ونطاق الاستخدام السابق على هذا الحاسوب؛ ولا يوفر DSH الأسعار بعد، لذلك لا تُقدَّر التكلفة. يخفي التشخيص المنسوخ المفاتيح الشائعة واسم المستخدم، فراجعه قبل نشره.
+
 **4.1.0** · يضيف تشخيصًا منظمًا للأخطاء من 15 فئة (بما فيها `ACCOUNT_QUOTA`) مع شرح الرموز وتفاصيل تقنية منقّحة ونسخ التشخيص وحساب الوقت النشط لكل مرحلة. يقدّم تقديرًا تفصيليًا للحد الأدنى للمدخلات وعرض نافذة السياق والأسعار الفعلية وحدًا مخصصًا للتوكن (`1,000–50,000,000`). يطوّر منصة الحوت الأزرق ثنائية/ثلاثية الأبعاد ويضيف التبديل بين 4 أوضاع عرض (الرد والصفحة / الصفحات فقط / الردود فقط / الخطوات فقط) مع تحسين تباين WCAG 2.1 AA وفهرس السجل O(1) والمتصفح المشترك وتكامل All-Contributors.
 
 **4.0.0** · قارن حتى ست نسخ مع إعدادات مقترحة وواجهة تدعم 11 لغة. اعرض الردود والصفحات بشكل منفصل، ومرّر كل عمود على حدة. راجع تقدير الاستهلاك واضبط عتبة الإيقاف. يمكنك اختيار مجلد النسخ ومعرفة الخطوة التالية عند تعذّر إكمال المهمة.
@@ -277,7 +279,7 @@ npm run test:ui
 
 </div>
 
-الترخيص [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). شكرًا لكل من أبلغ عن مشكلة أو جرّب خطوات الاستخدام أو شارك في التصميم أو الترجمة أو البرمجة. [المساهمون ومساهماتهم · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+الترخيص [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). شكرًا لكل من أبلغ عن مشكلة أو جرّب خطوات الاستخدام أو شارك في التصميم أو الترجمة أو البرمجة. [المساهمون ومساهماتهم · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

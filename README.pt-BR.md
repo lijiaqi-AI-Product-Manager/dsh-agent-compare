@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Métricas e fontes dos rankings</a></sub>
 
@@ -61,7 +61,7 @@ Configure versões e estilos → execute em paralelo → experimente e escolha �
 
 ## Instalação
 
-> **4.1.0** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.1.0 no DSH Web, acrescente ao nome do pacote o sufixo `@4.1.0`
+> **4.2.0** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.2.0 no DSH Web, acrescente ao nome do pacote o sufixo `@4.2.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Este comando instala o arquivo no perfil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </details>
@@ -275,6 +275,8 @@ A [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/w
 
 ## Novidades por versão
 
+**4.2.0** · Compatível com DSH 0.3.0-rc.5 e 0.4.0-alpha.1. Corrige a lista de modelos que não era lida ao comparar modelos diferentes no DSH 0.3. Se o Git não for encontrado, o motivo e a instalação são indicados e a verificação é refeita automaticamente. A estimativa de uso aberta mostra o contexto do modelo atual e a faixa usada antes neste computador; o DSH ainda não informa preços, então o custo não é estimado. O diagnóstico copiado oculta chaves comuns e seu nome de usuário; revise antes de publicar.
+
 **4.1.0** · Adiciona diagnóstico estruturado em 15 categorias (incluindo `ACCOUNT_QUOTA`), explicação de códigos, detalhes técnicos higienizados, cópia de diagnóstico e tempo ativo por etapa. Traz estimativa detalhada de entrada mínima, exibição de contexto e preços reais do modelo e limites personalizados de tokens (`1,000–50,000,000`). Atualiza o palco 2.5D/3D da baleia azul, adiciona alternância entre 4 visualizações (resposta e página / apenas páginas / apenas respostas / apenas etapas), melhora o contraste WCAG 2.1 AA, otimiza o histórico O(1) e o navegador compartilhado, e integra o All-Contributors.
 
 **4.0.0** · Compare até seis versões com configurações recomendadas e alterne entre páginas e respostas. Agora há estimativa de consumo, rolagem independente, onze idiomas de interface, orientação em caso de erro e escolha de pasta para cópias.
@@ -303,7 +305,7 @@ npm run test:ui
 
 Licença [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Se o resultado for útil, você pode apoiar com uma Star ou um caso reproduzível. Compartilhar e dar Star são decisões opcionais.
 
-Agradecemos a quem relatou problemas, testou fluxos, trabalhou no design, traduziu ou contribuiu com código. [Pessoas e contribuições · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Agradecemos a quem relatou problemas, testou fluxos, trabalhou no design, traduziu ou contribuiu com código. [Pessoas e contribuições · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

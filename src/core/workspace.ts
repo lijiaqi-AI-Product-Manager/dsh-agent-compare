@@ -13,7 +13,8 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/
 import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { ALWAYS_EXCLUDED, git, repoRoot } from './git.ts'
+import { ALWAYS_EXCLUDED, git, gitFailure, repoRoot } from './git.ts'
+import { spawnSpec } from './proc.ts'
 
 export type Workspace =
   | { readonly kind: 'repository'; readonly root: string; readonly projectPath: string }
@@ -153,7 +154,8 @@ function listUntracked(dir: string, gitDir: string, limit: number, timeoutMs: nu
   { kind: 'files'; files: string[] } | { kind: 'too-many' } | { kind: 'timeout' } | { kind: 'failed'; message: string }> {
   return new Promise(resolve => {
     const env = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))), GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }
-    const child = spawn('git', [`--git-dir=${gitDir}`, `--work-tree=${dir}`, 'ls-files', '--others', '--exclude-standard', '-z', '--', '.', ...ALWAYS_EXCLUDED], { cwd: dir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const spec = spawnSpec(['git', `--git-dir=${gitDir}`, `--work-tree=${dir}`, 'ls-files', '--others', '--exclude-standard', '-z', '--', '.', ...ALWAYS_EXCLUDED])
+    const child = spawn(spec.file, spec.args, { cwd: dir, env, shell: spec.shell, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     const files: string[] = []
     let pending = '', stderr = '', settled = false
     const finish = (value: Parameters<typeof resolve>[0]): void => {
@@ -171,7 +173,7 @@ function listUntracked(dir: string, gitDir: string, limit: number, timeoutMs: nu
       if (files.length > limit) finish({ kind: 'too-many' })
     })
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = (stderr + chunk).slice(-2000) })
-    child.on('error', error => finish({ kind: 'failed', message: error.message }))
+    child.on('error', error => finish({ kind: 'failed', message: gitFailure(error, dir).message }))
     child.on('close', code => {
       if (pending) files.push(pending)
       finish(code === 0 ? (files.length > limit ? { kind: 'too-many' } : { kind: 'files', files }) : { kind: 'failed', message: stderr.trim().split('\n')[0] || `git ls-files 退出码 ${code}` })

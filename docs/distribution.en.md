@@ -12,9 +12,9 @@ Search terms include AgentCompare, dsh-agent-compare, A|B, live previews, blind 
 
 ## Host compatibility
 
-DSH evaluates `engines.dsh` with `includePrerelease: true`. The range `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4` admits only 0.3.0-rc.1 through 0.3.0-rc.4 from the 0.3 line. Other prereleases and stable versions require separate verification.
+DSH evaluates `engines.dsh` with `includePrerelease: true`. The range `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1` admits only 0.3.0-rc.1 through 0.3.0-rc.5 from the 0.3 line and only 0.4.0-alpha.1 from the 0.4 line. Other prereleases and stable versions require separate verification.
 
-Admission is separate from executed acceptance. Required Windows/Linux/macOS native runtime checks pin DSH 0.2.1-rc.5 and 0.2.2-rc.1. Separately named, non-blocking `next host canary` jobs track the next channel. Each run prints the resolved host version and exercises that host's actual compatibility evaluator at the boundaries. Canary failures require investigation and are not passes; these jobs do not establish external-model or final Desktop-shell acceptance. See [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml) for the latest results.
+Admission is separate from executed acceptance. Required Windows/Linux/macOS native runtime checks pin DSH 0.2.1-rc.5, 0.2.2-rc.1, 0.3.0-rc.5 and 0.4.0-alpha.1. Separately named, non-blocking `next host canary` jobs track the next channel. Each run prints the resolved host version and exercises that host's actual compatibility evaluator at the boundaries. Canary failures require investigation and are not passes; these jobs do not establish external-model or final Desktop-shell acceptance. See [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml) for the latest results.
 
 ## Directory sources
 
