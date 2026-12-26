@@ -25,7 +25,7 @@ interface Catalog {
 interface ModelLlm {
   listProviders(): Array<{ id: string; name?: string }>
   listModels(provider: string): Promise<ReadonlyArray<{ id: string; name: string }>>
-  resolveModelInfo?(provider: string, model: string): Promise<{ context?: { contextWindow?: unknown }; defaultMaxTokens?: unknown }>
+  resolveModelInfo?(provider: string, model: string, signal?: AbortSignal): Promise<{ context?: { contextWindow?: unknown }; defaultMaxTokens?: unknown }>
 }
 
 /** No provider with a readable list. `providers` names the ones that failed. */
@@ -72,19 +72,28 @@ async function listed(llm: ModelLlm): Promise<Catalog> {
   return { groups: groups.filter(Boolean), failures }
 }
 
+/** A provider may look a context size up over the network. The list does not wait longer than this for it. */
+const CAPACITY_WAIT_MS = 3000
+
 /** The catalog omits context sizes; the LLM service knows them per route. Missing details stay missing. */
-async function withCapacity(model: ListedModel, llm: ModelLlm | undefined): Promise<ListedModel> {
+async function withCapacity(model: ListedModel, llm: ModelLlm | undefined, late: AbortSignal, expired: Promise<undefined>): Promise<ListedModel> {
   if (model.contextWindow !== undefined || typeof llm?.resolveModelInfo !== 'function') return model
   try {
-    const info = await llm.resolveModelInfo(model.provider, model.id)
+    const info = await Promise.race([llm.resolveModelInfo(model.provider, model.id, late), expired])
+    if (!info) return model
     const contextWindow = positive(info.context?.contextWindow), maxOutputTokens = model.maxOutputTokens ?? positive(info.defaultMaxTokens)
     return { ...model, ...(contextWindow === undefined ? {} : { contextWindow }), ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }) }
   } catch { return model }
 }
 
-export async function listModels(service: (name: string) => unknown): Promise<ListedModel[]> {
+export async function listModels(service: (name: string) => unknown, capacityWaitMs = CAPACITY_WAIT_MS): Promise<ListedModel[]> {
   const llm = service('llm') as ModelLlm | undefined
   const catalog = await catalogOf(service) ?? (llm ? await listed(llm) : { groups: [], failures: [] })
   if (!catalog.groups.length && catalog.failures.length) throw new ModelListError(catalog.failures.map(failure => failure.name))
-  return Promise.all(catalog.groups.flatMap(group => group.models.map(model => withCapacity({ provider: group.id, providerName: group.name, id: model.id, name: model.name, ...modelMeta(model) }, llm))))
+  const late = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<undefined>(resolve => { timer = setTimeout(() => { resolve(undefined); late.abort() }, capacityWaitMs) })
+  try {
+    return await Promise.all(catalog.groups.flatMap(group => group.models.map(model => withCapacity({ provider: group.id, providerName: group.name, id: model.id, name: model.name, ...modelMeta(model) }, llm, late.signal, expired))))
+  } finally { clearTimeout(timer) }
 }

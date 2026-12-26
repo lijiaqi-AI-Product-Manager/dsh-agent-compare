@@ -17,4 +17,4 @@ export declare class ModelListError extends Error {
     constructor(providers: readonly string[]);
 }
 export declare function modelMeta(raw: Record<string, unknown>): Omit<ListedModel, 'provider' | 'providerName' | 'id' | 'name'>;
-export declare function listModels(service: (name: string) => unknown): Promise<ListedModel[]>;
+export declare function listModels(service: (name: string) => unknown, capacityWaitMs?: number): Promise<ListedModel[]>;

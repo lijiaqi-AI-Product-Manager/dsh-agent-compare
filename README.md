@@ -253,6 +253,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 
 | 宿主与范围 | 覆盖证据 |
 | --- | --- |
+| Windows · DSH 0.3.0-rc.5 / 0.4.0-alpha.1 · Node 24.22.0 · 2026-12-26 | 用 4.2.0 的宿主测试验证安装、命令检查与 Vite 预览。未在这两个版本上请求外部模型，也未在 macOS 实测。 |
 | Windows · DSH 0.2.2-rc.2 / rc.3 · Node 26.13.0 · 2026-11-18 | Windows 上用 3.2.0 的宿主测试验证安装、命令检查与 Vite 预览。 |
 | Edge 157 · 390 / 1440 px | [查看新版实际界面（Edge，示例对话）](#ui) |
 

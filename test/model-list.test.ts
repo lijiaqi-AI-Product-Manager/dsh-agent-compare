@@ -37,4 +37,12 @@ describe('listModels', () => {
     expect(models[0]).toMatchObject({ contextWindow: 128000, maxOutputTokens: 8192 })
     expect(models[1]).not.toHaveProperty('contextWindow')
   })
+  it('does not let a context size that never arrives hold back the list', async () => {
+    const catalog = { catalog: async () => ({ groups: [{ ...group, models: [{ id: 'chat', name: 'Chat' }, { id: 'slow', name: 'Slow' }] }], failures: [] }) }
+    let stopped: AbortSignal | undefined
+    const resolveModelInfo = (_provider: string, id: string, signal?: AbortSignal) => id === 'slow' ? new Promise((_resolve, reject) => { stopped = signal; signal?.addEventListener('abort', () => reject(signal.reason)) }) : Promise.resolve({ context: { contextWindow: 128000 } })
+    const models = await listModels(from({ modelController: catalog, llm: llm({ resolveModelInfo }) }), 20)
+    expect(models.map(model => [model.id, model.contextWindow])).toEqual([['chat', 128000], ['slow', undefined]])
+    expect(stopped?.aborted).toBe(true)
+  })
 })
