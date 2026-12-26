@@ -249,7 +249,7 @@ A blind comparison shuffles the chosen styles across A–F at the start and reve
 
 | Host and scope | Verification |
 | --- | --- |
-| Windows · DSH 0.3.0-rc.5 / 0.4.0-alpha.1 · Node 24.22.0 · 2026-12-26 | The 4.2.0 host test covered installation, command checks and a Vite preview. No external model was requested on these versions, and macOS was not tried. |
+| Windows / macOS / Linux · DSH 0.3.0-rc.5 / 0.4.0-alpha.1 · Node 26 · 2026-12-26 | The 4.2.0 host test covered installation, command checks and a Vite preview. No external model was requested on these versions, and the macOS desktop app was not tried. |
 | Windows · DSH 0.2.2-rc.2 / rc.3 · Node 26.13.0 · 2026-11-18 | The 3.2.0 Windows host test covered installation, command checks and a Vite preview. |
 | Edge 157 · 390 / 1440 px | [View the new interface in Edge with a sample conversation](#ui) |
 
