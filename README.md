@@ -516,7 +516,7 @@ MIT
 
 ## 贡献者 · Contributors
 
-感谢提出高质量 Issue、复现实测、贡献建议、设计、翻译和代码的每一位参与者。无需提交 PR，只要提出了有效问题、复现或建议，都会通过 All-Contributors 自动计入贡献者名单。 [查看完整贡献记录 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+感谢提出高质量 Issue、复现实测、贡献建议、设计、翻译和代码的每一位参与者。无需提交 PR，只要提出了有效问题、复现或建议，都会通过 All-Contributors 自动计入贡献者名单。 [查看完整贡献记录 · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- ALL-CONTRIBUTORS-LIST:START -->
 <!-- prettier-ignore-start -->
@@ -542,6 +542,11 @@ MIT
       <td align="center" valign="top" width="20%"><a href="https://github.com/cris-hsl"><img src="https://avatars.githubusercontent.com/u/280343569?v=4&size=72" width="72px" height="72px" alt="cris-hsl"/><br /><sub><b>cris-hsl</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Acris-hsl" title="Bug reports">🐛</a> <a href="#userTesting-cris-hsl" title="User Testing">📓</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/918521263yang-droid"><img src="https://avatars.githubusercontent.com/u/363193342?v=4&size=72" width="72px" height="72px" alt="918521263yang-droid"/><br /><sub><b>918521263yang-droid</b></sub></a><br /><a href="#ideas-918521263yang-droid" title="Ideas, Planning, & Feedback">🤔</a> <a href="#userTesting-918521263yang-droid" title="User Testing">📓</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Documentation">📖</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=918521263yang-droid" title="Tests">⚠️</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Haooo-10086"><img src="https://avatars.githubusercontent.com/u/322882535?v=4&size=72" width="72px" height="72px" alt="Haooo-10086"/><br /><sub><b>Haooo-10086</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AHaooo-10086" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Haooo-10086" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=Haooo-10086" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Enough1122"><img src="https://avatars.githubusercontent.com/u/10966420?v=4&size=72" width="72px" height="72px" alt="Enough1122"/><br /><sub><b>Enough1122</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/pulls?q=is%3Apr+reviewed-by%3AEnough1122" title="Reviewed Pull Requests">👀</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/HeHeHe-Gu"><img src="https://avatars.githubusercontent.com/u/65719632?v=4&size=72" width="72px" height="72px" alt="HeHeHe-Gu"/><br /><sub><b>HeHeHe-Gu</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AHeHeHe-Gu" title="Bug reports">🐛</a> <a href="#userTesting-HeHeHe-Gu" title="User Testing">📓</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/bugbufflive"><img src="https://avatars.githubusercontent.com/u/141202527?v=4&size=72" width="72px" height="72px" alt="bugbufflive"/><br /><sub><b>bugbufflive</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Abugbufflive" title="Bug reports">🐛</a></td>
     </tr>
   </tbody>
 </table>

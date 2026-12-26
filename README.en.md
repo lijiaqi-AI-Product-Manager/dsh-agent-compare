@@ -468,7 +468,7 @@ Its Chinese name is **鲸挑细选** (*jīng tiāo xì xuǎn*), a pun on 精挑�
 
 MIT
 
-Thanks to everyone who reported issues, tested real workflows, designed, translated or contributed code. Issue reporters, testers and idea proposers are recognized via All-Contributors even without a PR. [Contributors and their work · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Thanks to everyone who reported issues, tested real workflows, designed, translated or contributed code. Issue reporters, testers and idea proposers are recognized via All-Contributors even without a PR. [Contributors and their work · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

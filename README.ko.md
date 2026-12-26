@@ -305,7 +305,7 @@ npm run test:ui
 
 [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). 유용한 결과를 얻었다면 Star나 재현 가능한 사례로 도울 수 있습니다. 공유와 Star는 선택 사항입니다.
 
-문제 제보, 실사용 테스트, 디자인, 번역, 코드 작성에 참여해 주신 모든 분께 감사드립니다. [기여자와 기여 내역 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+문제 제보, 실사용 테스트, 디자인, 번역, 코드 작성에 참여해 주신 모든 분께 감사드립니다. [기여자와 기여 내역 · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

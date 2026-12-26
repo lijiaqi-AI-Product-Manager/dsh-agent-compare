@@ -279,7 +279,7 @@ npm run test:ui
 
 </div>
 
-الترخيص [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). شكرًا لكل من أبلغ عن مشكلة أو جرّب خطوات الاستخدام أو شارك في التصميم أو الترجمة أو البرمجة. [المساهمون ومساهماتهم · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+الترخيص [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). شكرًا لكل من أبلغ عن مشكلة أو جرّب خطوات الاستخدام أو شارك في التصميم أو الترجمة أو البرمجة. [المساهمون ومساهماتهم · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

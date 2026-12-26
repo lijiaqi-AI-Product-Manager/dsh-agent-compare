@@ -467,7 +467,7 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 
 MIT
 
-Sorun bildiren, deneyen, tasarlayan, çeviren veya kod katkısı sunan herkese teşekkürler. [Katkıda bulunanlar ve katkıları · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Sorun bildiren, deneyen, tasarlayan, çeviren veya kod katkısı sunan herkese teşekkürler. [Katkıda bulunanlar ve katkıları · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

@@ -253,7 +253,7 @@ npm test
 npm run test:ui
 ```
 
-Лицензия [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Спасибо всем, кто сообщал об ошибках, проверял сценарии, работал над интерфейсом, переводами и кодом. [Участники и их вклад · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Лицензия [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Спасибо всем, кто сообщал об ошибках, проверял сценарии, работал над интерфейсом, переводами и кодом. [Участники и их вклад · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

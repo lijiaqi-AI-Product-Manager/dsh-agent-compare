@@ -303,7 +303,7 @@ npm run test:ui
 
 [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)。比較結果が役立った場合は、リポジトリへの Star や再現可能な事例で支援できます。Star や共有は任意です。
 
-不具合の報告、利用テスト、デザイン、翻訳、コードにご協力いただいた皆さまに感謝します。 [貢献者と貢献内容 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+不具合の報告、利用テスト、デザイン、翻訳、コードにご協力いただいた皆さまに感謝します。 [貢献者と貢献内容 · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

@@ -305,7 +305,7 @@ npm run test:ui
 
 Licence [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Si le résultat vous aide, une Star ou un cas reproductible peut soutenir le projet. Le partage et les Stars restent facultatifs.
 
-Merci aux personnes qui ont signalé des problèmes, fait des essais, conçu l’interface, traduit ou contribué au code. [Contributions de la communauté · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
+Merci aux personnes qui ont signalé des problèmes, fait des essais, conçu l’interface, traduit ou contribué au code. [Contributions de la communauté · 17](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 
