@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -96,6 +96,21 @@ export interface GitLookup {
   readonly home: string
   readonly onPath: () => string | undefined
   readonly exists: (file: string) => boolean
+  /** Where Git for Windows recorded its installation, for a folder of the user's choice. */
+  readonly recorded: () => string | undefined
+}
+
+let knownGitFolder: string | undefined
+
+function recordedGit(): string | undefined {
+  if (knownGitFolder) return knownGitFolder
+  for (const hive of ['HKLM', 'HKCU']) {
+    // Asked only when Git is neither on PATH nor in a usual place.
+    const answer = spawnSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe'), ['query', `${hive}\\SOFTWARE\\GitForWindows`, '/v', 'InstallPath'], { encoding: 'utf8', timeout: 3000, windowsHide: true })
+    const folder = /InstallPath\s+REG_SZ\s+(.+)/.exec(answer.stdout ?? '')?.[1]?.trim()
+    if (folder) return knownGitFolder = folder
+  }
+  return undefined
 }
 
 /**
@@ -103,13 +118,16 @@ export interface GitLookup {
  * PATH it started with, so Git installed afterwards (or by Homebrew, for an
  * app opened from the Dock) is present but not on that PATH.
  */
-export function resolveGit(system: GitLookup = { platform: process.platform, env: process.env, home: homedir(), onPath: () => which('git'), exists: existsSync }): string | undefined {
+export function resolveGit(system: GitLookup = { platform: process.platform, env: process.env, home: homedir(), onPath: () => which('git'), exists: existsSync, recorded: recordedGit }): string | undefined {
   const { platform, env, home, exists } = system
   const found = system.onPath()
   if (platform === 'win32') {
     if (found) return found
     const roots = [env.ProgramFiles, env.ProgramW6432, env['ProgramFiles(x86)'], env.LOCALAPPDATA && path.win32.join(env.LOCALAPPDATA, 'Programs')].filter((root): root is string => !!root)
-    return [...roots.map(root => path.win32.join(root, 'Git', 'cmd', 'git.exe')), path.win32.join(home, 'scoop', 'shims', 'git.exe')].find(exists)
+    const usual = [...roots.map(root => path.win32.join(root, 'Git', 'cmd', 'git.exe')), path.win32.join(home, 'scoop', 'shims', 'git.exe')].find(exists)
+    if (usual) return usual
+    const folder = system.recorded(), chosen = folder && path.win32.join(folder, 'cmd', 'git.exe')
+    return chosen && exists(chosen) ? chosen : undefined
   }
   if (platform !== 'darwin') return found
   // Without the developer tools, /usr/bin/git only prints how to install them.

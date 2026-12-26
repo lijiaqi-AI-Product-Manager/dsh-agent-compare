@@ -42,6 +42,7 @@ export interface GitLookup {
     readonly home: string;
     readonly onPath: () => string | undefined;
     readonly exists: (file: string) => boolean;
+    readonly recorded: () => string | undefined;
 }
 export declare function resolveGit(system?: GitLookup): string | undefined;
 export interface SpawnSpec {

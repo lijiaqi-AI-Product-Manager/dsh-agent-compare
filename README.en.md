@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Metrics and ranking sources</a></sub>
 
@@ -61,7 +61,7 @@ Set versions and styles → run in parallel → try and choose → review and co
 
 ## Install
 
-> **4.1.0** · The default command installs the npm release tagged `latest`. To pin version 4.1.0 in DSH Web, append this suffix to the package name `@4.1.0`
+> **4.2.0** · The default command installs the npm release tagged `latest`. To pin version 4.2.0 in DSH Web, append this suffix to the package name `@4.2.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </details>
@@ -445,6 +445,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 <a id="whats-new"></a>
 
 ## What's new
+
+**4.2.0** · Supports DSH 0.3.0-rc.5 and 0.4.0-alpha.1. Fixes the empty model list of different-model comparisons on DSH 0.3. A missing Git is named with what to install, and is checked again by itself afterwards. The opened usage estimate shows the current model’s context size and the range earlier versions used on this computer; DSH states no prices yet, so no cost is estimated. Copied diagnostics mask common keys and your user name; still read them before posting.
 
 **4.1.0** · Adds 15-category structured failure diagnostics (including `ACCOUNT_QUOTA`), standardized code hints, redacted technical details, one-click Copy diagnostics, and active-stage elapsed timing. Introduces itemized pre-run input-floor estimates (draft + CJK-aware context + prompt baseline), real model context/pricing disclosure, and custom per-version token caps (`1,000–50,000,000`). Upgrades the 2.5D/3D blue whale stage and three-tier optical surfaces, adds a 4-mode view switcher (reply and page / pages only / replies only / steps only), sharpens dark/light WCAG 2.1 AA contrast and 14-inch composer ergonomics, optimizes O(1) session history reads and shared browser checks, and integrates All-Contributors to credit issue reporters, testers, and idea proposers.
 

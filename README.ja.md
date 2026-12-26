@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">集計方法とランキングの出典</a></sub>
 
@@ -61,7 +61,7 @@
 
 ## インストール
 
-> **4.1.0** · 通常は npm の `latest` がインストールされます。DSH Web で 4.1.0 に固定する場合は、パッケージ名の末尾に次の文字列を追加してください。 `@4.1.0`
+> **4.2.0** · 通常は npm の `latest` がインストールされます。DSH Web で 4.2.0 に固定する場合は、パッケージ名の末尾に次の文字列を追加してください。 `@4.2.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 次のコマンドはアーカイブを Web プロファイル `web` にインストールします。
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </details>
@@ -281,6 +281,8 @@ npm run test:ui
 <a id="whats-new"></a>
 
 ## 更新内容
+
+**4.2.0** · DSH 0.3.0-rc.5 と 0.4.0-alpha.1 に対応。DSH 0.3 で「異なるモデル」のモデル一覧を読み込めない問題を修正しました。Git が見つからない場合は原因とインストール方法を示し、導入後に自動で再確認します。使用量の見積もりを開くと、現在のモデルのコンテキスト長と、このコンピューターでの過去の使用量の範囲を確認できます。DSH は現在単価を提供していないため、料金は見積もりません。コピーした診断では一般的なキーとユーザー名を伏せますが、公開前に内容を確認してください。
 
 **4.1.0** · `ACCOUNT_QUOTA` など 15 分類の構造化エラー診断、エラーコード解説、機密情報をマスクした技術詳細、診断コピー、アクティブ段階のみの経過時間集計を追加。実行前の入力下限見積もり（プロンプト + 添付コンテキスト + ベースライン）、実価格・コンテキスト長の表示、カスタム token 上限（`1,000–50,000,000`）に対応。2.5D/3D クジラ演出と 3 層光学サーフェス、4 ビュー切替（回答とページ / ページのみ / 回答のみ / 手順のみ）、暗色モードのコントラスト改善、高速履歴インデックス、共有ブラウザ検証に加え、All-Contributors で Issue 報告者やテスターも表彰します。
 

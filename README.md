@@ -21,7 +21,7 @@
 [![All Contributors](https://img.shields.io/badge/all_contributors-14-4d6bfe.svg?style=flat&labelColor=0b1b4f)](#contributors)
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
-[![DSH 0.3.0-rc.1 – rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.4-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">统计口径与榜单来源</a></sub>
 
@@ -65,7 +65,7 @@
 
 ## 安装
 
-> **4.1.0** · 默认安装 npm 上的最新稳定版。需要固定 4.1.0 时，请在下方 Web 安装命令的包名后加上 `@4.1.0`
+> **4.2.0** · 默认安装 npm 上的最新稳定版。需要固定 4.2.0 时，请在下方 Web 安装命令的包名后加上 `@4.2.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -109,7 +109,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.1.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 ```
 
 </details>
@@ -487,6 +487,8 @@ node scripts/preview-ui.mjs
 <a id="whats-new"></a>
 
 ## 版本更新
+
+**4.2.0** · 支持 DSH 0.3.0-rc.5 与 0.4.0-alpha.1。修复「不同模型」在 DSH 0.3 上读不到模型列表。找不到 Git 时直接说明原因与安装方法，装好后自动重新检查。展开用量估算可看到当前模型的上下文大小，以及本机以往版本的用量范围；DSH 目前不提供单价，因此不估算费用。复制的诊断会遮掉常见密钥与用户名，公开前仍请自己看一遍。
 
 **4.1.0** · 新增 15 类结构化故障诊断（如 `ACCOUNT_QUOTA` 额度不足）与错误代码说明、脱敏技术详情、一键复制诊断，并按活跃阶段累计耗时（修复长时间间隔导致的计时膨胀）。发送前展示分项输入下限预估（需求 + 附带上下文 + 系统提示）、模型上下文与真实单价披露，支持自定义每版 token 上限（`1,000–50,000,000`）。全面升级 2.5D/3D 蓝鲸舞台与三层光影材质、四视图切换（回答与网页 / 只看网页 / 只看回复 / 只看步骤）、14 英寸笔记本排版与暗色无障碍对比度；优化会话历史索引与共享浏览器实例，并接入 All-Contributors 自动致谢提 Issue、实测与提建议的贡献者。
 

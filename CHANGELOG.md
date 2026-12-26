@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.0
+
+- **DSH 0.3.0-rc.5 and 0.4.0-alpha.1 (#263).** Both hosts passed the sandbox, install, build and preview checks on Windows, and the plugin loads, opens its settings and creates one session per version on 0.4.0-alpha.1. Later builds still need separate verification. Thanks to @HeHeHe-Gu.
+- **Different-model comparisons on DSH 0.3.** DSH 0.3 moved the model list to another service, so the settings failed with `controller.modelCatalog is not a function` and no models could be chosen. The list is read from either place now, and the host check fails if neither exists. When a list has to be read provider by provider, one unreachable provider no longer hides the others.
+- **A missing Git is named (#264).** The settings showed `spawn git ENOENT` and suggested an example that needs Git as well. They now say that Git is missing and how to install it, keep the draft, and check again every ten seconds. Git that is installed but not on the PATH DSH started with is found in its usual Windows folders, in the folder Git for Windows recorded, in Scoop, or in Homebrew on macOS. A deleted project folder is no longer reported as a missing program.
+- **Usage reference before sending (#253).** The estimate states the range that finished versions of the same model used on this computer, once there are at least three. Blind comparisons that are still undecided are never counted. Opening the estimate shows the context size, which 4.1.0 read but never displayed. DSH does not state prices, so no cost is given.
+- **Diagnostics are safer to share (#245).** After the reveal, failure text, check output and the copied diagnostics showed the raw message. Common keys, cookies, tokens, URL credentials and the user folder's name are masked now, including Windows user names with a space. The local record keeps the original. Read the text before posting it: unusual secrets cannot be recognised.
+- **Blind picks.** The paths of files a check left behind stay hidden until the reveal.
+- **Restored drafts.** Turning A|B on for a draft that already begins with `/ab` no longer repeats the command.
+- The gallery and recordings are still those of 4.1.0, as their captions say.
+
 ## 4.1.0
 
 - **Structured failure diagnostics & active-stage timing (resolves #245; incorporates filesystem hints from #260).** Classify failures across 15 structured categories (`account-quota`, `rate-limit`, `auth`, `context-limit`, `network`, `model-error`, `timeout`, `token-budget`, `no-changes`, `sealing`, `sandbox`, `install`, `preview`, `interrupted`, `unknown`). Render dual-layer failure cards with category badge, standardized code explanation, shared-account retry warning, retention status, collapsible technical details, strict secret/path redaction (including JSON-quoted keys, JWTs, Bearer tokens, query secrets, and user home directories), and one-click Copy diagnostics. Model and quota errors are never mislabeled as sealing failures, `turnFailureDetail()` ignores stale retried attempts on completed turns, and `elapsed()` sums active stage durations instead of wall-clock gaps so idle delays between failure and salvage no longer inflate elapsed time. Thanks to @guxiyuan0-dot and @Kicyn-create.
