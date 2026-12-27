@@ -22,3 +22,4 @@ export declare function hostCapabilities(services: {
     };
     scrubbedParentEnv: boolean;
 }): HostCapabilities;
+export declare function assertHostCapabilities(capabilities: HostCapabilities, dshVersion: string | undefined): void;

@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1 – rc.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1%20to%20rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Metrics and ranking sources</a></sub>
 
@@ -250,6 +250,7 @@ A blind comparison shuffles the chosen styles across A–F at the start and reve
 | Host and scope | Verification |
 | --- | --- |
 | Windows / macOS / Linux · DSH 0.3.0-rc.5 / 0.4.0-alpha.1 · Node 26 · 2026-12-26 | The 4.2.0 host test covered installation, command checks and a Vite preview. No external model was requested on these versions, and the macOS desktop app was not tried. |
+| Windows 11 · DSH 0.4.0-alpha.2 / alpha.3 / rc.1 · Node 24 · 2026-12-27 | All three passed the same host test. In the rc.1 web interface the settings opened, the model list loaded and each version got its own session. No external model was requested. |
 | Windows · DSH 0.2.2-rc.2 / rc.3 · Node 26.13.0 · 2026-11-18 | The 3.2.0 Windows host test covered installation, command checks and a Vite preview. |
 | Edge 157 · 390 / 1440 px | [View the new interface in Edge with a sample conversation](#ui) |
 
@@ -447,7 +448,7 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 
 ## What's new
 
-**4.2.0** · Supports DSH 0.3.0-rc.5 and 0.4.0-alpha.1. Fixes the empty model list of different-model comparisons on DSH 0.3. A missing Git is named with what to install, and is checked again by itself afterwards. The opened usage estimate shows the current model’s context size and the range earlier versions used on this computer; DSH states no prices yet, so no cost is estimated. Copied diagnostics mask common keys and your user name; still read them before posting.
+**4.2.0** · Supports DSH 0.3.0-rc.5 and 0.4.0-alpha.1 – rc.1. Fixes the empty model list of different-model comparisons on DSH 0.3. A missing Git is named with what to install, and is checked again by itself afterwards. The opened usage estimate shows the current model’s context size and the range earlier versions used on this computer; DSH states no prices yet, so no cost is estimated. Copied diagnostics mask common keys and your user name; still read them before posting.
 
 **4.1.0** · Adds 15-category structured failure diagnostics (including `ACCOUNT_QUOTA`), standardized code hints, redacted technical details, one-click Copy diagnostics, and active-stage elapsed timing. Introduces itemized pre-run input-floor estimates (draft + CJK-aware context + prompt baseline), real model context/pricing disclosure, and custom per-version token caps (`1,000–50,000,000`). Upgrades the 2.5D/3D blue whale stage and three-tier optical surfaces, adds a 4-mode view switcher (reply and page / pages only / replies only / steps only), sharpens dark/light WCAG 2.1 AA contrast and 14-inch composer ergonomics, optimizes O(1) session history reads and shared browser checks, and integrates All-Contributors to credit issue reporters, testers, and idea proposers.
 

@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1 – rc.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1%20to%20rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">집계 기준 및 순위 출처</a></sub>
 
@@ -275,7 +275,7 @@ Windows, Linux, macOS에서 네이티브 검증을 실행합니다. npm, pnpm, Y
 
 ## 업데이트 내역
 
-**4.2.0** · DSH 0.3.0-rc.5와 0.4.0-alpha.1을 지원합니다. DSH 0.3에서 “다른 모델” 비교의 모델 목록을 읽지 못하던 문제를 고쳤습니다. Git을 찾을 수 없으면 원인과 설치 방법을 알려 주고 설치 후 자동으로 다시 확인합니다. 사용량 추정을 펼치면 현재 모델의 컨텍스트 크기와 이 컴퓨터의 과거 사용량 범위를 볼 수 있습니다. DSH가 아직 단가를 제공하지 않아 비용은 추정하지 않습니다. 복사한 진단은 흔한 키와 사용자 이름을 가리지만 공개 전에 직접 확인하세요.
+**4.2.0** · DSH 0.3.0-rc.5와 0.4.0-alpha.1 – rc.1을 지원합니다. DSH 0.3에서 “다른 모델” 비교의 모델 목록을 읽지 못하던 문제를 고쳤습니다. Git을 찾을 수 없으면 원인과 설치 방법을 알려 주고 설치 후 자동으로 다시 확인합니다. 사용량 추정을 펼치면 현재 모델의 컨텍스트 크기와 이 컴퓨터의 과거 사용량 범위를 볼 수 있습니다. DSH가 아직 단가를 제공하지 않아 비용은 추정하지 않습니다. 복사한 진단은 흔한 키와 사용자 이름을 가리지만 공개 전에 직접 확인하세요.
 
 **4.1.0** · `ACCOUNT_QUOTA` 등 15가지 구조화 오류 진단, 코드 설명, 민감정보를 가린 기술 상세, 진단 복사, 활성 단계 기준 소요 시간 집계를 추가했습니다. 실행 전 입력 하한 추정(요청 + 문맥 + 기본 프롬프트), 실제 모델 가격/컨텍스트 표시, 사용자 지정 token 상한(`1,000–50,000,000`)을 지원합니다. 2.5D/3D 고래 무대와 3단계 광학 UI, 4가지 보기 전환(답변과 웹 / 웹만 / 답변만 / 단계만), 다크 모드 대비 개선, O(1) 기록 인덱스, 공유 브라우저 검증 및 All-Contributors 기여자 표기를 도입했습니다.
 

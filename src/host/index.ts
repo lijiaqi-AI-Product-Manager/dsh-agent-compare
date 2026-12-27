@@ -48,7 +48,7 @@ import { readComparisonStatus } from './status.ts'
 import { withCurrentComparisonState, type ComparisonAssembly } from './current-state.ts'
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
-import { hostCapabilities } from './capabilities.ts'
+import { assertHostCapabilities, hostCapabilities } from './capabilities.ts'
 import { HttpError, readBody, routeRejection, type RouteConnection, type RoutePeer } from './request.ts'
 
 export const name = 'agent-compare'
@@ -587,6 +587,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     sessionController: ctx.get('sessionController') as SessionController<AgentLike> | undefined,
     scrubbedParentEnv: await environmentContract,
   })
+  const requireHost = async (): Promise<void> => assertHostCapabilities(await capabilities(), await runtimeVersion)
   const locations = new HomeSettings(storeHome(config), config.home !== undefined || process.env.AGENT_COMPARE_HOME !== undefined)
   const location = await locations.startup()
   if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
@@ -677,7 +678,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       if (isDelegated(exec.agent)) return { error: 'A delegated or candidate agent cannot start another comparison.' }
       return startToolComparison(args, { ...exec, agent: exec.agent }, {
         preferences: sessionId => preferences.load(sessionId), currentRoute, repoFor,
-        start: input => comparer.start(input),
+        start: async input => { await requireHost(); return comparer.start(input) },
         // A tool call has no ticked messages; a saved manual selection falls back to the recent exchanges.
         conversationContext: async (agent, saved) => buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved), await pendingNotes(agent.session)),
       })
@@ -727,6 +728,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
         } catch (error) { return { kind: 'error', text: (error as Error).message } }
         if (!input.example && input.task.trim() === '') return { kind: 'error', text: '请在输入框中写下要比较的需求，或点击「试跑示例」。' }
         try {
+          await requireHost()
           const r = await comparer.start({
             repo: input.example ? await createExampleRepo(store.examplesDir, undefined, exampleKind) : await repoFor(agent, signal),
             task: input.task.trim() === '' ? exampleTask(exampleKind) : input.task,
@@ -934,6 +936,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       let plan: ComparisonPlan
       try { plan = comparisonPlan(saved, currentRoute(agent), { mode, ...(mode === 'cross-model' ? { models: listed as AgentRoute[] } : {}), ...(versions === undefined ? {} : { versions }) }) }
       catch (error) { throw new HttpError(400, (error as Error).message) }
+      await requireHost()
       const repo = b.example === true ? await createExampleRepo(store.examplesDir, undefined, exampleKind) : await repoFor(agent, signal)
       const r = await comparer.start({
         repo,

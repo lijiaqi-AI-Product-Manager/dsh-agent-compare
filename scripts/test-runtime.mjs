@@ -27,12 +27,14 @@ for (const name of ['dsh-sandbox', 'dsh-sandbox-local', 'dsh-subprocess']) {
 
 const { evaluatePluginCompatibility } = await load('@deepseek-ai/dsh-app-boot')
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
-const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.0', '0.3.0-rc.6', '0.3.0', '0.3.1', '0.4.0-alpha.0', '0.4.0-alpha.2', '0.4.0', '1.0.0']
-for (const version of admitted) assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
+const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1']
+// Admitted ahead of testing: not released or not run yet. See docs/distribution.en.md.
+const ahead = ['0.3.0-rc.6', '0.3.0', '0.4.0-rc.2', '0.4.0']
+const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.0', '0.3.1-rc.1', '0.3.1', '0.4.0-alpha.0', '0.4.1-alpha.1', '0.4.1', '0.5.0-alpha.1', '0.5.0', '1.0.0']
+for (const version of [...admitted, ...ahead]) assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
 for (const version of rejected) assert.ok(evaluatePluginCompatibility(manifest, {}, version)?.requirements['engines.dsh'], version)
 assert.equal(evaluatePluginCompatibility(manifest, {}, hostVersion), undefined, 'the executing host must admit this package')
-console.log(JSON.stringify({ host: hostVersion, compatibilityRange: manifest.engines.dsh, admitted, rejected }))
+console.log(JSON.stringify({ host: hostVersion, compatibilityRange: manifest.engines.dsh, admitted, ahead, rejected }))
 
 // Services AgentCompare calls by name. A release can keep a service and move its method.
 const { SessionController } = await load('@deepseek-ai/dsh-api-session-controller')

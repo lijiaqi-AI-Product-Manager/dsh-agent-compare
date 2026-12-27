@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1 – rc.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1%20to%20rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Показатели и источники рейтингов</a></sub>
 
@@ -178,7 +178,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
-- **DSH.** Пакет объявляет поддержку `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4`. Из ветки 0.3 поддерживаются только версии с 0.3.0-rc.1 по 0.3.0-rc.4.
+- **DSH.** Пакет объявляет поддержку `>=0.2.1-rc.3 <0.3.0-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.4.0-alpha.1 <0.4.1-0`: 0.3.0 начиная с rc.1 и 0.4.0 начиная с alpha.1, включая их финальные версии. Проверено до 0.3.0-rc.5 и 0.4.0-rc.1.
 - **Node.js.** Диапазон версий указан в [package.json](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json). Для интерактивной страницы требуется запускаемый веб-проект. Можно отдельно сравнивать ответы и файлы.
 - **Вне Git** каждый вариант начинает работу в пустой папке без доступа к исходным файлам через копию проекта. Сохраните результат в новой подпапке. Для правки существующих файлов сначала включите Git.
 - **Счёт за генерацию** зависит от модели и задачи. Каждый вариант расходует токены. Можно остановить один вариант или всё сравнение. Если расход не сообщён, он остаётся неизвестным.
@@ -220,7 +220,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 
 ## Что изменилось
 
-**4.2.0** · Поддерживаются DSH 0.3.0-rc.5 и 0.4.0-alpha.1. Исправлена ошибка чтения списка моделей при сравнении разных моделей в DSH 0.3. Если Git не найден, указываются причина и способ установки, затем проверка повторяется автоматически. Раскрытая оценка показывает размер контекста текущей модели и диапазон прошлого расхода на этом компьютере; DSH пока не сообщает цены, поэтому стоимость не оценивается. В скопированной диагностике скрыты распространённые ключи и имя пользователя; всё равно просмотрите её перед публикацией.
+**4.2.0** · Поддерживаются DSH 0.3.0-rc.5 и 0.4.0-alpha.1 – rc.1. Исправлена ошибка чтения списка моделей при сравнении разных моделей в DSH 0.3. Если Git не найден, указываются причина и способ установки, затем проверка повторяется автоматически. Раскрытая оценка показывает размер контекста текущей модели и диапазон прошлого расхода на этом компьютере; DSH пока не сообщает цены, поэтому стоимость не оценивается. В скопированной диагностике скрыты распространённые ключи и имя пользователя; всё равно просмотрите её перед публикацией.
 
 **4.1.0** · Добавлена структурированная диагностика ошибок из 15 категорий (включая `ACCOUNT_QUOTA`), пояснения кодов, очищенные от секретов технические детали, копирование диагностики и подсчёт активного времени этапов. Появились детальная оценка минимума входных токенов, реальные данные контекста и тарифов моделей, пользовательские лимиты токенов (`1,000–50,000,000`), сцена 2.5D/3D с синим китом, переключение 4 режимов просмотра (ответ и страница / только страницы / только ответы / только шаги), улучшенный контраст WCAG 2.1 AA, индекс истории O(1), общий браузер проверок и All-Contributors.
 

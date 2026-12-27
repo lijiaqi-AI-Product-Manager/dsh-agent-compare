@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clientCapabilities } from '../src/client/capabilities.ts'
-import { hostCapabilities } from '../src/host/capabilities.ts'
+import { assertHostCapabilities, hostCapabilities } from '../src/host/capabilities.ts'
 
 const noop = () => {}
 const state = { draft: 'keep my task', draftRev: 2, phase: 'plain' }
@@ -33,6 +33,12 @@ describe('host prerequisite diagnostics', () => {
     delete value[key]
     expect(hostCapabilities(value).ok).toBe(false)
     expect(hostCapabilities(value).missing).toHaveLength(1)
+  })
+  it('names the missing interface and the DSH version when a start is refused', () => {
+    const lacking = hostCapabilities({ ...services(), sandbox: {} })
+    expect(() => assertHostCapabilities(lacking, '0.4.0')).toThrow(/0\.4\.0.*sandbox\.confine/)
+    expect(() => assertHostCapabilities(lacking, undefined)).toThrow(/版本未知/)
+    expect(() => assertHostCapabilities(hostCapabilities(services()), '0.4.0-rc.1')).not.toThrow()
   })
   it('discloses missing restoration without disabling attached sessions', () => {
     expect(hostCapabilities({ ...services(), sessionController: undefined })).toEqual({ ok: true, missing: [], warnings: ['sessionController.resolveAgent'] })
