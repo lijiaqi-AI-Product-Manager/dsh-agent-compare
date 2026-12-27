@@ -11,6 +11,7 @@ import { readFile, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import { RunStore } from '../lib/core/run-store.js'
 import { PreferencesStore } from '../lib/host/preferences.js'
+import { GIT_MISSING } from '../lib/core/git.js'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
@@ -153,7 +154,7 @@ window.addEventListener('unhandledrejection', event => window.__harnessErrors.pu
 const runs = ${JSON.stringify((states[state] ?? []).map(record => ({ ...record, sessionId: 's1' })))};
 const history = ${JSON.stringify(retainedHistory(state))}, legacy = ${JSON.stringify(state === 'history-damaged' ? [...legacy, { runId: '33333333', task: '读取中断的比较记录', createdAt: 0, state: 'unavailable', legacy: true, unavailable: true, reason: 'JSON 内容不完整或格式错误' }] : legacy)};
 const templateRun = ${JSON.stringify({ ...base, state: 'judging', candidates: [A, B] })};
-const models = [{ provider:'deepseek', providerName:'DeepSeek', id:'deepseek-chat', name:'DeepSeek V3' }, { provider:'deepseek', providerName:'DeepSeek', id:'deepseek-reasoner', name:'DeepSeek R1' }];
+const models = [{ provider:'deepseek', providerName:'DeepSeek', id:'deepseek-chat', name:'DeepSeek V3', contextWindow:64000, pricingAvailable:false }, { provider:'deepseek', providerName:'DeepSeek', id:'deepseek-reasoner', name:'DeepSeek R1' }];
 window.__requests = []; window.__commands = []; window.__edits = []; window.__commandAcks = [];
 window.__getPlans = []; window.__runSnapshot = () => structuredClone(runs[0]); window.__insertRun = run => runs.unshift(run);
 window.__sessionPlans = [];
@@ -258,8 +259,9 @@ window.fetch = async (url, init) => {
     : m[1] === 'candidateFile' ? {path:body.path,size:42,binary:false,text:'# '+body.path+'\\nprint(len(open("notes.txt").read().split()))\\n',truncated:false}
     : m[1] === 'enableGit' ? (body.check ? {ok:true,folder:'D:/Notes',files:12,bytes:34567} : (window.__gitEnabled=true, {path:'D:/Notes',supported:true,workspace:'repository',profile:'static'}))
     : m[1] === 'setup' && ${JSON.stringify(state.startsWith('folder'))} ? {projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:window.__gitEnabled?{path:'D:/Notes',supported:true,workspace:'repository',profile:'static'}:{path:'D:/Notes',supported:true,workspace:'folder',canEnableGit:true},dshVersion:'0.2.2-rc.1',capabilities:{ok:true,missing:[],warnings:[]},generationMinutes:30}
-    : m[1] === 'setup' ? {tokenBudgetSupported:true,projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:{path:${JSON.stringify(error === 'long-project-path' ? 'D:/Design teams/Customer workspace/Mobile storefront/Seasonal publications/Product illustrations/Archived reviews/Autumn collection/Reusable components/Mobile search prototype/Spring catalog' : 'D:/Projects/demo-shop')},supported:${JSON.stringify(error !== 'unsupported')}&&!runtimeMissing,...(${JSON.stringify(error === 'runtime-missing')}?{profile:'vite',...(runtimeMissing?{runtimeInstall:{version:'24.23.0',path:'C:/Users/demo/.dsh/agent-compare/node/24.23.0'}}:{runtimeVersion:'24.23.0'})}:{}),reason:${JSON.stringify(error === 'unsupported' ? '当前项目不是 Vite 项目。' : undefined)},warning:${JSON.stringify(error === 'manager-warning' ? 'Yarn PnP 与 TypeScript 7 组合仍有限制，失败检查不会被跳过。' : undefined)}},dshVersion:'0.2.2-rc.1',capabilities:{ok:${JSON.stringify(error !== 'host-capabilities')},missing:${JSON.stringify(error === 'host-capabilities' ? ['sandbox.confine'] : [])},warnings:[]},generationMinutes:30}
+    : m[1] === 'setup' ? {tokenBudgetSupported:true,projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:{path:${JSON.stringify(error === 'long-project-path' ? 'D:/Design teams/Customer workspace/Mobile storefront/Seasonal publications/Product illustrations/Archived reviews/Autumn collection/Reusable components/Mobile search prototype/Spring catalog' : 'D:/Projects/demo-shop')},supported:${JSON.stringify(error !== 'unsupported' && error !== 'git-missing')}&&!runtimeMissing,...(${JSON.stringify(error === 'runtime-missing')}?{profile:'vite',...(runtimeMissing?{runtimeInstall:{version:'24.23.0',path:'C:/Users/demo/.dsh/agent-compare/node/24.23.0'}}:{runtimeVersion:'24.23.0'})}:{}),...${JSON.stringify(error === 'git-missing' ? { gitMissing: true } : {})},reason:${JSON.stringify(error === 'unsupported' ? '当前项目不是 Vite 项目。' : error === 'git-missing' ? GIT_MISSING : undefined)},warning:${JSON.stringify(error === 'manager-warning' ? 'Yarn PnP 与 TypeScript 7 组合仍有限制，失败检查不会被跳过。' : undefined)}},dshVersion:'0.2.2-rc.1',capabilities:{ok:${JSON.stringify(error !== 'host-capabilities')},missing:${JSON.stringify(error === 'host-capabilities' ? ['sandbox.confine'] : [])},warnings:[]},generationMinutes:30}
     : m[1] === 'nodeInstallProgress' ? {received:Math.min(37837704,(Date.now()-(window.__nodeStart??Date.now()))*15000),total:37837704}
+    : m[1] === 'usageHistory' ? {models:[{provider:'deepseek',model:'deepseek-chat',samples:6,low:21000,median:48000,high:90000}]}
     : m[1] === 'models' ? {current:{provider:'deepseek',model:'deepseek-chat'},models}
     : m[1] === 'preflight' ? {ok:true,reasons:[],rehearsal:true,...(${JSON.stringify(error)}==='old-apply-host'?{}:{protectedWorktreeApply:true})}
     : m[1] === 'copyCleanupPlan' ? {version:1,runId:body.runId,rev:runs.find(r=>r.runId===body.runId)?.rev??0,state:'revealed',allowed:true,reasons:[],bytes:15728640,token:'a'.repeat(64),otherSession:${JSON.stringify(error==='other-session-cleanup')},resources:[{label:'A',path:'D:/Comparisons/0a1b2c3d/A',bytes:7340032,files:100,links:0,stopsPreview:true},{label:'B',path:'D:/Comparisons/0a1b2c3d/B',bytes:8388608,files:120,links:2,stopsPreview:true}]}
@@ -301,6 +303,7 @@ window.__ModuleLoader__ = {load:({factory})=>{
   const shell={state:{getSnapshot:()=>input,subscribe:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn)}},
     beginCommand:(next,span)=>{
       window.__edits.push({kind:'begin',span});if(span.draftRev!==input.draftRev)return false;
+      if(!claim&&span.end)draft.value=draft.value.slice(span.end);
       const tail=leadingSeparator+draft.value,spelling=next.token.trimEnd(),separator=next.token.slice(spelling.length);
       if(!separator||!tail.startsWith(separator[0]))leadingSeparator=separator+leadingSeparator;
       claim=next;input={...input,claim:{name:next.name,token:next.token},draft:spelling+leadingSeparator+draft.value,phase:'claimed',draftRev:input.draftRev+1};notify();return true;

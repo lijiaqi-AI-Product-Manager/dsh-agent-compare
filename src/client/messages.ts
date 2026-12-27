@@ -1113,4 +1113,9 @@ export const messages: Readonly<Record<string, string>> = {
   "修复已识别的环境或配置问题后，可以直接重新验收，无需重新生成代码。": "After fixing the environment or config issue, retry verification without regenerating.",
   "请展开下方技术详情确认原因，修正环境或配置后再发起新的比较。": "Expand Technical details below to confirm the cause, fix the issue, then start a new comparison.",
   "只看步骤": "Steps only",
+  "没有找到 Git。比较需要用 Git 为每一版建立独立副本，请先从 git-scm.com 安装 Git。装好后这里会自动重新检查；如果仍未识别，请完全退出 DSH 再打开。": "Git was not found. A comparison uses Git to give each version its own copy, so install Git from git-scm.com first. This page checks again by itself afterwards; if Git is still not recognized, quit DSH completely and reopen it.",
+  "已遮掉常见的密钥和用户名，公开发布前仍请看一遍。": "Common keys and your user name are masked. Still read it through before posting it publicly.",
+  "参考以往用量，{0} 版合计约 {1}–{2} tokens": "Going by past usage, about {1}–{2} tokens for {0} versions",
+  "以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）": "past versions used {0}–{1} tokens, median {2} ({3} versions)",
+  "以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。": "Past usage comes from finished versions on this computer that reported a complete total, including cache, output and tool loops. Other tasks can differ widely, so treat it as a reference only.",
 }

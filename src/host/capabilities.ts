@@ -23,3 +23,8 @@ export function hostCapabilities(services: {
   if (typeof services.sessionController?.resolveAgent !== 'function') warnings.push('sessionController.resolveAgent')
   return { ok: missing.length === 0, missing, warnings }
 }
+
+/** The settings page is not the only way to start: `/ab` and the model's tool must stop here as well. */
+export function assertHostCapabilities(capabilities: HostCapabilities, dshVersion: string | undefined): void {
+  if (!capabilities.ok) throw new Error(`当前 DSH ${dshVersion ?? '（版本未知）'} 缺少比较所需接口：${capabilities.missing.join('、')}。请升级或回退至已验证的版本；草稿保留。`)
+}

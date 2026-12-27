@@ -14,7 +14,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSy
 import { CSS } from './styles.js'
 import { readApiResponse } from './api-response.js'
 import { modelListResponse, setupResponse } from './setup-response.js'
-import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem } from './model.js'
+import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem, ModelUsage } from './model.js'
 import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
 import { LanguageControl, Diagnostic } from './language.js'
@@ -257,7 +257,9 @@ async function executeComparison(sessionId: string, task: string, example = fals
 function enterMode(sessionId: string): boolean {
   const shell = inputShell(sessionId), state = inputSnapshot(sessionId)
   if (typeof shell?.beginCommand !== 'function' || !state || !['plain', 'claimed'].includes(state.phase) || (state.claim && state.claim.name !== 'ab')) return false
-  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task, false, true) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
+  // A reload can restore the command as plain text. It becomes the chip instead of gaining a second one.
+  const typed = state.claim ? 1 : /^\/ab(?=\s|$)/.test(state.draft) ? 3 : 0
+  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task, false, true) }, { start: 0, end: typed, draftRev: state.draftRev })
   if (!applied) return false
   // DSH can reuse the first space of a pre-existing draft as its command separator.
   // Give the chip its own space without replacing any text, references or attachments.
@@ -525,7 +527,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
                 <span>{t("阶段：{0}", { 0: t(ERROR_STAGE[c.error?.stage ?? c.failure?.stage ?? c.stage]) ?? t(STAGE_TEXT[c.error?.stage ?? c.failure?.stage ?? c.stage]) })}</span>
                 <span>{t("分类：{0}", { 0: t(guidance.kindLabel) })}</span>
                 {guidance.code && <span>{t("代码：{0}", { 0: guidance.code })}</span>}
-                <CopyButton text={diagPayload} label={t("复制诊断")} />
+                <CopyButton text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />
               </div>
               {techText && <pre className="ac-error-detail" tabIndex={0}>{techText}</pre>}
             </details>
@@ -585,6 +587,8 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const [setupError, setSetupError] = useState<string>()
   const [setupRetry, setSetupRetry] = useState(0)
   const [error, setError] = useState<string>()
+  const [usage, setUsage] = useState<ModelUsage[]>([])
+  const [estimateOpen, setEstimateOpen] = useState(false)
   const [contextChars, setContextChars] = useState(0)
   const [contextText, setContextText] = useState('')
   const state = inputSnapshot(sessionId)
@@ -623,13 +627,21 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
   }, [enabled, mode.collapsed, session, sessionId, setupRetry])
   useEffect(() => {
-    if (!enabled || p.mode !== 'cross-model') return
+    // Model discovery can be slow. One shared model needs it only for the opened estimate.
+    if (!enabled || (p.mode !== 'cross-model' && !estimateOpen)) return
     void loadModels()
     return () => {
       modelRequest.current?.abort()
       modelRequest.current = undefined
     }
-  }, [enabled, p.mode, loadModels])
+  }, [enabled, p.mode, estimateOpen, loadModels])
+  useEffect(() => {
+    if (!enabled) return
+    const request = new AbortController()
+    // A reference only: without it the estimate still states the input floor.
+    call<{ models?: ModelUsage[] }>('usageHistory', { sessionId }, request.signal).then(value => { if (!request.signal.aborted) setUsage(Array.isArray(value?.models) ? value.models : []) }, () => {})
+    return () => request.abort()
+  }, [enabled, sessionId, session])
   useEffect(() => {
     if (!p.enabled || !mode.loaded || !state || !clientSupport(sessionId).ok || !['plain', 'claimed'].includes(state.phase)) return
     if (!state.claim || (state.claim.name === 'ab' && !registeredShells.has(inputShell(sessionId)!))) {
@@ -671,14 +683,16 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       limit={p.tokenBudget}
       contextChars={(p.contextMode ?? 'recent') === 'none' ? 0 : contextChars}
       contextText={(p.contextMode ?? 'recent') === 'none' ? '' : contextText}
-      mode={p.mode}
-      selectedSlots={slots}
+      slots={p.mode === 'cross-model' ? slots : setup?.current.model ? [setup.current] : []}
       models={models}
+      usage={usage}
+      onToggle={setEstimateOpen}
     />
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
     {setup?.capabilities?.warnings.includes('sessionController.resolveAgent') && <div className="ac-feedback" role="status">{t("当前 DSH 缺少会话恢复接口：sessionController.resolveAgent。已打开的对话仍可使用；历史对话请先在 DSH 中重新打开。")}</div>}
     {/* One text run: inline pieces must not become separate flex columns. */}
-    {setup?.project?.supported === false && !setup.project.runtimeInstall && <div className="ac-feedback" role="status"><span>{t("当前项目不受支持：")}<Diagnostic text={setup.project.reason ?? t("这个项目暂时无法比较。")} />{t(" 草稿保留，可试跑内置示例。")}</span></div>}
+    {setup?.project?.gitMissing && <div className="ac-feedback" role="alert"><Diagnostic text={setup.project.reason} /></div>}
+    {setup?.project?.supported === false && !setup.project.gitMissing && !setup.project.runtimeInstall && <div className="ac-feedback" role="status"><span>{t("当前项目不受支持：")}<Diagnostic text={setup.project.reason ?? t("这个项目暂时无法比较。")} />{t(" 草稿保留，可试跑内置示例。")}</span></div>}
     {setup?.project?.supported && setup.project.warning && <div className="ac-feedback" role="status"><Diagnostic text={setup.project.warning} /></div>}
     {(setup?.project?.supported || setup?.project?.runtimeInstall) && !mode.collapsed && <ProjectNotes project={setup.project} sessionId={sessionId} call={call} disabled={busy} onChanged={() => setSetupRetry(value => value + 1)} />}
     {!mode.collapsed && <>
@@ -712,7 +726,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       </>}
       <div className="ac-settings-row ac-example-row">
         <label className="ac-budget">{t("示例 ")}<select aria-label={t("内置示例范围")} disabled={busy || !mode.loaded} value={p.exampleKind ?? 'quick'} onChange={e => saveMode(sessionId, { ...p, exampleKind: e.target.value as 'quick' | 'full' })}><option value="quick">{t("基础 · 搜索与清空")}</option><option value="full">{t("完整 · 组合筛选与手机适配")}</option></select></label>
-        <button className="ac-btn sm" disabled={busy || !mode.loaded || setup?.capabilities?.ok === false || !clientSupport(sessionId).canExecute || (p.mode === 'cross-model' ? !validPair : !setup?.current.model)} onClick={() => { void example() }}>{busy ? t("正在创建示例…") : t("试跑内置示例")}</button>
+        <button className="ac-btn sm" disabled={busy || !mode.loaded || setup?.project?.gitMissing || setup?.capabilities?.ok === false || !clientSupport(sessionId).canExecute || (p.mode === 'cross-model' ? !validPair : !setup?.current.model)} onClick={() => { void example() }}>{busy ? t("正在创建示例…") : t("试跑内置示例")}</button>
       </div>
       {setup?.projectProcess?.platform === 'win32' && setup.projectProcess.windowsCompatControl && <WindowsProcessControl mode={p.windowsProcessCompat} disabled={busy || !mode.loaded} onChange={windowsProcessCompat => saveMode(sessionId, { ...p, windowsProcessCompat })} />}
       <LocationControl key={sessionId} sessionId={sessionId} call={call}/>

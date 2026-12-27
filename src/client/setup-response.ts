@@ -33,16 +33,34 @@ export function setupResponse(value: unknown): Setup {
   return setup
 }
 
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+const amount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+/** Optional details: a malformed one is left out instead of losing the list. */
+function pricingOf(value: unknown): ModelItem['pricing'] {
+  if (!isRecord(value) || (!amount(value.inputPerMillion) && !amount(value.outputPerMillion))) return undefined
+  return {
+    ...(amount(value.inputPerMillion) ? { inputPerMillion: value.inputPerMillion } : {}),
+    ...(amount(value.outputPerMillion) ? { outputPerMillion: value.outputPerMillion } : {}),
+    ...(typeof value.currency === 'string' ? { currency: value.currency } : {}),
+  }
+}
+
 export function modelListResponse(value: unknown): ModelItem[] {
   if (!isRecord(value) || !Array.isArray(value.models)) throw new Error("宿主返回的模型列表不完整。")
   return value.models.map((model: unknown) => {
     if (!isRecord(model) || typeof model.provider !== 'string' || !model.provider.trim() ||
       typeof model.id !== 'string' || !model.id.trim()) throw new Error("宿主返回的模型列表不完整。")
+    const pricing = pricingOf(model.pricing)
     return {
       provider: model.provider,
       id: model.id,
       providerName: typeof model.providerName === 'string' && model.providerName.trim() ? model.providerName : model.provider,
       name: typeof model.name === 'string' && model.name.trim() ? model.name : model.id,
+      ...(count(model.contextWindow) ? { contextWindow: model.contextWindow } : {}),
+      ...(count(model.maxOutputTokens) ? { maxOutputTokens: model.maxOutputTokens } : {}),
+      ...(pricing ? { pricing } : {}),
+      pricingAvailable: pricing !== undefined,
     }
   })
 }

@@ -8,23 +8,31 @@ export interface ProviderFailureDetail {
   readonly raw?: string
 }
 
-/** Redact bearer tokens, auth keys, JSON-quoted secrets, JWTs, query params, URL userinfo, API keys, and OS user paths. */
+const SECRET_NAME = String.raw`(?:_authToken|_auth|x-api-key|api[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|passwd|password|token|secret)`
+const SECRET_NAMED = new RegExp(String.raw`(${SECRET_NAME}\\?["']?\s*[:=]\s*)(?!\[redacted\])(?:(\\?["'])(?!\[redacted\])(?:(?!\2)[^\r\n])*\2|\\?["']?(?!\[redacted\])[^\s"'&,;)}\]\\]+)`, 'gi')
+const USER_FOLDER = /([A-Za-z]:(?:\\\\|[\\/])Users(?:\\\\|[\\/])|\/(?:Users|home)\/)(?!\[user\])(?:[^\\/:*?"'<>|\r\n]+(?=[\\/])|[^\\/\s"']+)/gi
+
+/**
+ * Remove credentials (named values, bearer tokens, cookies, JWTs, known key
+ * formats, URL credentials) and the user folder's name. Applying it twice
+ * changes nothing. It recognises common shapes only, so a reader should still
+ * look before publishing the text.
+ */
 export function redactDiagnostic(input: string, maxChars = 1200): string {
   return diagnosticText(
     input
-      .replace(/\b(https?:\/\/)[^\s/?#@]+@/gi, '$1[redacted]@')
-      .replace(/(authorization\s*[:=]\s*["']?(?:Bearer|Basic)\s+)[^\s"',;]+/gi, '$1[redacted]')
-      .replace(/\b(Bearer\s+)[^\s"',;]+/gi, '$1[redacted]')
-      .replace(/((?:_authToken|_auth|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|password|token|secret)["']?\s*[:=]\s*["']?)[^\s"'&,;)}\]]+/gi, '$1[redacted]')
+      .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi, '$1[redacted]@')
+      .replace(/(authorization\\?["']?\s*[:=]\s*\\?["']?(?:Bearer|Basic)\s+)[^\s"',;\\]+/gi, '$1[redacted]')
+      .replace(/\b(Bearer\s+)[^\s"',;\\]+/gi, '$1[redacted]')
+      .replace(/\b((?:set-)?cookie\s*:\s*)[^\r\n]+/gi, '$1[redacted]')
+      .replace(SECRET_NAMED, (_match, name: string, quote?: string) => `${name}${quote ?? ''}[redacted]${quote ?? ''}`)
       .replace(/([?&](?:api_?key|key|token|access_token)=)[^&\s"'#]+/gi, '$1[redacted]')
       .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[redacted]')
-      .replace(/\b(?:sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|npm_[a-zA-Z0-9]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,})\b/g, '[redacted]')
-      .replace(/([A-Za-z]:\\Users\\)[^\\/\s"']+/gi, '$1[user]')
-      .replace(/(\/(?:Users|home)\/)[^/\s"']+/g, '$1[user]'),
+      .replace(/\b(?:sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|npm_[a-zA-Z0-9]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|glpat-[a-zA-Z0-9_-]{16,}|hf_[a-zA-Z0-9]{20,}|xox[abeprs]-[a-zA-Z0-9-]{10,})/g, '[redacted]')
+      .replace(USER_FOLDER, '$1[user]'),
     maxChars,
   )
 }
-
 const SAFE_BLIND_CODES = new Set([
   'ACCOUNT_QUOTA',
   'INSUFFICIENT_BALANCE',

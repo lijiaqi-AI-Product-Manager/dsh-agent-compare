@@ -31,6 +31,8 @@ export interface ProjectSetup {
   script?: 'dev' | 'start'
   packageNote?: string
   canEnableGit?: boolean
+  /** Git could not be found; nothing can be compared until it is installed. */
+  gitMissing?: boolean
   /** The package manager is missing; the private Node.js install would provide it here. */
   runtimeInstall?: { version: string; path: string }
   runtimeVersion?: string
@@ -131,4 +133,6 @@ export interface Legacy { runId: string; task: string; createdAt: number; state:
 export interface HistoryMeta { version: 1; scope: 'all' | 'session'; query: string; total: number; offset: number; limit: number; hasNext: boolean; onlyUnavailable?: boolean; unavailable?: number }
 export interface ListResult { runs: Run[]; legacy: Legacy[]; isolation: 'own-root' | 'shared-root'; history?: HistoryMeta }
 export interface ModelPricing { inputPerMillion?: number; outputPerMillion?: number; currency?: string }
+/** Tokens that recent finished versions of one model reported. */
+export interface ModelUsage { provider?: string; model: string; samples: number; low: number; median: number; high: number }
 export interface ModelItem { provider: string; providerName: string; id: string; name: string; contextWindow?: number; maxOutputTokens?: number; pricing?: ModelPricing; pricingAvailable?: boolean }

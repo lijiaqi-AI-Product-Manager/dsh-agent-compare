@@ -168,6 +168,34 @@
         "code",
         "test"
       ]
+    },
+    {
+      "login": "Enough1122",
+      "name": "Enough1122",
+      "avatar_url": "https://avatars.githubusercontent.com/u/10966420?v=4",
+      "profile": "https://github.com/Enough1122",
+      "contributions": [
+        "review"
+      ]
+    },
+    {
+      "login": "HeHeHe-Gu",
+      "name": "HeHeHe-Gu",
+      "avatar_url": "https://avatars.githubusercontent.com/u/65719632?v=4",
+      "profile": "https://github.com/HeHeHe-Gu",
+      "contributions": [
+        "bug",
+        "userTesting"
+      ]
+    },
+    {
+      "login": "bugbufflive",
+      "name": "bugbufflive",
+      "avatar_url": "https://avatars.githubusercontent.com/u/141202527?v=4",
+      "profile": "https://github.com/bugbufflive",
+      "contributions": [
+        "bug"
+      ]
     }
   ]
 }
