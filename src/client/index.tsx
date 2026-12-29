@@ -589,6 +589,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const mode = useAbMode(sessionId), p = mode.preferences
   const [advanced, setAdvanced] = useState(false)
   const advancedId = React.useId()
+  const budgetRow = useRef<HTMLDivElement>(null)
   const [models, setModels] = useState<ModelItem[]>([])
   const [modelError, setModelError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -648,6 +649,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   useEffect(() => {
     if (!enabled) return
     const request = new AbortController()
+    setUsage([])
     // A reference only: without it the estimate still states the input floor.
     call<{ models?: ModelUsage[] }>('usageHistory', { sessionId }, request.signal).then(value => { if (!request.signal.aborted) setUsage(Array.isArray(value?.models) ? value.models : []) }, () => {})
     return () => request.abort()
@@ -697,6 +699,11 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       models={models}
       usage={usage}
       onToggle={setEstimateOpen}
+      {...(setup?.tokenBudgetSupported && !busy ? { onAdjust: () => {
+        if (mode.collapsed) toggleSettings()
+        setAdvanced(true)
+        requestAnimationFrame(() => budgetRow.current?.querySelector('select')?.focus())
+      } } : {})}
     />
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
     {setup?.capabilities?.warnings.includes('sessionController.resolveAgent') && <div className="ac-feedback" role="status">{t("当前 DSH 缺少会话恢复接口：sessionController.resolveAgent。已打开的对话仍可使用；历史对话请先在 DSH 中重新打开。")}</div>}
@@ -724,9 +731,9 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} onContextChars={setContextChars} onContextText={setContextText} />
     <button type="button" data-fold="all" className="ac-text-btn ac-more-settings" title={t("风格、时长和内置示例")} aria-controls={advancedId} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? t("收起更多设置") : t("更多设置")}<span aria-hidden="true">{advanced ? '▴' : '▾'}</span></button>
     <div id={advancedId} className="ac-advanced-settings" data-open={advanced} data-project-blocked={setup?.project?.supported === false}>
-      <div className="ac-settings-row">
+      <div ref={budgetRow} className="ac-settings-row">
         <GenerationBudget minutes={p.generationMinutes} onChange={generationMinutes => saveMode(sessionId, { ...p, generationMinutes })}/>
-        <TokenBudget limit={p.tokenBudget} versions={versions} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
+        <TokenBudget key={JSON.stringify([sessionId, versions, p.mode, setup?.current, slots])} limit={p.tokenBudget} versions={versions} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
       </div>
       {p.mode === 'cross-model' ? (
         <StylePicker index={0} shared open={!blind} choice={p.crossStyle ?? { id: 'balanced' }} disabled={busy || !mode.loaded} onChange={crossStyle => saveMode(sessionId, { ...p, crossStyle })} />
@@ -840,7 +847,7 @@ const BUDGET_OPTIONS = [5, 15, 30, 60, 90, 120]
 function GenerationBudget({ minutes, onChange }: { minutes: number; onChange(value:number):void }): React.ReactElement {
   const values = BUDGET_OPTIONS.includes(minutes) ? BUDGET_OPTIONS : [...BUDGET_OPTIONS, minutes].sort((a,b) => a-b)
   const text = t("{0} 分钟", { 0:minutes })
-  return <label className="ac-budget ac-budget-slider"><span>{t("每版上限 ")}</span><input type="range" min={0} max={values.length-1} step={1}
+  return <label className="ac-budget ac-budget-slider"><span>{t("每版时限")}</span><input type="range" min={0} max={values.length-1} step={1}
     aria-label={t("每版生成上限")} aria-valuetext={text} value={values.indexOf(minutes)} onChange={e => onChange(values[Number(e.currentTarget.value)]!)}/>
     <output>{text}</output></label>
 }
@@ -855,7 +862,7 @@ function RerunControl({ run, sessionId, busy, act }: { run: Run; sessionId?: str
   const [minutes, setMinutes] = useState(() => suggestedMinutes(run))
   if (!sessionId || run.sessionId !== sessionId) return null
   return <span className="ac-rerun">
-    <label className="ac-budget">{t("每版上限 ")}<select aria-label={t("重新比较的每版生成上限")} value={minutes} disabled={busy} onChange={e => setMinutes(Number(e.target.value))}>{[...new Set([...BUDGET_OPTIONS, minutes])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m}{t(" 分钟")}</option>)}</select></label>
+    <label className="ac-budget">{t("每版时限")}<select aria-label={t("重新比较的每版生成上限")} value={minutes} disabled={busy} onChange={e => setMinutes(Number(e.target.value))}>{[...new Set([...BUDGET_OPTIONS, minutes])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m}{t(" 分钟")}</option>)}</select></label>
     <button className="ac-btn" disabled={busy} onClick={() => act('rerun', { minutes })} title={t("用同一条需求在本对话里重新比较；这次的结果和记录继续保留。")}>{t("再比较一次")}</button>
   </span>
 }

@@ -10,11 +10,49 @@ const PROMPT_BASELINE_TOKENS = 650
 
 const format = (n: number): string => n.toLocaleString(currentLocale())
 
-/** A transparent draft-only heuristic. Never used to admit or stop a request. */
-export function estimateTaskTokens(draft: string): number {
+type PlanMode = 'custom' | 'total' | 'amount'
+
+// No currency, price or amount leaves the editor. Keep the division exact until
+// after the split: rounding a money value to a float can move the threshold.
+const digits = (text: string): string => text.trim().replace(/[０-９٠-٩]/g, d =>
+  String(d.charCodeAt(0) - (d >= '０' ? 0xff10 : 0x660)))
+
+function decimal(text: string, locale: string): bigint | undefined {
+  // Accept the local decimal separator or an explicit dot, never grouping.
+  const separator = new Intl.NumberFormat(locale).formatToParts(1.5).find(part => part.type === 'decimal')?.value
+  let value = digits(text)
+  if (separator) value = value.replace(separator, '.')
+  if (locale === 'ar') value = value.replace('٫', '.')
+  if (!/^\d{1,12}(?:\.\d{1,8})?$/.test(value)) return
+  const [whole, fraction = ''] = value.split('.')
+  return BigInt(whole + fraction.padEnd(8, '0'))
+}
+
+export function budgetTokens(mode: PlanMode, value: string, versions: number, rate = '', locale = currentLocale()): number | undefined {
+  if (!Number.isInteger(versions) || versions < 2 || versions > 6 || value.length > 32 || rate.length > 32) return
+  let per: number
+  if (mode === 'amount') {
+    const money = decimal(value, locale)
+    const highestRate = decimal(rate, locale)
+    if (!money || !highestRate) return
+    per = Number(money * 1_000_000n / (highestRate * BigInt(versions)))
+  } else {
+    const units = digits(value)
+    if (!/^\d{1,9}$/.test(units)) return
+    per = Math.floor(Number(units) / (mode === 'total' ? versions : 1))
+  }
+  if (per >= MIN_CUSTOM_LIMIT && per <= MAX_CUSTOM_LIMIT) return per
+}
+
+function estimateTextTokens(text: string): number {
   let units = 0
-  for (const character of draft.replace(/^\s*\/ab(?:\s+|$)/, '').trim()) units += character.charCodeAt(0) < 128 ? 1 : 4
+  for (const character of text) units += character.charCodeAt(0) < 128 ? 1 : 4
   return Math.ceil(units / 4)
+}
+
+/** Strip the composer command only on the current draft, never in quoted history. */
+export function estimateTaskTokens(draft: string): number {
+  return estimateTextTokens(draft.replace(/^\s*\/ab(?:\s+|$)/, '').trim())
 }
 
 export interface UsageBreakdown {
@@ -29,9 +67,9 @@ export interface UsageBreakdown {
 export function estimateUsageBreakdown(draft: string, versions: number, contextChars = 0, contextText?: string): UsageBreakdown {
   const draftTokens = estimateTaskTokens(draft)
   const contextTokens = contextText !== undefined
-    ? (contextText ? estimateTaskTokens(contextText) : 0)
+    ? estimateTextTokens(contextText)
     : (contextChars > 0 ? Math.ceil(contextChars / 4) : 0)
-  const baselineTokens = draftTokens > 0 ? PROMPT_BASELINE_TOKENS : 0
+  const baselineTokens = draftTokens > 0 || contextTokens > 0 ? PROMPT_BASELINE_TOKENS : 0
   const perVersionInputFloor = draftTokens + contextTokens + baselineTokens
   return {
     draftTokens,
@@ -42,11 +80,18 @@ export function estimateUsageBreakdown(draft: string, versions: number, contextC
   }
 }
 
-const usageOf = (slot: Route, usage: readonly ModelUsage[]): ModelUsage | undefined =>
-  slot.model ? usage.find(item => item.model === slot.model && (item.provider === undefined || slot.provider === undefined || item.provider === slot.provider)) : undefined
+// A model ID can be shared by different providers. Never borrow unscoped history.
+function usageOf(slot: Route, usage: readonly ModelUsage[]): ModelUsage | undefined {
+  if (!slot.model || !slot.provider) return
+  return usage.find(item => item?.model === slot.model && item.provider === slot.provider
+    && Number.isSafeInteger(item.samples) && item.samples >= 3
+    && [item.low, item.median, item.high].every(n => Number.isSafeInteger(n) && n > 0)
+    && item.low <= item.median && item.median <= item.high && item.high <= Number.MAX_SAFE_INTEGER / 6)
+}
 
 /** The past range for all versions together, or nothing when any version's model has no history. */
 export function usageReference(slots: readonly Route[], versions: number, usage: readonly ModelUsage[]): { low: number; high: number } | undefined {
+  if (!Number.isInteger(versions) || versions < 2 || versions > 6) return
   const each = slots.length === 1 ? Array.from({ length: Math.max(1, versions) }, () => slots[0]!) : slots
   if (each.length !== versions) return undefined
   let low = 0, high = 0
@@ -68,6 +113,7 @@ export function UsageEstimate({
   models = [],
   usage = [],
   onToggle,
+  onAdjust,
 }: {
   draft: string
   versions: number
@@ -79,6 +125,7 @@ export function UsageEstimate({
   models?: readonly ModelItem[]
   usage?: readonly ModelUsage[]
   onToggle?: (open: boolean) => void
+  onAdjust?: () => void
 }): React.ReactElement | null {
   const breakdown = React.useMemo(
     () => estimateUsageBreakdown(draft, versions, contextChars, contextText),
@@ -86,92 +133,119 @@ export function UsageEstimate({
   )
   const past = usageReference(slots, versions, usage)
   const summaryParts = [
-    breakdown.draftTokens ? t('需求约 {0} tokens/版 · 合计约 {1}', { 0: format(breakdown.draftTokens), 1: format(breakdown.draftTokens * versions) }) : '',
-    breakdown.contextTokens ? t('附带上下文约 {0} tokens/版', { 0: format(breakdown.contextTokens) }) : '',
+    breakdown.perVersionInputFloor ? t('预计输入 {0} tokens/版 · 合计 {1}', { 0: format(breakdown.perVersionInputFloor), 1: format(breakdown.totalInputFloor) }) : '',
     past ? t('参考以往用量，{0} 版合计约 {1}–{2} tokens', { 0: versions, 1: format(past.low), 2: format(past.high) }) : '',
-    limit ? t('每版 {0} tokens · 共 {1} 版', { 0: format(limit), 1: versions }) : '',
+    limit ? t('每版 {0} tokens · {1} 版合计 {2}', { 0: format(limit), 1: versions, 2: format(limit * versions) }) : '',
   ].filter(Boolean)
   if (!summaryParts.length) return null
 
   const findModel = (slot: Route): ModelItem | undefined =>
     slot.provider && slot.model ? models.find(m => m.provider === slot.provider && m.id === slot.model) : undefined
 
-  return <details className="ac-budget-summary ac-meta" onToggle={event => onToggle?.(event.currentTarget.open)}>
-    <summary>{summaryParts.join(' · ')}</summary>
-    {breakdown.perVersionInputFloor > 0 && <p>{t('输入下限估算（每版）：需求 {0} + 上下文 {1} + 系统提示 {2} ≈ {3} tokens；{4} 版合计输入下限约 {5} tokens。', {
-      0: format(breakdown.draftTokens),
-      1: format(breakdown.contextTokens),
-      2: format(breakdown.baselineTokens),
-      3: format(breakdown.perVersionInputFloor),
-      4: versions,
-      5: format(breakdown.totalInputFloor),
-    })}</p>}
-    <p>{t('仅估算输入下限（约每 4 个 ASCII 字符或 1 个其他字符计 1 token）。模型输出、工具循环与重试另计，实际总量与费用以服务商账单为准。')}</p>
-    {past && <p>{t('以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。')}</p>}
-    {slots.some(slot => slot.model) && <ul className="ac-budget-models">
-      {slots.map((slot, idx) => {
-        if (!slot.model) return null
-        const info = findModel(slot)
-        const priceNote = info?.pricingAvailable && info.pricing?.inputPerMillion !== undefined
-          ? t('输入单价 {0}/百万 tokens', { 0: `${info.pricing.currency ?? ''}${info.pricing.inputPerMillion}` })
-          : models.length ? t('宿主未提供单价，无法估算费用') : ''
-        const ctxNote = info?.contextWindow ? t('上下文 {0}', { 0: format(info.contextWindow) }) : ''
-        const history = usageOf(slot, usage)
-        const pastNote = history ? t('以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）', { 0: format(history.low), 1: format(history.high), 2: format(history.median), 3: history.samples }) : ''
-        return <li key={`${slot.provider}/${slot.model}/${idx}`}>{[info?.name ?? slot.model, ctxNote, pastNote, priceNote].filter(Boolean).join(' · ')}</li>
-      })}
-    </ul>}
-    {limit ? <p>{t('每版独立计量，累计用量含缓存。{0} 版合计上限约 {1} tokens；达到阈值后请求停止，可能超出。总量缺失时无法自动停止。', { 0: versions, 1: format(limit * versions) })}</p> : null}
-  </details>
+  const tight = limit !== undefined && breakdown.perVersionInputFloor >= limit
+  return <>
+    {tight && <p className="ac-budget-alert near ac-meta" role="status">{t('仅预计输入就已达到每版阈值。请检查上下文或调高阈值。')}</p>}
+    <details className="ac-budget-summary ac-meta" onToggle={event => onToggle?.(event.currentTarget.open)}>
+      <summary>{summaryParts.join(' · ')}</summary>
+      {breakdown.perVersionInputFloor > 0 && <p>{t('每版预计输入约 {3} tokens。需求 {0}，上下文 {1}，系统提示按 {2} 估算。', {
+        0: format(breakdown.draftTokens),
+        1: format(breakdown.contextTokens),
+        2: format(breakdown.baselineTokens),
+        3: format(breakdown.perVersionInputFloor),
+      })}</p>}
+      <p>{t('每 4 个 ASCII 字符或每个其他字符约计 1 token。输出、工具调用和重试另计。')}</p>
+      {!past && <p>{t('缺少足够的同模型记录，暂时无法估计完整用量。')}</p>}
+      {past && <p>{t('以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。')}</p>}
+      {slots.some(slot => slot.model) && <ul className="ac-budget-models">
+        {slots.map((slot, idx) => {
+          if (!slot.model) return null
+          const info = findModel(slot)
+          const priceNote = info?.pricingAvailable && info.pricing?.inputPerMillion !== undefined
+            ? t('输入单价 {0}/百万 tokens', { 0: `${info.pricing.currency ?? ''}${info.pricing.inputPerMillion}` })
+            : models.length ? t('宿主未提供单价，无法估算费用') : ''
+          const ctxNote = info?.contextWindow ? t('上下文 {0}', { 0: format(info.contextWindow) }) : ''
+          const history = usageOf(slot, usage)
+          const pastNote = history ? t('以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）', { 0: format(history.low), 1: format(history.high), 2: format(history.median), 3: history.samples }) : ''
+          return <li key={`${slot.provider}/${slot.model}/${idx}`}>{[info?.name ?? slot.model, ctxNote, pastNote, priceNote].filter(Boolean).join(' · ')}</li>
+        })}
+      </ul>}
+      {limit ? <p>{t('{0} 版阈值之和为 {1} tokens，含缓存。每版达到 80% 时提醒，达到阈值时请求停止。', { 0: versions, 1: format(limit * versions) })}</p> : null}
+      {onAdjust && <button type="button" className="ac-text-btn" onClick={onAdjust}>{t('调整用量阈值')}</button>}
+    </details>
+  </>
 }
 
 export function TokenBudget({ limit, versions = 2, supported, disabled, onChange }: { limit?: number; versions?: number; supported: boolean; disabled: boolean; onChange(value?: number): void }): React.ReactElement {
-  const [customOpen, setCustomOpen] = React.useState(false)
-  const [customText, setCustomText] = React.useState(() => limit && !LEVELS.includes(limit) ? String(limit) : '')
-  const [customError, setCustomError] = React.useState<string>()
+  const [mode, setMode] = React.useState<PlanMode>()
+  const [value, setValue] = React.useState('')
+  const [rate, setRate] = React.useState('')
+  const [invalid, setInvalid] = React.useState(false)
+  const select = React.useRef<HTMLSelectElement>(null)
+  const first = React.useRef<HTMLInputElement>(null)
+  const help = React.useId()
   const values = limit && !LEVELS.includes(limit) ? [...LEVELS, limit].sort((a, b) => a - b) : LEVELS
+  const plan = mode && budgetTokens(mode, value, versions, rate)
+  const amount = mode === 'amount'
+  React.useEffect(() => { if (mode) first.current?.focus() }, [mode])
 
-  const applyCustom = (): void => {
-    const parsed = Number(customText.trim().replace(/[,\s_]/g, ''))
-    if (!Number.isSafeInteger(parsed) || parsed < MIN_CUSTOM_LIMIT || parsed > MAX_CUSTOM_LIMIT) {
-      setCustomError(t('请输入 {0} 到 {1} 之间的整数。', { 0: format(MIN_CUSTOM_LIMIT), 1: format(MAX_CUSTOM_LIMIT) }))
-      return
-    }
-    setCustomError(undefined)
-    onChange(parsed)
-    setCustomOpen(false)
+  const edit = (next?: PlanMode) => {
+    setMode(next)
+    setValue(next === 'custom' && limit ? String(limit) : '')
+    setRate('')
+    setInvalid(false)
+    if (!next) select.current?.focus()
+  }
+  const apply = () => {
+    if (!supported || disabled) return
+    if (plan === undefined) { setInvalid(true); return }
+    edit()
+    onChange(plan)
   }
 
   return <>
-    <label className="ac-budget"><span>{t('每版 token 阈值')}</span>
-      <select aria-label={t('每版 token 阈值')} value={limit ?? ''} disabled={disabled || (!supported && !limit)}
+    <label className="ac-budget">
+      <span className="ac-meta">{t('每版 token 阈值')}</span>
+      <select ref={select} aria-label={t('每版 token 阈值')} value={mode ?? limit ?? ''} disabled={disabled || (!supported && !limit)}
         onChange={e => {
-          if (e.target.value === '__custom__') {
-            setCustomText(limit ? String(limit) : '')
-            setCustomError(undefined)
-            setCustomOpen(true)
-            return
-          }
-          setCustomOpen(false)
-          setCustomError(undefined)
-          onChange(e.target.value ? Number(e.target.value) : undefined)
+          const next = e.target.value
+          if (next === 'custom' || next === 'total' || next === 'amount') { edit(next); return }
+          edit()
+          onChange(next ? Number(next) : undefined)
         }}>
         <option value="">{t('不设阈值')}</option>
+        {supported && <option value="total">{t('按总量均分…')}</option>}
+        {supported && <option value="amount">{t('按金额换算…')}</option>}
+        {supported && <option value="custom">{t('自定义阈值…')}</option>}
         {values.map(n => <option key={n} value={n} disabled={!supported}>{format(n)}</option>)}
-        {supported && <option value="__custom__">{t('自定义阈值…')}</option>}
       </select>
     </label>
-    {customOpen && <div className="ac-budget-custom">
-      <input type="number" inputMode="numeric" min={MIN_CUSTOM_LIMIT} max={MAX_CUSTOM_LIMIT} step={1000}
-        aria-label={t('自定义每版 token 阈值')} value={customText} placeholder={t('例如 120000')}
-        onChange={e => { setCustomText(e.target.value); setCustomError(undefined) }}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCustom() } }} />
-      <button type="button" className="ac-btn sm" disabled={disabled} onClick={applyCustom}>{t('应用')}</button>
-      <button type="button" className="ac-text-btn" onClick={() => { setCustomOpen(false); setCustomError(undefined) }}>{t('取消')}</button>
-      {customError && <span className="ac-meta ac-err" role="alert">{customError}</span>}
+    {mode && supported && <div className="ac-budget-custom" onKeyDown={e => {
+      if (e.nativeEvent.isComposing) return
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); edit() }
+      if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+        e.preventDefault(); e.stopPropagation(); apply()
+      }
+    }}>
+      <label>{amount ? t('本次总金额') : mode === 'total' ? t('本次总 tokens') : t('自定义每版 token 阈值')}
+        <input ref={first} type="text" inputMode={amount ? 'decimal' : 'numeric'} autoComplete="off" maxLength={32}
+          disabled={disabled} dir="ltr" aria-describedby={help} aria-invalid={invalid}
+          value={value} onChange={e => { setValue(e.target.value); setInvalid(false) }} />
+      </label>
+      {amount && <label>{t('最高单价 / 百万 tokens')}
+        <input type="text" inputMode="decimal" autoComplete="off" maxLength={32} dir="ltr" disabled={disabled}
+          aria-describedby={help} aria-invalid={invalid} value={rate} onChange={e => { setRate(e.target.value); setInvalid(false) }} />
+      </label>}
+      <div id={help} className="ac-meta">
+        {amount && <p>{t('金额和单价用同一币种，取各模型所有计费项的最高单价。不含额外费用，无法保证账单上限。')}</p>}
+        {mode !== 'custom' && <p>{t('按 {0} 版均分并向下取整。仅保存每版阈值，改版数后请重新换算。', { 0: versions })}</p>}
+        <div role="status" className="ac-budget-plan">{plan ? t('每版 {0} tokens · 合计 {1}', { 0: format(plan), 1: format(plan * versions) }) : null}</div>
+        {invalid && <span className="ac-err" role="alert">{t('请检查输入。每版须为 {0} 至 {1} 个 tokens，数字不加千位分隔符。', { 0: format(MIN_CUSTOM_LIMIT), 1: format(MAX_CUSTOM_LIMIT) })}</span>}
+      </div>
+      <button type="button" className="ac-btn primary sm" disabled={disabled} onClick={apply}>{t('应用')}</button>
+      <button type="button" className="ac-text-btn" onClick={() => edit()}>{t('取消')}</button>
     </div>}
-    {!!limit && <span className="ac-meta" role="status">{supported
-      ? t('每版 {0} · 共 {1} 版合计最多约 {2} tokens。达到阈值后请求停止，可能超出。总量缺失时无法自动停止。', { 0: format(limit), 1: versions, 2: format(limit * versions) })
+    {!!limit && <span className="ac-meta ac-budget-active" role="status">{supported
+      ? t('已设每版 {0}，共 {1} 版。用量回报延迟时可能超出，缺失时无法自动停止。', { 0: format(limit), 1: versions })
       : t('当前宿主不支持用量控制，请关闭每版 token 阈值后重试。')}</span>}
   </>
 }
