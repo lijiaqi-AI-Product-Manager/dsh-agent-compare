@@ -988,7 +988,7 @@ export const messages: Readonly<Record<string, string>> = {
   "宿主中断": "Host interrupted",
   "原因待确认": "Cause pending confirmation",
   "包服务身份验证失败": "Registry authentication failed",
-  "网络或证书连接失败": "Network or certificate error",
+  "网络或证书连接失败": "Package registry connection or certificate check failed",
   "运行环境不兼容": "Runtime incompatible",
   "文件系统操作失败": "Filesystem error",
   "锁文件不匹配": "Lockfile mismatch",
