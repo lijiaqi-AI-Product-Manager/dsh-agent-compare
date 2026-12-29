@@ -485,16 +485,25 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           ...(c.failureRetention ? { failureRetention: c.failureRetention } : {}),
           copiesReleased: Boolean(run.copiesReleasedAt),
         })
+        const failedStage = c.error?.stage ?? c.failure?.stage ?? c.stage
+        const stageLabel = t(ERROR_STAGE[failedStage] ?? STAGE_TEXT[failedStage] ?? failedStage)
         const stageTitle = c.install?.failure?.summary
           ? t(c.install.failure.summary)
           : c.failure?.summary
             ? translateFailureText(c.failure.summary)
             : c.error
-              ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(t(ERROR_STAGE[c.error.stage]) ?? t(STAGE_TEXT[c.error.stage]) ?? c.error.stage)
+              ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(stageLabel)
               : t("验收已停止")
         const techText = revealed
           ? (c.error?.message || guidance.technical || '')
           : (guidance.technical ?? '')
+        const stageHeading = c.stage === 'failed' && (c.install?.failure || c.failure?.kind === 'unknown')
+        const hiddenLog = !revealed && !techText && (
+          c.failure?.kind === 'unknown' || c.failure?.kind === 'preview' || c.failure?.kind === 'model-error'
+          || c.install?.failure?.kind === 'unknown' || c.install?.failure?.code === 'ENOENT'
+        )
+        const closedRetry = c.canRetryVerification === false && c.install?.failure && c.install.failure.kind !== 'lockfile'
+        const explanation = guidance.codeExplanation ? t(guidance.codeExplanation) : undefined
         const diagPayload = [
           `stage=${c.error?.stage ?? c.failure?.stage ?? c.stage}`,
           `kind=${c.failure?.kind ?? c.install?.failure?.kind ?? 'unknown'}`,
@@ -506,25 +515,26 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         <div className={`ac-fail${c.stage === 'interrupted' ? ' interrupted' : ''}${c.failure?.kind === 'account-quota' ? ' quota' : ''}`}>
           <div className="ac-fail-head">
             {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
-            <b>{stageTitle}</b>
+            <b>{stageHeading ? t("{0}失败", { 0: stageLabel }) : stageTitle}</b>
             {(c.failure || c.install?.failure) && <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>}
             {guidance.code && <code className="ac-fail-code">{guidance.code}</code>}
           </div>
-          {c.install?.failure
-            ? <p><Diagnostic text={c.install.failure.hint} />{c.install.failure.code ? `（${c.install.failure.code}）` : ''}</p>
-            : c.failure
-              ? <p>{translateFailureText(guidance.nextStep)}</p>
-              : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
-          {guidance.codeExplanation && <p className="ac-meta ac-fail-code-hint">{t(guidance.codeExplanation)}</p>}
+          {!stageHeading && (c.failure || c.install?.failure) && <div className="ac-meta ac-fail-stage">{t("阶段：{0}", { 0: stageLabel })}</div>}
+          {explanation && <p className="ac-meta ac-fail-code-hint">{explanation}</p>}
+          {hiddenLog ? <p>{t('揭晓后可查看原始错误。')}</p>
+            : closedRetry ? <p>{t('本次不能重新验收。解决问题后可开始新的比较。')}</p>
+            : c.install?.failure ? <p><Diagnostic text={c.install.failure.hint} /></p>
+            : c.failure ? <p>{translateFailureText(guidance.nextStep)}</p>
+            : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
           {guidance.sharedAccountWarning && <p className="ac-meta ac-fail-shared">{t("多版若共用同一账户，直接重试仍可能同时失败。")}</p>}
           {(c.failureRetention === 'stop-unconfirmed'
-            || ((c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable && c.error?.stage !== 'preparing' && c.failureRetention !== 'unchanged'))
+            || ((c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable && c.error?.stage !== 'preparing'))
             && <p className="ac-retention">{t(guidance.retention)}</p>}
           {(techText || guidance.code) && (
             <details className="ac-details ac-original">
               <summary>{revealed ? t("技术详情与原始错误") : t("技术详情")}</summary>
               <div className="ac-fail-tech-meta ac-meta">
-                <span>{t("阶段：{0}", { 0: t(ERROR_STAGE[c.error?.stage ?? c.failure?.stage ?? c.stage]) ?? t(STAGE_TEXT[c.error?.stage ?? c.failure?.stage ?? c.stage]) })}</span>
+                <span>{t("阶段：{0}", { 0: stageLabel })}</span>
                 <span>{t("分类：{0}", { 0: t(guidance.kindLabel) })}</span>
                 {guidance.code && <span>{t("代码：{0}", { 0: guidance.code })}</span>}
                 <CopyButton text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />

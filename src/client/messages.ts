@@ -1118,4 +1118,6 @@ export const messages: Readonly<Record<string, string>> = {
   "参考以往用量，{0} 版合计约 {1}–{2} tokens": "Going by past usage, about {1}–{2} tokens for {0} versions",
   "以往每版 {0}–{1} tokens，中位 {2}（{3} 个版本）": "past versions used {0}–{1} tokens, median {2} ({3} versions)",
   "以往用量取自本机已完成且用量完整的版本，含缓存、输出和工具循环。任务不同会有明显差别，只作参考。": "Past usage comes from finished versions on this computer that reported a complete total, including cache, output and tool loops. Other tasks can differ widely, so treat it as a reference only.",
+  "揭晓后可查看原始错误。": "Reveal to read the original error.",
+  "本次不能重新验收。解决问题后可开始新的比较。": "These checks cannot be rerun. Fix the issue, then start a new comparison.",
 }

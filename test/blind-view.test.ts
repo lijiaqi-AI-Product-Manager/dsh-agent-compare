@@ -36,6 +36,30 @@ describe('blind public evidence', () => {
     r.revealedAt = Date.now()
     expect(publicView(r).candidates[0]?.error?.message).toContain('identity-canary')
   })
+  it('masks older diagnostics on every public surface, including previous attempts and checks', () => {
+    const r = record(), c = r.candidates[0]!
+    const detail = 'retry failed for /Users/person-canary/task with token=secret-canary'
+    c.install!.failure = { ...c.install!.failure!, diagnostic: detail }
+    c.failure = { stage: 'installing', kind: 'install', summary: '连接失败', hint: '请稍后重试', retryable: true, technical: detail }
+    c.checks![0]!.tail = detail
+    r.revealedAt = Date.now()
+    const before = structuredClone(r)
+    const view = publicView(r).candidates[0]!
+    for (const text of [view.failure?.technical, view.install?.failure?.diagnostic, view.verificationHistory?.[0]?.install?.failure?.diagnostic, view.checks?.[0]?.tail]) {
+      expect(text).toContain('retry failed')
+      expect(text).not.toMatch(/person-canary|secret-canary/)
+    }
+    expect(r).toEqual(before)
+  })
+
+  it('withholds a nonstandard installer code in the current and previous blind attempts', () => {
+    const r = record(), c = r.candidates[0]!
+    c.install!.failure = { ...c.install!.failure!, code: 'identity-canary' }
+    expect(JSON.stringify(publicView(r))).not.toContain('identity-canary')
+    r.revealedAt = Date.now()
+    expect(publicView(r).candidates[0]?.install?.failure?.code).toBe('identity-canary')
+  })
+
   it('withholds compatibility fingerprints until reveal without changing the durable record', () => {
     const r = record(), c = r.candidates[0]!
     c.install!.runtime = { hostNode: process.version, platform: 'win32-x64', packageManager: 'npm', windowsProcessCompat: { mode: 'auto', observedHooks: ['esbuild-service'] } }
@@ -80,6 +104,10 @@ describe('blind public evidence', () => {
     // Without the version's own words, the factual no-change line is kept as well.
     r.candidates[0]!.error = { stage: 'sealing', message: '超出生成时间预算（5 分钟）时还没有改动任何文件。' }
     expect(publicView(r).candidates[0]?.error?.message).toBe('超出生成时间预算（5 分钟）时还没有改动任何文件。')
+  })
+  it('names an unready package manager before the reveal without its further output', () => {
+    const r = record(); r.candidates[0]!.error = { stage: 'preparing', message: '项目包管理器未就绪：pnpm 未报告可确认的版本；未请求模型。\nidentity-canary' }
+    expect(publicView(r).candidates[0]?.error).toEqual({ stage: 'preparing', message: '项目包管理器未就绪：pnpm 未报告可确认的版本；未请求模型。' })
   })
   it('names a model service failure before the reveal and keeps the service words for after it', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'generating', message: `${MODEL_FAILURE}\n模型服务返回：SERVER · 500: identity-canary is overloaded` }

@@ -12285,5 +12285,27 @@
     "Geçmiş kullanım, bu bilgisayarda tamamlanan ve toplamı eksiksiz bildirilen sürümlerden alınır; önbellek, çıktı ve araç döngülerini içerir. Göreve göre çok değişebilir, yalnızca fikir verir.",
     "Прошлый расход взят из завершённых на этом компьютере версий с полным отчётом и включает кэш, вывод и циклы инструментов. Для других задач он может сильно отличаться, это лишь ориентир.",
     "الاستخدام السابق مأخوذ من إصدارات مكتملة على هذا الحاسوب أبلغت عن مجموع كامل، ويشمل الذاكرة المؤقتة والمخرجات وحلقات الأدوات. قد يختلف كثيرًا حسب المهمة، فهو للاسترشاد فقط."
+  ],
+  "揭晓后可查看原始错误。": [
+    "選択後に元のエラーを確認できます。",
+    "공개 후 원본 오류를 확인할 수 있습니다.",
+    "Revela las versiones para ver el error original.",
+    "Revele as versões para ver o erro original.",
+    "Révélez les versions pour lire l’erreur d’origine.",
+    "Nach der Auflösung ist der ursprüngliche Fehler sichtbar.",
+    "Asıl hatayı görmek için sürümleri gösterin.",
+    "Исходная ошибка появится после раскрытия версий.",
+    "يمكنك قراءة الخطأ الأصلي بعد الكشف عن الإصدارات."
+  ],
+  "本次不能重新验收。解决问题后可开始新的比较。": [
+    "今回は再検証できません。問題を解決してから新しい比較を開始してください。",
+    "이 검사는 다시 실행할 수 없습니다. 문제를 해결한 후 새 비교를 시작하세요.",
+    "No se pueden repetir las comprobaciones. Corrige el problema e inicia otra comparación.",
+    "Não é possível repetir os testes. Corrija o problema e inicie outra comparação.",
+    "Impossible de relancer ces vérifications. Corrigez le problème et lancez une nouvelle comparaison.",
+    "Die Prüfungen lassen sich nicht wiederholen. Beheben Sie das Problem und starten Sie einen neuen Vergleich.",
+    "Kontroller tekrarlanamıyor. Sorunu çözüp yeni bir karşılaştırma başlatın.",
+    "Повторная проверка недоступна. Устраните проблему и начните новое сравнение.",
+    "لا يمكن إعادة الفحص. عالج المشكلة ثم ابدأ مقارنة جديدة."
   ]
 }

@@ -119,8 +119,8 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-fail.quota b{color:var(--ac-warn)}
 .ac-fail-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .ac-fail-head b{display:inline;margin:0}
-.ac-fail-kind{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid currentColor;opacity:.85;white-space:nowrap}
-.ac-fail-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ac-fg) 8%,transparent);color:var(--ac-fg)}
+.ac-fail-kind{max-width:100%;white-space:normal;display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid currentColor;opacity:.85}
+.ac-fail-code{max-width:100%;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ac-fg) 8%,transparent);color:var(--ac-fg)}
 .ac-fail-code-hint,.ac-fail-shared{margin:4px 0}
 .ac-fail-tech-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}
 .ac-budget-custom{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px}

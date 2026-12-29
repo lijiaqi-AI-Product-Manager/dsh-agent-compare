@@ -21,6 +21,17 @@ describe('serialized record validation', () => {
       expect(() => assertRunRecord(changed, record.runId)).toThrow(RecordValidationError)
     }
   })
+  it('keeps stage errors to a stage and a message', () => {
+    const record = fixtureRecord()
+    record.rev = 1
+    record.candidates[0]!.error = { stage: 'sealing', message: '封存未完成' }
+    assertRunRecord(record, record.runId)
+    for (const extra of [{ name: 'TypeError' }, { code: 'ENOENT' }]) {
+      const changed = structuredClone(record)
+      Object.assign(changed.candidates[0]!.error!, extra)
+      expect(() => assertRunRecord(changed, record.runId)).toThrow(RecordValidationError)
+    }
+  })
   it('round-trips independently named local previews and rejects a forged suffix or mismatched port', async () => {
     const record = fixtureRecord(), store = new RunStore(await tmp('ac-named-preview-record'))
     record.candidates[0]!.preview = { url: `http://ac-${'a'.repeat(32)}.localhost:4321/base/`, port: 4321, pid: 999999, kind: 'build', cwd: record.candidates[0]!.dir! }

@@ -1200,15 +1200,42 @@ try {
   await open('install-failure')
   const failedCandidate = page.getByRole('region', { name: '候选 A', exact: true })
   const blindFailureText = await failedCandidate.innerText()
+  check(blindFailureText.includes('无需因此修改锁文件'), 'a network error must not blame the lockfile')
   check(blindFailureText.includes('网络或证书连接失败'), 'blind selection must show the non-identifying failure category')
   check(blindFailureText.includes('ECONNRESET'), 'blind selection must show the observed error code')
   check(blindFailureText.includes('网络连接被重置'), 'blind selection must show the failure reason')
   check(blindFailureText.includes('检查网络') && blindFailureText.includes('代理和证书'), 'blind selection must show the next step')
   check(await failedCandidate.locator('.ac-install-log').count() === 0, 'the complete original diagnostic log must remain hidden before reveal')
   check(await failedCandidate.getByText('查看安装日志', { exact: true }).count() === 0, 'detailed logs must stay withheld during blind selection')
+  const recordCopies = () => page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copied = text } } }))
+  const openFailureDetails = async () => {
+    const details = failedCandidate.locator('.ac-original')
+    if (!await details.evaluate(el => el.open)) await details.locator('summary').click()
+    await details.getByText('分类：').waitFor()
+  }
+  const copiedDiagnostics = async () => {
+    await page.evaluate(() => { window.__copied = undefined })
+    await failedCandidate.locator('.ac-original .ac-copy').click()
+    await page.waitForFunction(() => typeof window.__copied === 'string')
+    return page.evaluate(() => window.__copied)
+  }
+  // Before the pick: the category and its standard code, never the installer's own words.
+  await recordCopies()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-fail-kind').innerText()).trim() === '网络或证书连接失败' && (await failedCandidate.locator('.ac-fail-code').innerText()).trim() === 'ECONNRESET', 'a blind failure must name its category and standard code')
+  check(await failedCandidate.locator('.ac-error-detail').count() === 0 && !(await failedCandidate.innerText()).includes('network connection reset'), 'opened technical details must not show installer output before the pick')
+  const blindCopy = await copiedDiagnostics()
+  check(blindCopy.includes('stage=installing') && blindCopy.includes('kind=install') && blindCopy.includes('code=ECONNRESET'), 'blind diagnostics must be copyable with their stage, category and code')
+  check(!blindCopy.includes('detail=') && !blindCopy.includes('network connection reset'), 'blind diagnostics must not copy installer output')
   await page.getByRole('button', { name: '选 B', exact: true }).click()
+  await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-error-detail').innerText()).includes('network connection reset'), 'the original error must be readable after the pick')
+  check((await copiedDiagnostics()).includes('npm error network connection reset'), 'the original error must be copyable after the pick')
   await failedCandidate.getByText('查看安装日志', { exact: true }).click()
   check((await failedCandidate.locator('.ac-install-log').innerText()).includes('ECONNRESET'), 'the observed diagnostic must remain reviewable')
+  check(await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).count() === 0, 'a completed pick must not offer verification retry')
+  await open('install-failure')
   await page.evaluate(() => window.__actionPlans.push({ method: 'retryVerification', error: '重新验收请求暂不可用' }))
   await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: '重新验收请求暂不可用' }).waitFor()
@@ -1219,6 +1246,40 @@ try {
   check((await requests('start')).length === 0 && (await requests('salvage')).length === 0, 'verification retry must not start generation or reseal different content')
   await failedCandidate.getByText('先前验收记录 · 1 次', { exact: true }).click()
   check((await failedCandidate.innerText()).includes('ECONNRESET'), 'the previous failure must remain in the record after retry')
+  // An error nobody recognised: say so, keep its words for after the pick, and never guess a cause.
+  await open('unknown-failure')
+  await recordCopies()
+  check((await failedCandidate.locator('.ac-fail-kind').innerText()).trim() === '原因待确认' && await failedCandidate.locator('.ac-fail-code, .ac-fail-code-hint').count() === 0, 'an unrecognised failure must not be given a code or a cause')
+  check((await failedCandidate.innerText()).includes('揭晓后') && !(await failedCandidate.innerText()).includes('展开技术详情'), 'blind guidance must not direct people to a missing control')
+  check((await failedCandidate.innerText()).includes('检查与构建'), 'the failure stage must be visible without expanding a log')
+  check(await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).isEnabled(), 'an unrecognised failure must keep its recovery action')
+  check(!/UnrecognizedRuntimeThing|Unknown runtime failure/.test(await failedCandidate.textContent()) && await failedCandidate.locator('.ac-original').count() === 0, 'an unrecognised error must not be shown or offered for copying before the pick')
+  await page.getByRole('button', { name: '选 B', exact: true }).click()
+  await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-error-detail').innerText()).trim() === 'UnrecognizedRuntimeThing: Unknown runtime failure', 'an unrecognised error must be shown unchanged after the pick')
+  check((await copiedDiagnostics()).includes('detail=UnrecognizedRuntimeThing: Unknown runtime failure'), 'an unrecognised error must be copied unchanged after the pick')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const theme of ['light', 'dark']) for (const state of ['install-failure', 'unknown-failure']) {
+    await open(state, `&theme=${theme}`)
+    for (const phase of ['before', 'after']) {
+      if (phase === 'after') {
+        await page.getByRole('button', { name: '选 B', exact: true }).click()
+        await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+      }
+      if (phase === 'after' || state === 'install-failure') await openFailureDetails()
+      const fits = await failedCandidate.locator('.ac-fail').evaluate(el => {
+        const box = el.getBoundingClientRect()
+        return box.width > 0 && box.left >= -1 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1
+          && [...el.querySelectorAll('button')].every(button => button.getBoundingClientRect().right <= innerWidth + 1)
+      })
+      check(fits, `the ${theme} ${state} panel must fit a 390px screen ${phase} the pick`)
+      await failedCandidate.locator('.ac-fail').scrollIntoViewIfNeeded()
+      await page.screenshot({ path: path.join(output, `${state}-${theme}-${phase}-390.png`) })
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await open('retrying')
   check((await page.locator('.ac-bar').innerText()).includes('正在重新验收 A'), 'retry progress must describe verification rather than two new generations')
   check(await page.getByRole('button', { name: '停止验收', exact: true }).isVisible(), 'verification must have a visible stop action')
@@ -1707,7 +1768,7 @@ try {
   })
   check(slowColor === fg3Color, `dark-mode .ac-slow must use calm neutral --ac-fg3 (${slowColor} vs ${fg3Color})`)
 
-  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'failed', 'failed-quota', 'install-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
+  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'failed', 'failed-quota', 'install-failure', 'unknown-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
     await open(state, `&theme=${theme}`)
     // The steps are checked open, where most of their text is.
     if (['running', 'judging', 'project-answers'].includes(state)) {

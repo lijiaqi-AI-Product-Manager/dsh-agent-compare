@@ -39,6 +39,20 @@ describe('salvage offers', () => {
     delete c.ownerToken
     expect(read().salvageable).toBe(false)
   })
+  it('requires both sealed artifacts and an unreleased copy to retry verification', () => {
+    const r = fixtureRecord(), c = r.candidates[0]!
+    c.stage = 'failed'; c.dir = process.cwd()
+    c.error = { stage: 'installing', message: 'failed' }
+    c.patchFile = path.join(c.dir, 'package.json')
+    const read = () => publicView(r).candidates[0]!
+    expect(read()).toMatchObject({ hasSealedCandidate: true, canRetryVerification: true })
+    r.copiesReleasedAt = 101
+    expect(read()).toMatchObject({ hasSealedCandidate: false, canRetryVerification: false })
+    delete r.copiesReleasedAt
+    c.patchFile = path.join(c.dir, 'missing-patch-fixture')
+    expect(read()).toMatchObject({ hasSealedCandidate: false, canRetryVerification: false })
+  })
+
   it('reports sealed file changes separately from the availability of a verification retry', () => {
     const r = fixtureRecord(), c = r.candidates[0]!
     c.stage = 'failed'; c.dir = process.cwd()

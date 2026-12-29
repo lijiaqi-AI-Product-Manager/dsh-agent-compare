@@ -93,6 +93,9 @@ const SAFE_BLIND_CODES = new Set([
   'E503',
   'E504',
   'WIN32_ACCESS_DENIED',
+  'YN0028',
+  'YN0033',
+  'YN0041',
 ])
 
 /** Keep only standardized non-identifying error codes safe to show before reveal. */

@@ -14,7 +14,10 @@ function checksOf(checks: CheckResult[] | undefined): CheckResult[] | undefined 
 function installOf(install: Candidate['install']): Candidate['install'] {
   if (!install) return undefined
   const safe = { ...install }
-  if (install.failure) { const { diagnostic: _diagnostic, ...failure } = install.failure; safe.failure = failure }
+  if (install.failure) {
+    const { diagnostic: _diagnostic, code, ...failure } = install.failure
+    safe.failure = { ...failure, ...(isSafeBlindCode(code) ? { code } : {}) }
+  }
   if (install.runtime) { const { windowsProcessCompat: _compatibility, ...runtime } = install.runtime; safe.runtime = runtime }
   return safe
 }

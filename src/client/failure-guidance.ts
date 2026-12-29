@@ -118,7 +118,7 @@ const CODE_EXPLANATIONS: Readonly<Record<string, string>> = {
 /** Return a plain-language explanation for recognized error codes. */
 export function failureCodeExplanation(code: string | undefined): string | undefined {
   if (!code) return undefined
-  return CODE_EXPLANATIONS[code]
+  return Object.hasOwn(CODE_EXPLANATIONS, code) ? CODE_EXPLANATIONS[code] : undefined
 }
 
 /**
@@ -161,7 +161,7 @@ export function failureGuidance(params: {
         ? '副本里没有改动任何文件，不会影响原项目。'
         : salvageable
           ? '候选副本中已经写入的改动仍然保留，可以继续验收。'
-          : hasSealedCandidate || failureRetention === 'sealed'
+          : hasSealedCandidate || (hasSealedCandidate === undefined && failureRetention === 'sealed')
             ? canRetryVerification
               ? '已经封存的代码和验收依据仍然保留，可以重新验收。'
               : '已封存的候选文件和补丁记录仍然保留，清理前请先核对副本。'
@@ -174,7 +174,9 @@ export function failureGuidance(params: {
     happened,
     nextStep,
     retention,
-    kindLabel: failure ? candidateFailureKindLabel(failure.kind) : installFailure ? failureKindLabel(installFailure.kind) : '原因待确认',
+    kindLabel: installFailure && (!failure || failure.kind === 'install')
+      ? failureKindLabel(installFailure.kind)
+      : candidateFailureKindLabel(failure?.kind),
     ...(code ? { code } : {}),
     ...(code && failureCodeExplanation(code) ? { codeExplanation: failureCodeExplanation(code) } : {}),
     ...(failure?.sharedAccountWarning ? { sharedAccountWarning: true } : {}),
