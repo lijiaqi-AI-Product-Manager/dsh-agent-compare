@@ -123,7 +123,7 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-fail-code{max-width:100%;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ac-fg) 8%,transparent);color:var(--ac-fg)}
 .ac-fail-code-hint,.ac-fail-shared{margin:4px 0}
 .ac-fail-tech-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}
-.ac-budget-custom{display:flex;align-items:end;flex-wrap:wrap;flex:1 0 100%;min-width:0;gap:8px 14px;padding-block:6px}
+.ac-budget-custom{scroll-margin-block:8px;display:flex;align-items:end;flex-wrap:wrap;flex:1 0 100%;min-width:0;gap:8px 14px;padding-block:6px}
 .ac-budget-custom>label{display:grid;gap:4px;flex:1 1 120px;min-width:0;max-width:260px;font-size:12px;color:var(--ac-fg);overflow-wrap:anywhere}
 .ac-budget-custom>.ac-meta,.ac-budget-active{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
 .ac-budget-custom p{margin:3px 0;max-width:75ch}
@@ -402,7 +402,7 @@ export const READABILITY = `
 `
 
 export const LAYOUT = `
-@media(max-width:600px){.ac-language select{max-width:72px}.ac-header-tools{gap:4px}.ac-header-tools .ac-header-btn{width:28px;min-width:28px;padding:0;justify-content:center}.ac-header-label{display:none}.ac-header-glyph{display:block}.ac-settings-row>.ac-budget{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1 1 220px}.ac-settings-row>.ac-budget select{min-width:0;flex:1;max-width:100%}.ac-settings-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}.ac-settings-head>div{display:contents}.ac-settings-head .ac-logo{grid-column:1;grid-row:1}.ac-settings-head b{grid-column:2;grid-row:1}.ac-settings-head>div>span{grid-column:1/-1;grid-row:2;margin:0}.ac-settings-head>button{grid-row:1}.ac-root[lang=en] .ac-bar .ac-btn{min-width:100px}.ac-root[lang=en] .ac-settings-row>.ac-seg{flex-wrap:wrap;max-width:100%}}
+@media(max-width:600px){.ac-language select{max-width:72px}.ac-header-tools{gap:4px}.ac-header-tools .ac-header-btn{width:28px;min-width:28px;padding:0;justify-content:center}.ac-header-label{display:none}.ac-header-glyph{display:block}.ac-settings-row>.ac-budget{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1 1 220px}.ac-settings-row>.ac-budget select{min-width:0;flex:1 1 auto;max-width:100%;min-height:36px}.ac-settings-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}.ac-settings-head>div{display:contents}.ac-settings-head .ac-logo{grid-column:1;grid-row:1}.ac-settings-head b{grid-column:2;grid-row:1}.ac-settings-head>div>span{grid-column:1/-1;grid-row:2;margin:0}.ac-settings-head>button{grid-row:1}.ac-root[lang=en] .ac-bar .ac-btn{min-width:100px}.ac-root[lang=en] .ac-settings-row>.ac-seg{flex-wrap:wrap;max-width:100%}}
 @media(max-width:600px){
 /* Size direct actions by their labels so a contrasting button can wrap before it clips. */
 .ac-root .ac-bar>.ac-btn{flex-basis:auto}

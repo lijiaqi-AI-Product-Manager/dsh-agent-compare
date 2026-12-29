@@ -187,6 +187,15 @@ export function TokenBudget({ limit, versions = 2, supported, disabled, onChange
   const plan = mode && budgetTokens(mode, value, versions, rate)
   const amount = mode === 'amount'
   React.useEffect(() => { if (mode) first.current?.focus() }, [mode])
+  const hasPlan = plan !== undefined
+  React.useEffect(() => {
+    // Showing a result or error can move the buttons below a short settings panel.
+    const editor = first.current?.closest('.ac-budget-custom')
+    const panel = editor?.closest('.ac-composer-settings')
+    if (editor && panel && editor.contains(document.activeElement) && editor.clientHeight + 24 <= panel.clientHeight) {
+      editor.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [mode, hasPlan, invalid])
 
   const edit = (next?: PlanMode) => {
     setMode(next)
@@ -236,9 +245,9 @@ export function TokenBudget({ limit, versions = 2, supported, disabled, onChange
           aria-describedby={help} aria-invalid={invalid} value={rate} onChange={e => { setRate(e.target.value); setInvalid(false) }} />
       </label>}
       <div id={help} className="ac-meta">
+        <div role="status" className="ac-budget-plan">{plan ? t('每版 {0} tokens · 合计 {1}', { 0: format(plan), 1: format(plan * versions) }) : null}</div>
         {amount && <p>{t('金额和单价用同一币种，取各模型所有计费项的最高单价。不含额外费用，无法保证账单上限。')}</p>}
         {mode !== 'custom' && <p>{t('按 {0} 版均分并向下取整。仅保存每版阈值，改版数后请重新换算。', { 0: versions })}</p>}
-        <div role="status" className="ac-budget-plan">{plan ? t('每版 {0} tokens · 合计 {1}', { 0: format(plan), 1: format(plan * versions) }) : null}</div>
         {invalid && <span className="ac-err" role="alert">{t('请检查输入。每版须为 {0} 至 {1} 个 tokens，数字不加千位分隔符。', { 0: format(MIN_CUSTOM_LIMIT), 1: format(MAX_CUSTOM_LIMIT) })}</span>}
       </div>
       <button type="button" className="ac-btn primary sm" disabled={disabled} onClick={apply}>{t('应用')}</button>
