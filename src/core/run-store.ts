@@ -1,4 +1,4 @@
-import { link, lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
+import { link, lstat, mkdir, open, readdir, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { createHash, randomBytes } from 'node:crypto'
 import { realpathSync, type Stats } from 'node:fs'
 import os from 'node:os'
@@ -133,10 +133,11 @@ export class RunStore {
       const target = this.file(record.runId)
       const tmp = `${target}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`
       const handle = await open(tmp, 'wx')
+      let published: FileHandle | undefined
       try {
         try { await handle.writeFile(serialized, 'utf8'); await handle.sync() } finally { await handle.close() }
         if (stored.kind === 'current') {
-          await renameWithRetry(tmp, target, record.runId, stored.stamp)
+          await renameWithRetry(tmp, target, record.runId, stored, () => this.readEntry(record.runId))
         } else {
           // A complete, NEW filename; never replace an existing record.
           try { await link(tmp, target) }
@@ -144,8 +145,15 @@ export class RunStore {
             if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new StaleRecordError(record.runId)
             throw error
           }
+          // Keep the published name open while retiring the staging name. On
+          // Windows, immediately unlinking the latter can strand the new file
+          // in a state where a later atomic replacement returns EPERM.
+          if (process.platform === 'win32') published = await open(target, 'r').catch(() => undefined)
         }
-      } finally { await rm(tmp, { force: true }).catch(() => {}) }
+      } finally {
+        await rm(tmp, { force: true }).catch(() => {})
+        await published?.close().catch(() => {})
+      }
       record.rev = next.rev
       record.updatedAt = next.updatedAt
       this.forgetHistory(record.runId)
@@ -374,25 +382,69 @@ function fileStamp(info: Stats): string {
   return [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs, info.mode, info.nlink].join(':')
 }
 
-async function renameWithRetry(from: string, to: string, runId: string, stamp: string): Promise<void> {
+type CurrentEntry = Extract<Entry, { kind: 'current' }>
+
+async function renameWithRetry(from: string, to: string, runId: string, stored: CurrentEntry, reload: () => Promise<Entry>): Promise<void> {
   // A Windows reader may briefly block replacement. Keep the original readable
   // and stay within the save lock's five-second wait budget (3.9 s of backoff).
   const deadline = performance.now() + 4000
   for (let i = 0; ; i++) {
     try {
-      if (i > 0) {
-        const current = await lstat(to)
-        if (!current.isFile() || current.isSymbolicLink() || fileStamp(current) !== stamp) throw new StaleRecordError(runId)
-      }
+      // Staging and syncing a large record can take long enough for an
+      // external edit, even before the first rename.
+      const current = await lstat(to)
+      if (!current.isFile() || current.isSymbolicLink() || fileStamp(current) !== stored.stamp) throw new StaleRecordError(runId)
       await rename(from, to)
       return
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
-      if (i > 0 && code === 'ENOENT') throw new StaleRecordError(runId)
-      if (i >= 12 || !['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '')) throw error
+      if (code === 'ENOENT') throw new StaleRecordError(runId)
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '')) throw error
       const delay = Math.min(50 * (i + 1), deadline - performance.now())
-      if (delay <= 0) throw error
+      if (i >= 12 || delay <= 0) {
+        if (process.platform !== 'win32' || code !== 'EPERM') throw error
+        return replaceWhileRetained(from, to, runId, stored, reload, error)
+      }
       await new Promise(resolve => setTimeout(resolve, delay))
+    }
+  }
+}
+
+// Windows may refuse to replace the last name of an otherwise writable file.
+// Retain the old revision under a private sibling name for one more atomic
+// rename. Never unlink the destination or write through it in place.
+async function replaceWhileRetained(
+  from: string, to: string, runId: string, stored: CurrentEntry, reload: () => Promise<Entry>, originalError: unknown,
+): Promise<void> {
+  const previous = from + '.previous.tmp'
+  const before = await lstat(to).catch(error => {
+    if (error.code === 'ENOENT') throw new StaleRecordError(runId)
+    throw error
+  })
+  if (!before.isFile() || fileStamp(before) !== stored.stamp) throw new StaleRecordError(runId)
+  if (before.nlink !== 1 || !(before.mode & 0o200)) throw originalError
+  let retained = false
+  try {
+    await link(to, previous)
+    retained = true
+    // Creating the extra name changes nlink and ctime. Revalidate the
+    // original file, its contents, and the name that will be replaced.
+    const current = await reload()
+    if (current.kind !== 'current' || JSON.stringify(current.record) !== JSON.stringify(stored.record)) throw new StaleRecordError(runId)
+    const held = await lstat(previous)
+    const target = await lstat(to)
+    if (held.dev !== before.dev || held.ino !== before.ino
+      || !held.isFile() || !target.isFile() || held.nlink !== 2 || held.mode !== before.mode
+      || held.mtimeMs !== before.mtimeMs || held.size !== before.size
+      || fileStamp(held) !== current.stamp || fileStamp(target) !== current.stamp) throw new StaleRecordError(runId)
+    await rename(from, to)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new StaleRecordError(runId)
+    throw error
+  } finally {
+    if (retained) {
+      const held = await lstat(previous).catch(() => undefined)
+      if (held?.isFile() && held.dev === before.dev && held.ino === before.ino) await rm(previous, { force: true }).catch(() => {})
     }
   }
 }
