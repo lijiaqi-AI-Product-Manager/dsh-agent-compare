@@ -6,6 +6,7 @@
 - **Keep history comparable.** The reference range requires complete results from the same provider and model. Unrevealed picks remain private. While a task runs, progress and usage advance with new events. A missing counter stays unknown.
 - **Understand failures (#245, #260, #267).** The card shows the failed stage, its duration when recorded, the known cause and recovery options. The breakdown includes sealing and omits stages that never began. Before a blind pick, keep identifying installer output out of the card and clipboard. After the reveal, mask common secrets in current and previous logs. Inspect any text before sharing it. Thanks to @guxiyuan0-dot for the regression coverage.
 - **Narrow screens and keyboards.** Enter applies a valid plan without sending the draft. Escape cancels and restores focus. Localized decimals and right-to-left layouts are covered at 320 px.
+- **Windows recovery.** A short-lived file lock can delay a record update. The plugin now checks the original file again before retrying, so a replacement or deletion stops the save. Preview shutdown waits for the system helper’s exit and still reports an unconfirmed stop when the helper hangs.
 - **Installation (#263, #266).** Keep the existing DSH ranges, including 0.4.0-rc.1. Document the complete range, what remains after removal and the 2–6 version workflow. Development now uses Node 26.15.1 with npm 12.2.2.
 
 ## 4.2.0

@@ -1,6 +1,6 @@
 import { link, lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
 import { createHash, randomBytes } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { realpathSync, type Stats } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { LEGACY_SCHEMAS, RUN_SCHEMA, type RunRecord } from './types.ts'
@@ -29,7 +29,7 @@ export interface LegacySummary {
   readonly reason?: string
 }
 
-type Entry = { kind: 'missing' } | { kind: 'current'; record: RunRecord } | { kind: 'legacy' | 'unavailable'; summary: LegacySummary }
+type Entry = { kind: 'missing' } | { kind: 'current'; record: RunRecord; stamp: string } | { kind: 'legacy' | 'unavailable'; summary: LegacySummary }
 
 export class RecordUnavailableError extends Error {
   constructor(runId: string, reason: string) {
@@ -135,14 +135,16 @@ export class RunStore {
       const handle = await open(tmp, 'wx')
       try {
         try { await handle.writeFile(serialized, 'utf8'); await handle.sync() } finally { await handle.close() }
-        if (record.rev === 0) {
+        if (stored.kind === 'current') {
+          await renameWithRetry(tmp, target, record.runId, stored.stamp)
+        } else {
           // A complete, NEW filename; never replace an existing record.
           try { await link(tmp, target) }
           catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new StaleRecordError(record.runId)
             throw error
           }
-        } else await renameWithRetry(tmp, target)
+        }
       } finally { await rm(tmp, { force: true }).catch(() => {}) }
       record.rev = next.rev
       record.updatedAt = next.updatedAt
@@ -160,7 +162,7 @@ export class RunStore {
 
   private async readEntry(runId: string, retries = 2): Promise<Entry> {
     if (!isRunId(runId)) return { kind: 'missing' }
-    let raw: unknown
+    let raw: unknown, stamp: string
     try {
       const file = this.file(runId), before = await lstat(file)
       if (!before.isFile() || before.isSymbolicLink()) return unavailable(runId, '记录不是普通文件')
@@ -182,6 +184,7 @@ export class RunStore {
         }
         const after = await handle.stat()
         if (after.size !== observed.size || after.mtimeMs !== observed.mtimeMs || after.ctimeMs !== observed.ctimeMs) return retries > 0 ? this.readEntry(runId, retries - 1) : unavailable(runId, '读取期间记录发生变化，请重试')
+        stamp = fileStamp(after)
         try { contents = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)) }
         catch { return unavailable(runId, '记录不是有效的 UTF-8 文本') }
       } finally { await handle.close() }
@@ -194,7 +197,7 @@ export class RunStore {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return unavailable(runId, '记录内容必须是对象')
     const object = raw as Record<string, unknown>
     if (object.schema === RUN_SCHEMA) {
-      try { assertRunRecord(raw, runId); return { kind: 'current', record: raw } }
+      try { assertRunRecord(raw, runId); return { kind: 'current', record: raw, stamp } }
       catch (error) { return unavailable(runId, error instanceof RecordValidationError ? error.message : '记录结构无法校验', object) }
     }
     if (typeof object.schema === 'string' && LEGACY_SCHEMAS.includes(object.schema)) {
@@ -367,15 +370,29 @@ function unavailable(runId: string, reason: string, raw: Record<string, unknown>
   return { kind: 'unavailable', summary: { ...legacySummary(raw, runId), state: 'unavailable', unavailable: true, reason } }
 }
 
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  // Windows refuses to replace a file another process has open for a moment (AV, indexers).
+function fileStamp(info: Stats): string {
+  return [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs, info.mode, info.nlink].join(':')
+}
+
+async function renameWithRetry(from: string, to: string, runId: string, stamp: string): Promise<void> {
+  // A Windows reader may briefly block replacement. Keep the original readable
+  // and stay within the save lock's five-second wait budget (3.9 s of backoff).
+  const deadline = performance.now() + 4000
   for (let i = 0; ; i++) {
     try {
+      if (i > 0) {
+        const current = await lstat(to)
+        if (!current.isFile() || current.isSymbolicLink() || fileStamp(current) !== stamp) throw new StaleRecordError(runId)
+      }
       await rename(from, to)
       return
     } catch (error) {
-      if (i >= 8 || !['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
-      await new Promise((r) => setTimeout(r, 50 * (i + 1)))
+      const code = (error as NodeJS.ErrnoException).code
+      if (i > 0 && code === 'ENOENT') throw new StaleRecordError(runId)
+      if (i >= 12 || !['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '')) throw error
+      const delay = Math.min(50 * (i + 1), deadline - performance.now())
+      if (delay <= 0) throw error
+      await new Promise(resolve => setTimeout(resolve, delay))
     }
   }
 }

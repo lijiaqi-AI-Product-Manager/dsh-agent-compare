@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import * as fs from 'node:fs/promises'
 import { RunStore, RecordUnavailableError, StaleRecordError } from '../src/core/run-store.ts'
@@ -186,6 +187,68 @@ describe('damaged record retention', () => {
     await expect(store.load('ffffffff')).rejects.toBeInstanceOf(RecordUnavailableError)
     expect((await store.listAll()).legacy[0]?.reason).toContain('16 MiB')
     expect((await fs.stat(store.file('ffffffff'))).size).toBe(MAX_RECORD_BYTES + 1)
+  })
+
+  it('keeps previous bytes readable until a temporarily busy record can be replaced', async () => {
+    const store = new RunStore(await tmp('ac-save-contention')), record = fixtureRecord()
+    await store.save(record)
+    const file = store.file(record.runId)
+    const native = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+    const before = await fs.readFile(file, 'utf8')
+    let attempts = 0
+    const replace = vi.mocked(fs.rename).mockImplementation(async (from, to) => {
+      if (to === file && ++attempts <= 9) {
+        expect(await native.readFile(file, 'utf8')).toBe(before)
+        throw Object.assign(new Error('file in use'), { code: 'EPERM' })
+      }
+      return native.rename(from, to)
+    })
+    try {
+      await store.save(record)
+      expect(attempts).toBe(10)
+      expect(record.rev).toBe(2)
+      expect((await store.load(record.runId))?.rev).toBe(2)
+    } finally { replace.mockReset() }
+  })
+
+  it('preserves a newer record that arrived during a retry after a sharing violation', async () => {
+    const store = new RunStore(await tmp('ac-save-swap')), record = fixtureRecord()
+    await store.save(record)
+    const file = store.file(record.runId)
+    const native = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+    const newer = JSON.stringify({ ...record, rev: 3, task: 'keep the replacement' })
+    const replace = vi.mocked(fs.rename).mockImplementationOnce(async (_from, to) => {
+      expect(to).toBe(file)
+      await native.writeFile(file + '.replacement', newer)
+      await native.rename(file + '.replacement', file)
+      throw Object.assign(new Error('file in use'), { code: 'EBUSY' })
+    })
+    try {
+      await expect(store.save(record)).rejects.toBeInstanceOf(StaleRecordError)
+      expect(await fs.readFile(file, 'utf8')).toBe(newer)
+      expect(record.rev).toBe(1)
+      expect((await fs.readdir(path.dirname(file))).filter(name => name.endsWith('.tmp'))).toEqual([])
+    } finally { replace.mockReset() }
+  })
+
+  it('does not recreate a removed record or retry an unrelated write failure', async () => {
+    const store = new RunStore(await tmp('ac-save-removed')), record = fixtureRecord()
+    await store.save(record)
+    const file = store.file(record.runId)
+    const replace = vi.mocked(fs.rename).mockClear()
+    try {
+      replace.mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }))
+      await expect(store.save(record)).rejects.toMatchObject({ code: 'ENOSPC' })
+      expect(replace).toHaveBeenCalledTimes(1)
+      expect((await store.load(record.runId))?.rev).toBe(1)
+      replace.mockImplementationOnce(async () => {
+        await fs.unlink(file)
+        throw Object.assign(new Error('locked'), { code: 'EACCES' })
+      })
+      await expect(store.save(record)).rejects.toBeInstanceOf(StaleRecordError)
+      expect(record.rev).toBe(1)
+      await expect(fs.lstat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+    } finally { replace.mockReset() }
   })
 
   it('retries a record replaced atomically between inspection and opening', async () => {
