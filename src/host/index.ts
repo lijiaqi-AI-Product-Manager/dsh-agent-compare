@@ -142,20 +142,26 @@ const isUsageEvent = (event: SessionEvent): boolean => event.type === 'assistant
 
 /** One durable event per request attempt. The final stream sample is cumulative, not a delta. */
 function attemptUsage(event: SessionEvent): unknown {
-  if (event.type === 'assistant/message' && event.data?.usage != null) return event.data.usage
+  const direct = event.type === 'assistant/message' ? event.data?.usage : undefined
+  if (direct != null) return direct
   const stream = event.data?.stream
   return Array.isArray(stream)
     ? stream.findLast(record => record?.type === 'chunk' && record.chunk?.type === 'usage')?.chunk?.usage
     : undefined
 }
 
-/** Aggregate only complete provider-reported counters. Cache counters are disjoint input. */
-export function usageFromEvents(events: readonly SessionEvent[]): Usage {
-  const attempts = events.filter(isUsageEvent)
-  const valid = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
-  const components = ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens'] as const
-  const usages = attempts.map((e): Record<string, unknown> => {
-    const raw = attemptUsage(e)
+const valid = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+const components = ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens'] as const
+const counters = [...components, 'totalTokens'] as const
+
+/** Durable attempts append to the session. A missing or invalid counter stays
+ * unknown for the entire snapshot, even if a later attempt reports it. */
+class UsageCounter {
+  private readonly sum: Partial<Record<typeof counters[number], number>> = {}
+  private started = false
+
+  add(event: SessionEvent): void {
+    const raw = attemptUsage(event)
     const u = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {}
     const known = components.reduce((n, key) => n + (valid(u[key]) ? u[key] : 0), 0)
     // Reasoning is included in output. Never assume a missing cache bucket is zero.
@@ -164,16 +170,26 @@ export function usageFromEvents(events: readonly SessionEvent[]): Usage {
       && (u.reasoningTokens === undefined || (valid(u.reasoningTokens) && valid(u.outputTokens) && u.reasoningTokens <= u.outputTokens))
     const total = u.totalTokens === undefined && complete ? known : u.totalTokens
     const totalTokens = consistent && valid(total) && (complete ? total === known : total >= known) ? total : undefined
-    return { ...u, totalTokens }
-  })
-  const sum: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; totalTokens?: number } = {}
-  for (const key of [...components, 'totalTokens'] as const) {
-    const amounts = usages.map(u => u[key])
-    if (!amounts.length || !amounts.every(valid)) continue
-    const value = amounts.reduce((total, n) => total + n, 0)
-    if (valid(value)) sum[key] = value
+    for (const key of counters) {
+      const n = key === 'totalTokens' ? totalTokens : u[key]
+      const prior = this.started ? this.sum[key] : 0
+      if (prior !== undefined && valid(n) && valid(prior + n)) this.sum[key] = prior + n
+      else delete this.sum[key]
+    }
+    this.started = true
   }
-  return Object.keys(sum).length ? { kind: 'reported', ...sum } : { kind: 'unknown', reason: 'the session reported no complete valid token counters' }
+
+  get total(): number | undefined { return this.sum.totalTokens }
+
+  read(): Usage {
+    return Object.keys(this.sum).length ? { kind: 'reported', ...this.sum } : { kind: 'unknown', reason: 'the session reported no complete valid token counters' }
+  }
+}
+
+export function usageFromEvents(events: readonly SessionEvent[]): Usage {
+  const counter = new UsageCounter()
+  for (const event of events) if (isUsageEvent(event)) counter.add(event)
+  return counter.read()
 }
 
 /** Last non-empty assistant message text, as DSH's own subagent result selects it. */
@@ -186,12 +202,16 @@ export function finalText(events: readonly SessionEvent[]): string {
   return (last ?? []).filter((b) => b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n').trim()
 }
 
-/** Observed activity so far: model steps taken, the latest tool call, tokens reported. */
-export function progressOf(events: readonly SessionEvent[]): { steps: number; lastAction?: string; tokens?: number } {
-  let steps = 0
-  let lastAction: string | undefined
-  for (const e of events) {
-    if (e.type === 'step/start') steps++
+type ObservedProgress = { steps: number; lastAction?: string; tokens?: number }
+
+class ProgressCursor {
+  private steps = 0
+  private lastAction?: string
+  readonly usage = new UsageCounter()
+
+  add(e: SessionEvent): void {
+    if (isUsageEvent(e)) this.usage.add(e)
+    if (e.type === 'step/start') this.steps++
     if (e.type === 'tool/call' && typeof e.data?.name === 'string') {
       let target = ''
       try {
@@ -199,11 +219,20 @@ export function progressOf(events: readonly SessionEvent[]): { steps: number; la
         const raw = args.file_path ?? args.path ?? args.pattern ?? args.command ?? ''
         target = String(raw).replace(/^.*[\\/](src[\\/])/, '$1').replace(/\s+/g, ' ').slice(0, 100)
       } catch { /* arguments still streaming or not JSON */ }
-      lastAction = target ? `${e.data.name} ${target}` : e.data.name
+      this.lastAction = target ? `${e.data.name} ${target}` : e.data.name
     }
   }
-  const usage = usageFromEvents(events)
-  return { steps, ...(lastAction === undefined ? {} : { lastAction }), ...(usage.kind === 'reported' && usage.totalTokens !== undefined ? { tokens: usage.totalTokens } : {}) }
+
+  read(): ObservedProgress {
+    const { steps, lastAction, usage: { total } } = this
+    return { steps, ...(lastAction === undefined ? {} : { lastAction }), ...(total === undefined ? {} : { tokens: total }) }
+  }
+}
+
+export function progressOf(events: readonly SessionEvent[]): ObservedProgress {
+  const cursor = new ProgressCursor()
+  for (const event of events) cursor.add(event)
+  return cursor.read()
 }
 
 /** Map the epoch's last turn ending onto the subagent stop-reason vocabulary. */
@@ -335,7 +364,7 @@ export const UNSTARTED_MS = 10_000
  * waits briefly for the turn to end, then returns so what was written can be
  * sealed even if the session never acknowledges the stop.
  */
-export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}, onUsage?: AgentRunRequest['onUsage'], onEvents?: (events: readonly SessionEvent[]) => void): Promise<void> {
+export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}, onUsage?: AgentRunRequest['onUsage'], onEvents?: (events: readonly SessionEvent[], progress: ObservedProgress) => void): Promise<void> {
   const pending = (): number => (child.inbox?.nextTurn.length ?? 0) + (child.inbox?.nextStep.length ?? 0)
   let begun = false
   let observed = 0
@@ -343,10 +372,12 @@ export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'when
   let started = -1
   let lastProgressAt = 0
   let progressDirty = false
+  let cursor = new ProgressCursor()
   const finished = (): boolean => {
     const events = child.session.snapshotEvents(start)
     if (events.length < observed) {
       observed = 0
+      cursor = new ProgressCursor()
       ended = -1
       started = -1
       begun = false
@@ -358,7 +389,8 @@ export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'when
         const event = events[i]!
         if (event.type === 'turn/end') ended = i
         if (event.type === 'turn/start' || event.type === 'step/start') started = i
-        if (!sawUsage && isUsageEvent(event)) sawUsage = true
+        if (onEvents || onUsage) cursor.add(event)
+        if (isUsageEvent(event)) sawUsage = true
       }
       observed = events.length
       if (started >= 0 || ended >= 0) begun = true
@@ -366,20 +398,19 @@ export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'when
       const doneNow = ended >= 0 && ended > started && pending() === 0
       // Observe usage incrementally using the same snapshot cursor.
       if (onUsage && !doneNow && !signal.aborted && sawUsage) {
-        const usage = usageFromEvents(events)
-        onUsage(usage.kind === 'reported' ? usage.totalTokens : undefined)
+        onUsage(cursor.usage.total)
       }
       if (onEvents && progressDirty && !signal.aborted && (doneNow || Date.now() - lastProgressAt >= 900)) {
         lastProgressAt = Date.now()
         progressDirty = false
-        try { onEvents(events) } catch { /* progress is best effort */ }
+        try { onEvents(events, cursor.read()) } catch { /* progress is best effort */ }
       }
       return doneNow
     }
     if (onEvents && progressDirty && !signal.aborted && Date.now() - lastProgressAt >= 900) {
       lastProgressAt = Date.now()
       progressDirty = false
-      try { onEvents(events) } catch { /* progress is best effort */ }
+      try { onEvents(events, cursor.read()) } catch { /* progress is best effort */ }
     }
     return ended >= 0 && ended > started && pending() === 0
   }
@@ -465,8 +496,8 @@ export class IsolatedSessionRunner implements AgentRunner {
       child.followup(createUserMessage({ content: [{ type: 'text', text: req.prompt }], source: { kind: 'user' } }))
       const startedAt = Date.now()
       // Share the settlement poll snapshot cursor so we don't scan events twice per tick.
-      const onEvents = req.onProgress === undefined ? undefined : (events: readonly SessionEvent[]): void => {
-        req.onProgress!({ ...progressOf(events), trace: traceOf(events, startedAt) })
+      const onEvents = req.onProgress === undefined ? undefined : (events: readonly SessionEvent[], progress: ObservedProgress): void => {
+        req.onProgress!({ ...progress, trace: traceOf(events, startedAt) })
       }
       await settled(child, start, req.signal, {}, req.onUsage, onEvents)
       const events = child.session.snapshotEvents(start)
