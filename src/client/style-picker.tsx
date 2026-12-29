@@ -68,11 +68,27 @@ export function BlindControl({ blind, onChange, disabled }: { blind: boolean; on
 export function StylePicker({ index, choice, open, onChange, disabled, shared }: { index: number; choice: StyleChoice; open: boolean; onChange(choice: StyleChoice): void; disabled?: boolean; shared?: boolean }): React.ReactElement {
   const [palette, setPalette] = useState(false)
   const panelId = useId()
+  const slot = useRef<HTMLSpanElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const noteField = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState(false)
   const [note, setNote] = useState(choice.note ?? '')
   useEffect(() => { setNote(choice.note ?? ''); if (choice.id === CUSTOM_STYLE) setPending(false) }, [choice.id, choice.note])
+  useEffect(() => {
+    if (!palette) return
+    const onClick = (event: MouseEvent): void => {
+      if (slot.current && event.target instanceof Node && !slot.current.contains(event.target)) setPalette(false)
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closePalette() }
+    }
+    document.addEventListener('click', onClick)
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('click', onClick)
+      document.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [palette])
   const custom = pending || choice.id === CUSTOM_STYLE
   const commit = (): void => {
     const text = note.replace(/\s+/g, ' ').trim()
@@ -87,7 +103,7 @@ export function StylePicker({ index, choice, open, onChange, disabled, shared }:
       requestAnimationFrame(() => noteField.current?.focus())
     } else { setPending(false); onChange({ id }); closePalette() }
   }
-  return <span data-label={open && !shared ? LETTERS[index] : undefined} className={`ac-style-slot${custom ? ' custom' : ''}`}>
+  return <span ref={slot} data-label={open && !shared ? LETTERS[index] : undefined} className={`ac-style-slot${custom ? ' custom' : ''}`}>
     {!shared && <span className="ac-style-badge" aria-hidden="true">{open ? LETTERS[index] : index + 1}</span>}
     <button className="ac-swatch-trigger" type="button" ref={trigger} aria-label={t("浏览风格样式：{0}", { 0: label })}
       aria-controls={panelId} aria-expanded={palette} disabled={disabled} onClick={() => setPalette(v => !v)}><span className="ac-style-sample" key={choice.id} style={{ animationDelay: `${index * 40}ms` }}><StyleSwatch id={choice.id}/></span></button>
@@ -97,9 +113,7 @@ export function StylePicker({ index, choice, open, onChange, disabled, shared }:
       {STYLE_GROUPS.map(group => <optgroup key={group.id} label={t(group.name)}>{STYLE_CATALOG.filter(s => s.group === group.id).map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</optgroup>)}
       <optgroup label={t("自定义")}><option value={CUSTOM_STYLE}>{t("自定义…")}</option></optgroup>
     </select>
-    {palette && <span id={panelId} role="group" className="ac-palette" aria-label={t("风格样式")} onKeyDown={e => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePalette() }
-    }}>
+    {palette && <span id={panelId} role="group" className="ac-palette" aria-label={t("风格样式")}>
       {!open && <span className="ac-palette-note">{t("开始时随机分配，选完再揭晓。")}</span>}
       {STYLE_CATALOG.map(s => <button type="button" key={s.id} disabled={disabled} aria-pressed={s.id===choice.id}
         title={t(s.hint)} onClick={() => choose(s.id)}><StyleSwatch id={s.id}/>{t(s.name)}</button>)}
