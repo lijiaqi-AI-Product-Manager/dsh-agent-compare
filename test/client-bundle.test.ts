@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { translations } from '../src/client/locales.ts'
 
 // Guards the failure that bricked a real DSH desktop boot: the client file must
 // be a classic script registering through window.__ModuleLoader__, and apply()
@@ -14,16 +15,30 @@ describe('client bundle', () => {
     expect(() => new vm.Script(src)).not.toThrow()
   })
 
-  function load(slots: unknown) {
+  function load(slots: unknown, setup = '') {
     let factory: ((req: (id: string) => unknown) => Record<string, any>) | undefined
     const window = { __ModuleLoader__: { load: (spec: { id: string; factory: typeof factory }) => { expect(spec.id).toBe('dsh-agent-compare'); factory = spec.factory } } }
-    vm.runInNewContext(src, { window, console })
+    vm.runInNewContext(setup + src, { window, console })
     const requested: string[] = []
     const elements: any[] = []
     const react = { createElement: (type: unknown, props: unknown, ...children: unknown[]) => { const element = { type, props, children }; elements.push(element); return element }, useId: () => ':test-id:', useState: (v: unknown) => [v, () => {}], useEffect: () => {}, useCallback: (f: unknown) => f, useRef: () => ({ current: null }), useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(), Fragment: 'f' }
     const exports = factory!((id) => { requested.push(id); if (id === 'react') return react; throw new Error(`unexpected require ${id}`) })
-    return { exports, requested, slots, elements }
+    return { exports, requested, slots, elements, window }
   }
+
+  it('reconstructs every translation from the shared source keys in the shipped client', () => {
+    // Observe the reconstructed dictionary inside this VM only. No debug
+    // hooks or additional exports are needed in the installed plugin.
+    const { window } = load(undefined, `
+      const assemble = Object.fromEntries
+      Object.fromEntries = entries => {
+        const value = assemble(entries)
+        if (Array.isArray(value[${JSON.stringify(Object.keys(translations)[0])}])) window.dictionary = value
+        return value
+      }
+    `)
+    expect(window).toHaveProperty('dictionary', translations)
+  })
 
   it('registers through the module loader, requires only react, and exports apply/inject', () => {
     const { exports, requested } = load(undefined)
