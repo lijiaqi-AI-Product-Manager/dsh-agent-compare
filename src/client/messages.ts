@@ -1139,4 +1139,5 @@ export const messages: Readonly<Record<string, string>> = {
   "每版时限": "Time per version",
   "调整用量阈值": "Adjust token threshold",
   "每版 {0} tokens · {1} 版合计 {2}": "{0} tokens each · {2} across {1} versions",
+  "请先检查所选模型账户的余额或可用额度。": "Check the balance or remaining quota for the selected model’s account.",
 }

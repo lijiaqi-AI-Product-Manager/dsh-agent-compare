@@ -144,7 +144,9 @@ export function failureGuidance(params: {
         ? '候选版本已封存，但验收未能完成。'
         : '当前步骤遇到了错误，候选版本未能完成该操作。')
 
-  const nextStep = failure?.hint
+  // The original quota hint includes the separate shared-account warning.
+  const combinedHint = failure?.sharedAccountWarning && failure.hint === '请先检查所选模型账户的余额或可用额度；若多版共用同一账户，直接重试仍可能同时失败。'
+  const nextStep = combinedHint ? '请先检查所选模型账户的余额或可用额度。' : failure?.hint
     ?? (installFailure?.kind === 'lockfile' || (canRetryVerification && installFailure)
       ? installFailure.hint
       : salvageable

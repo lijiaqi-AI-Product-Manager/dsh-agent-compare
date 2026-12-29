@@ -51,7 +51,7 @@ const strat = { A: { strategy: { id: 'conservative', title: '稳妥 · Conservat
 // A failed version as the host sends it: masked by the host's own rules before the pick, complete after it.
 const hostFailure = (stage, message, candidate) => {
   const { install } = candidate
-  const record = { ...candidate, stage: 'failed', error: { stage, message }, failure: classifyCandidateFailure({ stage, message, ...(install?.failure ? { installFailure: install.failure } : {}) }) }
+  const record = { ...candidate, stage: 'failed', error: { stage, message }, failure: classifyCandidateFailure({ stage, message, ...(stage === 'generating' ? { providerFailure: { message } } : {}), ...(install?.failure ? { installFailure: install.failure } : {}) }) }
   return { ...record, ...blindEvidence({ ...record, ...strat[record.label] }), afterReveal: { install, error: record.error, failure: record.failure, canRetryVerification: false, salvageable: false, hasSealedCandidate: candidate.hasSealedCandidate ?? true } }
 }
 // Three and four candidates: C and D are live pages too.
@@ -103,7 +103,10 @@ const states = {
     { label: 'B', stage: 'failed', timings: { preparing: t(1910, 1909), generating: t(1909, 2) }, usage: { kind: 'reported', totalTokens: 257649 }, salvageable: true, error: { stage: 'generating', message: '超出生成时间预算（30 分钟），已停止这个候选' } },
   ] }],
   failed: [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, { label: 'B', stage: 'failed', timings: { preparing: t(60, 59), generating: t(59, 20), sealing: t(20, 19), installing: t(19, 10) }, error: { stage: 'installing', message: '按锁文件 package-lock.json 冻结安装失败。改了依赖就必须同时更新锁文件，AgentCompare 不会换成非冻结安装。\nnpm ERR! `npm ci` can only install packages when your package.json and package-lock.json are in sync.' } }] }],
-  'failed-quota': [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, { label: 'B', stage: 'failed', timings: { preparing: t(60, 59), generating: t(59, 53) }, usage: { kind: 'unknown', reason: 'not reported' }, failureRetention: 'unchanged', error: { stage: 'generating', message: 'ACCOUNT_QUOTA · Insufficient Balance' }, failure: { kind: 'account-quota', stage: 'generating', code: 'ACCOUNT_QUOTA', summary: '所选模型账户额度或余额不足，无法继续生成。', hint: '请先检查所选模型账户的余额或可用额度；若多版共用同一账户，直接重试仍可能同时失败。', retryable: false, sharedAccountWarning: true, technical: 'ACCOUNT_QUOTA · Provider returned HTTP 402 Insufficient Balance' } }] }],
+  'failed-quota': [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, hostFailure('generating', 'ACCOUNT_QUOTA · Provider returned HTTP 402 Insufficient Balance', {
+    label: 'B', timings: { preparing: t(60, 59), generating: t(59, 53) }, usage: { kind: 'unknown', reason: 'not reported' },
+    failureRetention: 'unchanged', hasSealedCandidate: false,
+  })] }],
   'install-failure': [{ ...base, state: 'judging', candidates: [hostFailure('installing', `${networkFailure.summary}。${networkFailure.hint}\n仍使用锁文件 package-lock.json 冻结安装，不改用非冻结安装。\n${networkFailure.diagnostic}`, { label: 'A', timings: { generating: t(70, 20), installing: t(20, 10) }, install: previousVerification.install, canRetryVerification: true, usage: { kind: 'unknown', reason: 'not reported' } }), B] }],
   'seal-failure': [{ ...base, state: 'judging', candidates: [hostFailure('sealing', 'ENOSPC: no space left on device, write work/copy.ts', {
     label: 'A', timings: { preparing: t(891, 889), generating: t(889, 14), sealing: t(14, 2) },

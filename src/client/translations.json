@@ -12516,5 +12516,16 @@
     "Sürüm başına {0} token · {1} sürümde {2}",
     "По {0} токенов · всего {2} на {1} верс.",
     "{0} رمز لكل إصدار · الإجمالي {2} لعدد {1} من الإصدارات"
+  ],
+  "请先检查所选模型账户的余额或可用额度。": [
+    "選択したモデルのアカウントの残高または利用可能な枠を確認してください。",
+    "선택한 모델 계정의 잔액 또는 남은 할당량을 확인하세요.",
+    "Comprueba el saldo o la cuota disponible de la cuenta del modelo seleccionado.",
+    "Verifique o saldo ou a cota disponível na conta do modelo selecionado.",
+    "Vérifiez le solde ou le quota disponible sur le compte du modèle sélectionné.",
+    "Prüfe das Guthaben oder das verfügbare Kontingent des Kontos für das gewählte Modell.",
+    "Seçilen modelin hesabındaki bakiyeyi veya kalan kotayı kontrol edin.",
+    "Проверьте баланс или доступную квоту учётной записи выбранной модели.",
+    "تحقّق من رصيد حساب النموذج المحدد أو الحصة المتبقية."
   ]
 }

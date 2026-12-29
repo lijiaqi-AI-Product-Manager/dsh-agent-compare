@@ -10,6 +10,9 @@ describe('failureGuidance dual-layer model', () => {
     expect(g.code).toBe('ACCOUNT_QUOTA')
     expect(g.codeExplanation).toContain('额度')
     expect(g.sharedAccountWarning).toBe(true)
+    expect(g.nextStep).toContain('余额')
+    expect(g.nextStep).not.toContain('共用同一账户')
+    expect(failureGuidance({ failure: { ...failure, hint: '请联系管理员。' } }).nextStep).toBe('请联系管理员。')
     expect(g.retention).toContain('没有改动')
   })
 

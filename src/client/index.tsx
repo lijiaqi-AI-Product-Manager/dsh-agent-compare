@@ -539,7 +539,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
                 <span>{t("阶段：{0}", { 0: stageLabel })}</span>
                 <span>{t("分类：{0}", { 0: t(guidance.kindLabel) })}</span>
                 {guidance.code && <span>{t("代码：{0}", { 0: guidance.code })}</span>}
-                <CopyButton text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />
+                <CopyButton key={revealed ? 'revealed' : 'blind'} text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />
               </div>
               {techText && <pre className="ac-error-detail" tabIndex={0}>{techText}</pre>}
             </details>

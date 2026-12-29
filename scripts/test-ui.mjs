@@ -1814,6 +1814,26 @@ try {
   await page.locator('.ac-original summary').click()
   check(await page.locator('.ac-original').getByRole('button', { name: '复制诊断' }).isVisible(), 'technical details expose Copy diagnostics button')
 
+  const quotaCard = page.locator('.ac-fail.quota')
+  const copyQuota = quotaCard.getByRole('button', { name: '复制诊断', exact: true })
+  const sharedWarnings = (await quotaCard.innerText()).match(/共用同一账户/g)?.length
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true, value: { writeText: async text => { window.__quotaCopy = text } },
+  }))
+  await copyQuota.click()
+  await quotaCard.getByRole('button', { name: '已复制', exact: true }).waitFor()
+  const safeQuota = await page.evaluate(() => window.__quotaCopy)
+  check(safeQuota.includes('ACCOUNT_QUOTA') && !safeQuota.includes('Insufficient Balance'), 'blind copy keeps the quota code without raw provider details')
+  await page.getByRole('button', { name: '选 A', exact: true }).click()
+  await quotaCard.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  const readyAfterReveal = await copyQuota.isVisible()
+  check(sharedWarnings === 1, 'show the shared-account warning once even with an old combined hint')
+  check(readyAfterReveal, 'the copied state of a blind diagnostic must not describe the revealed details')
+  await copyQuota.click()
+  await page.waitForFunction(() => window.__quotaCopy.includes('Insufficient Balance'))
+  const fullQuota = await page.evaluate(() => window.__quotaCopy)
+  check(fullQuota.includes('Insufficient Balance') && fullQuota !== safeQuota, 're-copy after reveal uses the current diagnostic')
+
   await open('running', '&theme=dark')
   const slowColor = await page.locator('.ac-slow').first().evaluate(el => getComputedStyle(el).color)
   const fg3Color = await page.locator('.ac-root').first().evaluate(el => {
