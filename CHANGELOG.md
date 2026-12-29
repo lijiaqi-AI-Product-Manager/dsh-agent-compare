@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.3.0
+
+- **Plan usage before sending (#253).** Review estimated input for one version and for all versions, then set a per-version token threshold. Split a token allowance or convert an amount using your own highest rate per million tokens. The editor rounds down and saves only the per-version threshold. Change the count or rates and recalculate. Host reports may be delayed or incomplete, so the threshold cannot guarantee a spending cap.
+- **Keep history comparable.** The reference range requires complete results from the same provider and model. Unrevealed picks remain private. While a task runs, progress and usage advance with new events. A missing counter stays unknown.
+- **Understand failures (#245, #260, #267).** The card shows the failed stage, its duration when recorded, the known cause and recovery options. The breakdown includes sealing and omits stages that never began. Before a blind pick, keep identifying installer output out of the card and clipboard. After the reveal, mask common secrets in current and previous logs. Inspect any text before sharing it. Thanks to @guxiyuan0-dot for the regression coverage.
+- **Narrow screens and keyboards.** Enter applies a valid plan without sending the draft. Escape cancels and restores focus. Localized decimals and right-to-left layouts are covered at 320 px.
+- **Installation (#263, #266).** Keep the existing DSH ranges, including 0.4.0-rc.1. Document the complete range, what remains after removal and the 2–6 version workflow. Development now uses Node 26.15.1 with npm 12.2.2.
+
 ## 4.2.0
 
 - **DSH 0.3.0-rc.5 and 0.4.0-alpha.1 through rc.1 (#263).** 0.3.0-rc.5 and 0.4.0-alpha.1 passed the sandbox, install, build and preview checks on Windows, macOS and Linux; 0.4.0-alpha.2, alpha.3 and rc.1 passed them on Windows. On Windows the plugin also loads, opens its settings and creates one session per version on 0.4.0-alpha.1 and rc.1. None was tried in the macOS desktop app or with an external model. Thanks to @HeHeHe-Gu.

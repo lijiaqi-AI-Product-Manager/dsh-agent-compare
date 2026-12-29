@@ -16,6 +16,13 @@ DSH evaluates `engines.dsh` with `includePrerelease: true`. The range `>=0.2.1-r
 
 Admission is separate from executed acceptance. Required Windows/Linux/macOS native runtime checks pin DSH 0.2.1-rc.5, 0.2.2-rc.1, 0.3.0-rc.5, 0.4.0-alpha.1 and 0.4.0-rc.1. Separately named, non-blocking `next host canary` jobs track the next channel. Each run prints the resolved host version and exercises that host's actual compatibility evaluator at the boundaries. Canary failures require investigation and are not passes; these jobs do not establish external-model or final Desktop-shell acceptance. See [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml) for the latest results.
 
+## Listing details for maintainers
+
+- **Description** Compare 2–6 answers, files or live pages from one request in the main DSH conversation. Choose blind or open comparison, review differences, decide what to adopt and revisit previous runs.
+- **Compatibility** Read the full `engines.dsh` string from the released [package.json](../package.json). Preserve every `||` alternative and escape pipes in Markdown tables. Check the selected DSH release’s own Node requirements too.
+- **Local files** Removing the plugin can leave comparison records and working copies on disk. The default location is `~/.dsh/agent-compare`. Check the active folder in the panel, pending edits and any recovery records before [cleaning up copies](copy-cleanup.md#english).
+- **Coexistence** The [configuration patch](../cordis.patch.yml) registers the plugin. Sharing the composer area alone does not establish a conflict. Please include the DSH version, both plugin versions, activation order and reproduction steps in conflict reports.
+
 ## Directory sources
 
 These are the services' published submission mechanisms, checked on 2026-11-04. They are independent community services. Each service owns its listing and recommendation decisions.

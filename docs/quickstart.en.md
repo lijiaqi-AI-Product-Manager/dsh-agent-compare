@@ -17,8 +17,13 @@
 
 ## Check usage before sending
 
-Expand the estimate to see approximate **task text** tokens for one version and for all versions together. The estimate counts roughly four ASCII characters or one other character per token. Context, instructions, tools and output add to usage. The final total and cost are unknown.
+Expand the estimate to see the expected input for each version and for the comparison. It counts the draft and attached conversation at roughly four ASCII characters or one other character per token and adds about 650 tokens per version for instructions. Tools, output and retries add to usage. With at least three completed versions for the same provider and model, the plugin shows the range and median of up to 20 recent local results with complete totals. Unrevealed blind picks stay out of this history.
 
-Under **More settings**, adjust the time limit and **Token threshold per version**. The threshold is off by default. When enabled, it applies separately to each version, including cached tokens. A reported 80% triggers a warning. At the threshold the plugin requests a stop for that version, then checks files already written. A single report can exceed the threshold or arrive after completion. If totals are incomplete, stop manually. The threshold cannot guarantee a spending cap.
+Choose **Adjust token threshold** or open **More settings**. Thresholds are off by default. Set 1,000 to 50,000,000 tokens per version directly or use either converter.
+
+- **Split total tokens**. Splitting 100,000 tokens across three versions sets 33,333 each. One token stays unallocated.
+- **Convert an amount**. Enter your amount and the highest rate per million tokens across all models and token types in the same currency. For example, an amount of 1 at a rate of 5 split across two versions gives 100,000 tokens each. You supply the price. Only the per-version threshold is saved. Recalculate after changing the count, models or rates.
+
+Each version counts cached tokens, warns at 80% and requests a stop at its threshold. Delayed reports can cause overruns. If totals are missing, stop manually. The conversion excludes extra fees. **This cannot cap your bill.**
 
 For stopped previews or interrupted adoption, see [records and recovery](runs-and-recovery.en.md). To reclaim dependency copies, inspect [copy space](copy-cleanup.md#english). See the full guide’s version and compatibility sections for released features and known limitations.

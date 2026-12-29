@@ -61,7 +61,7 @@ Versionen und Stile festlegen → parallel ausführen → ausprobieren und wähl
 
 ## Installation
 
-> **4.2.0** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.2.0 in DSH Web ergänze den Paketnamen um `@4.2.0`
+> **4.3.0** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.3.0 in DSH Web ergänze den Paketnamen um `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -77,7 +77,7 @@ npm view dsh-agent-compare version
 
 Die folgenden Befehle gelten für ein selbst verwaltetes DSH-Web-Profil. Das Profil `desktop` wird von der Desktop-App verwaltet; verwenden Sie deren Plugin-Seite.
 
-Entwicklungsgrundlage sind Node 26.13.0 und npm 12.2.2. Die aktuellen Prüfungen verwenden das offizielle DSH-Paket 0.2.1-rc.5 / 0.2.2-rc.1. Ermittle den Namen deines vorhandenen DSH-Profils.
+Entwicklungsgrundlage sind Node 26.15.1 und npm 12.2.2. Die aktuellen Prüfungen verwenden das offizielle DSH-Paket 0.2.1-rc.5 / 0.2.2-rc.1. Ermittle den Namen deines vorhandenen DSH-Profils.
 
 Installiere das npm-Paket im voreingestellten Web-Profil. Das npm-Badge zeigt den Veröffentlichungsstatus:
 
@@ -104,7 +104,7 @@ npm pack
 Der Befehl installiert das Archiv im Web-Profil `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -274,6 +274,8 @@ Die [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions
 <a id="whats-new"></a>
 
 ## Neuerungen nach Version
+
+**4.3.0** · Vor dem Senden können Sie Tokens gleichmäßig auf die Varianten verteilen oder den Schwellenwert aus einem Betrag und dem höchsten Tarif berechnen. Gespeichert wird nur der Wert pro Variante. Die Rechnung kann höher ausfallen. Bei Fehlern sehen Sie Schritt, erfasste Dauer, bekannte Ursache und mögliche Maßnahmen. Vor der Auswahl können Sie die Kurzdiagnose kopieren, danach das Installationsprotokoll lesen.
 
 **4.2.0** · Unterstützt DSH 0.3.0-rc.5 und 0.4.0-alpha.1 – rc.1. Behebt die nicht lesbare Modellliste beim Vergleich verschiedener Modelle unter DSH 0.3. Fehlt Git, werden Ursache und Installation genannt, danach wird automatisch erneut geprüft. Die aufgeklappte Schätzung zeigt die Kontextgröße des aktuellen Modells und die bisherige Nutzungsspanne auf diesem Computer; DSH nennt noch keine Preise, daher werden keine Kosten geschätzt. Kopierte Diagnosen verdecken gängige Schlüssel und deinen Benutzernamen; lies sie vor dem Veröffentlichen trotzdem durch.
 

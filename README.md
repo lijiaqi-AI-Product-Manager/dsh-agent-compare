@@ -65,7 +65,7 @@
 
 ## 安装
 
-> **4.2.0** · 默认安装 npm 上的最新稳定版。需要固定 4.2.0 时，请在下方 Web 安装命令的包名后加上 `@4.2.0`
+> **4.3.0** · 默认安装 npm 上的最新稳定版。需要固定 4.3.0 时，请在下方 Web 安装命令的包名后加上 `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -109,7 +109,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -122,7 +122,14 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 
 ### 发送前看用量
 
-发送前会分项估算输入下限（需求文字 + 附带主对话上下文 + 固定系统提示基线，约 4 个 ASCII 字符或 1 个其他字符计 1 token），并按版本数合计；多模型模式下同步展示宿主提供的真实上下文窗口与单价（未提供时明确标注，不编造价格）。宿主支持用量控制时，可在「更多设置」选择预设或输入自定义每版 token 阈值（`1,000–50,000,000`），运行时显示实时进度条并在 80%/100% 提醒。上报延迟可能超出阈值，缺少总量时无法自动停止。它不能保证费用上限。
+展开估算行，可以看到每版和全部版本的预计输入量。插件按约 4 个 ASCII 字符或 1 个其他字符计 1 token，再加上每版约 650 tokens 的系统提示。计算包含将要附带的对话上下文。工具调用、输出和重试会增加用量。同一服务商和模型在本机有至少 3 个完成且用量完整的版本时，还会显示最近最多 20 个版本的范围和中位数。盲选尚未揭晓的结果不计入参考。
+
+点「调整用量阈值」，或在「更多设置」里选择**每版 token 阈值**。默认关闭，可直接设置每版 1,000 至 50,000,000 tokens，也可以按下列方法换算。
+
+- **按总量均分**。总量 100,000 tokens 分给 3 版，每版 33,333，余下 1 个不分配。
+- **按金额换算**。输入总金额和所有候选模型各类 token 中的最高单价，单位是每百万 tokens，币种保持一致。假设总金额为 1，最高单价为 5，比较 2 版，每版阈值为 100,000 tokens。价格由你提供，插件只保存每版阈值。改变版本数、模型或价格后请重新换算。
+
+计数包含缓存。每版达到 80% 时提醒，达到阈值时请求停止该版。宿主延迟上报时可能超出，缺少总量时需要手动停止。额外收费不在换算范围内。**阈值无法保证账单上限。**
 
 界面可选 11 种语言，缺失译文回退到英文。服务返回的诊断保留原文。除非你明确指定其他语言，插件会要求每版按需求语言回复和总结，切换界面语言不会改写历史内容。
 
@@ -397,7 +404,7 @@ DSH 宿主没有提供会话创建接口（`ctx.agents.create`）时，会退回
 | DSH next 通道 | 独立 Windows／Linux／macOS 原生运行 canary，记录实际版本；状态见 [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)，不等同于完整模型交付验收 |
 | macOS | 当前源码增加原生完整回归、Chromium 界面、真实 DSH 与包管理器检查；Safari 实时比较另见 [#115](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/115)，不能用 Chromium 结果代替 |
 | 1.2.0 验收基线 | Windows／Linux／macOS 固定 DSH 0.2.1-rc.5 与 0.2.2-rc.1；Playwright 1.65.0、Vite 8.3.6、pnpm 12.18.0，具体通过项与限制见执行矩阵及本次 CI |
-| Node | 26.13.0 为主开发基线；22／24 维护线的最新补丁版也纳入 CI 兼容检查 |
+| Node | 26.15.1 为主开发基线；22／24 维护线的最新补丁版也纳入 CI 兼容检查 |
 | 项目类型 | 回答、文件与网页；普通文件夹、仓库子目录、Vite、非 Vite Node 项目和静态网页。按内容比较不代表执行了任意语言的测试。包管理器的完整通过项与已知限制见[执行矩阵](docs/package-managers.md) |
 
 <a id="verified-maintained-through-current-ci-and-the-cases-below"></a>
@@ -467,7 +474,7 @@ npm run test:runtime
 
 ### 开发
 
-使用 Node 26.13.0（`.nvmrc`）与 npm 12.2.2。编译和测试基线为 TypeScript 7、React 19.3、Vitest 5；分发的客户端复用 DSH 提供的 React 运行时。
+使用 Node 26.15.1（`.nvmrc`）与 npm 12.2.2。编译和测试基线为 TypeScript 7、React 19.3、Vitest 5；分发的客户端复用 DSH 提供的 React 运行时。
 
 ```bash
 npm ci && npm run typecheck && npm test
@@ -489,6 +496,8 @@ node scripts/preview-ui.mjs
 <a id="whats-new"></a>
 
 ## 版本更新
+
+**4.3.0** · 发送前可以按总 tokens 均分，或用自己提供的总金额和最高单价换算每版阈值。只保存每版阈值，无法保证费用上限。失败卡片会列出阶段、已知原因、该阶段耗时和可用操作。盲选时可复制不含原始安装日志的诊断，揭晓后可检查详细记录。
 
 **4.2.0** · 支持 DSH 0.3.0-rc.5 与 0.4.0-alpha.1 – rc.1。修复「不同模型」在 DSH 0.3 上读不到模型列表。找不到 Git 时直接说明原因与安装方法，装好后自动重新检查。展开用量估算可看到当前模型的上下文大小，以及本机以往版本的用量范围；DSH 目前不提供单价，因此不估算费用。复制的诊断会遮掉常见密钥与用户名，公开前仍请自己看一遍。
 
