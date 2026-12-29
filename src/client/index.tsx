@@ -515,7 +515,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         ].filter(Boolean).join('\n')
         return (
         <div className={`ac-fail${c.stage === 'interrupted' ? ' interrupted' : ''}${c.failure?.kind === 'account-quota' ? ' quota' : ''}`}>
-          <div className="ac-fail-head">
+          <div className="ac-fail-head" role={c.failure?.kind === 'token-budget' ? 'status' : undefined}>
             {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
             <b>{stageHeading ? t("{0}失败", { 0: stageLabel }) : stageTitle}</b>
             {(c.failure || c.install?.failure) && <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>}

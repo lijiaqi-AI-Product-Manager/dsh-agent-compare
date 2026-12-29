@@ -1807,6 +1807,31 @@ try {
 
   await open('failed')
   check(await page.locator('.ac-fail-kind').count() === 0, 'legacy failures without structured facts omit redundant 原因待确认 badge')
+  for (const theme of ['light', 'dark']) {
+    await open('budget-alerts', `&theme=${theme}`)
+    // Real hosts can use a bright yellow or red for status icons. Body text
+    // must continue to use a readable foreground in either scheme.
+    const tones = await page.locator('.ac-card .ac-budget-alert').evaluateAll((alerts, theme) => {
+      const expected = theme === 'light' ? 'rgb(30, 47, 75)' : 'rgb(236, 238, 242)'
+      return alerts.map(alert => {
+        const root = alert.closest('.ac-root')
+        root.style.setProperty('--ac-warn', '#ffa51f')
+        root.style.setProperty('--ac-err', '#ec1313')
+        const style = getComputedStyle(alert)
+        return { readable: style.color === expected, text: alert.innerText, accent: style.borderInlineStartColor }
+      })
+    }, theme)
+    check(tones.length === 2 && tones.every(tone => tone.readable), 'warnings use a readable foreground in ' + theme)
+    check(tones[0].text.includes('80%') && tones[1].text.includes('最终用量') && tones[0].accent !== tones[1].accent, 'near and final warnings stay distinct without revealing counts')
+    await open('budget-stopped', `&theme=${theme}`)
+    const stopped = page.locator('.ac-card[data-label="B"]')
+    check(await stopped.locator('.ac-fail-head[role="status"]').isVisible() && (await stopped.innerText()).split('请求停止').length === 2 && !((await stopped.innerText()).includes('5,400')),
+      'one stop explanation in the blind card')
+    await page.getByRole('button', { name: '选 A', exact: true }).click()
+    await stopped.getByText('已报告 5,400 / 5,000 tokens', { exact: true }).waitFor()
+    check((await stopped.innerText()).split('请求停止').length === 2, 'the revealed card adds the counter without a second stop message')
+  }
+
   await open('failed-quota')
   check(await page.locator('.ac-fail.quota').count() === 1, 'structured quota failure renders quota card class')
   check((await page.locator('.ac-fail-code').innerText()).trim() === 'ACCOUNT_QUOTA', 'quota failure displays ACCOUNT_QUOTA code')

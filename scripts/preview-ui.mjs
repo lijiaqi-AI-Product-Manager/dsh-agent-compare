@@ -51,8 +51,14 @@ const strat = { A: { strategy: { id: 'conservative', title: '稳妥 · Conservat
 // A failed version as the host sends it: masked by the host's own rules before the pick, complete after it.
 const hostFailure = (stage, message, candidate) => {
   const { install } = candidate
-  const record = { ...candidate, stage: 'failed', error: { stage, message }, failure: classifyCandidateFailure({ stage, message, ...(stage === 'generating' ? { providerFailure: { message } } : {}), ...(install?.failure ? { installFailure: install.failure } : {}) }) }
-  return { ...record, ...blindEvidence({ ...record, ...strat[record.label] }), afterReveal: { install, error: record.error, failure: record.failure, canRetryVerification: false, salvageable: false, hasSealedCandidate: candidate.hasSealedCandidate ?? true } }
+  const generationEnded = candidate.generation?.ended
+  const failure = classifyCandidateFailure({
+    stage, message, generationEnded,
+    ...(stage === 'generating' && !generationEnded ? { providerFailure: { message } } : {}),
+    ...(install?.failure ? { installFailure: install.failure } : {}),
+  })
+  const record = { ...candidate, stage: 'failed', error: { stage, message }, failure }
+  return { ...record, usage: undefined, ...blindEvidence({ ...record, ...strat[record.label] }), afterReveal: { install, usage: candidate.usage, error: record.error, failure: record.failure, canRetryVerification: false, salvageable: false, hasSealedCandidate: candidate.hasSealedCandidate ?? true } }
 }
 // Three and four candidates: C and D are live pages too.
 const C = { ...A, label: 'C', previewUrl: 'http://127.0.0.1:4318/c', patchStats: { files: 2, insertions: 31, deletions: 12, binary: 0 }, usage: { kind: 'reported', totalTokens: 39120 } }
@@ -103,6 +109,17 @@ const states = {
     { label: 'B', stage: 'failed', timings: { preparing: t(1910, 1909), generating: t(1909, 2) }, usage: { kind: 'reported', totalTokens: 257649 }, salvageable: true, error: { stage: 'generating', message: '超出生成时间预算（30 分钟），已停止这个候选' } },
   ] }],
   failed: [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, { label: 'B', stage: 'failed', timings: { preparing: t(60, 59), generating: t(59, 20), sealing: t(20, 19), installing: t(19, 10) }, error: { stage: 'installing', message: '按锁文件 package-lock.json 冻结安装失败。改了依赖就必须同时更新锁文件，AgentCompare 不会换成非冻结安装。\nnpm ERR! `npm ci` can only install packages when your package.json and package-lock.json are in sync.' } }] }],
+  'budget-alerts': [{ ...base, state: 'running', budget: { tokenBudget: 5000 }, candidates: [
+    { label: 'A', stage: 'generating', timings: { generating: t(5) }, progress: { steps: 1, lastActivityAt: now }, tokenStatus: 'near' },
+    { ...folderAnswer, label: 'B', tokenStatus: 'reached', usage: undefined },
+  ] }],
+  'budget-stopped': [{ ...base, state: 'judging', budget: { tokenBudget: 5000 }, candidates: [
+    folderAnswer,
+    hostFailure('generating', '已达每版 token 阈值，停止时没有文件改动。', {
+      label: 'B', timings: { generating: t(12, 1) }, generation: { ended: 'token-budget' }, tokenStatus: 'reached',
+      usage: { kind: 'reported', totalTokens: 5400 }, failureRetention: 'unchanged', hasSealedCandidate: false,
+    }),
+  ] }],
   'failed-quota': [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, hostFailure('generating', 'ACCOUNT_QUOTA · Provider returned HTTP 402 Insufficient Balance', {
     label: 'B', timings: { preparing: t(60, 59), generating: t(59, 53) }, usage: { kind: 'unknown', reason: 'not reported' },
     failureRetention: 'unchanged', hasSealedCandidate: false,

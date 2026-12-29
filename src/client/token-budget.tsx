@@ -266,7 +266,11 @@ export function TokenNotice({ candidate, limit }: { candidate: Cand; limit?: num
       ? candidate.usage.totalTokens
       : undefined
   const ratio = limit && reported !== undefined ? Math.min(1, Math.max(0, reported / limit)) : undefined
-  const message = candidate.generation?.ended === 'token-budget' ? t('已达每版 token 阈值，已请求停止。')
+  // An empty stopped version already explains the stop in its failure card.
+  // Keep the meter after reveal and the status when there is work to review.
+  const explained = candidate.stage === 'failed' && candidate.error && candidate.failure?.kind === 'token-budget'
+  const message = explained ? undefined
+    : candidate.generation?.ended === 'token-budget' ? t('已达每版 token 阈值，已请求停止。')
     : candidate.tokenStatus === 'near' ? t('已用至少 80% 的每版 token 阈值。')
     : candidate.tokenStatus === 'reached' ? t('最终用量达到或超过 token 阈值。')
     : candidate.tokenStatus === 'unknown' ? candidate.stage === 'generating' ? t('缺少完整用量，无法按 token 自动停止。') : t('已报告的用量不完整。')

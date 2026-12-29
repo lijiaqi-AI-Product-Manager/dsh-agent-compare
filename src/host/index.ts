@@ -170,8 +170,14 @@ class UsageCounter {
       && (u.reasoningTokens === undefined || (valid(u.reasoningTokens) && valid(u.outputTokens) && u.reasoningTokens <= u.outputTokens))
     const total = u.totalTokens === undefined && complete ? known : u.totalTokens
     const totalTokens = consistent && valid(total) && (complete ? total === known : total >= known) ? total : undefined
+    // DSH can fill every counter with zero when a stream omitted usage.
+    // A reply or tool call took tokens. One unmetered step makes the whole
+    // run incomplete, even if a later step supplies a positive total.
+    const content = event.type === 'assistant/message' ? event.data?.message?.content : undefined
+    const placeholder = totalTokens === 0 && Array.isArray(content)
+      && content.some(block => block && (block.type !== 'text' || block.text?.length))
     for (const key of counters) {
-      const n = key === 'totalTokens' ? totalTokens : u[key]
+      const n = placeholder ? undefined : key === 'totalTokens' ? totalTokens : u[key]
       const prior = this.started ? this.sum[key] : 0
       if (prior !== undefined && valid(n) && valid(prior + n)) this.sum[key] = prior + n
       else delete this.sum[key]

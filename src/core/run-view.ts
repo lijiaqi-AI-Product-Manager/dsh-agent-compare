@@ -176,12 +176,21 @@ export interface PublicCandidate {
 }
 
 /** Blind mode may indicate a threshold crossing, never the model's token count. */
-function tokenStatusOf(candidate: Candidate, limit: number | undefined): PublicCandidate['tokenStatus'] {
+// Older records may contain a zero-filled host counter alongside the actual
+// answer. Keep the stored evidence intact and avoid displaying a free reply.
+function displayedUsage(candidate: Candidate): Usage | undefined {
+  const usage = candidate.usage
+  return usage?.kind === 'reported' && usage.totalTokens === 0 && candidate.summary?.trim()
+    ? { kind: 'unknown', reason: 'the host reported zero tokens for a non-empty reply' }
+    : usage
+}
+
+function tokenStatusOf(candidate: Candidate, limit: number | undefined, usage: Usage | undefined): PublicCandidate['tokenStatus'] {
   if (limit === undefined) return
   if (candidate.generation?.ended === 'token-budget') return 'reached'
   const running = candidate.stage === 'generating'
-  const total = running ? candidate.progress?.tokens : candidate.usage?.kind === 'reported' ? candidate.usage.totalTokens : undefined
-  if (total === undefined) return candidate.progress?.incompleteUsage || candidate.usage !== undefined ? 'unknown' : undefined
+  const total = running ? candidate.progress?.tokens : usage?.kind === 'reported' ? usage.totalTokens : undefined
+  if (total === undefined) return candidate.progress?.incompleteUsage || usage !== undefined ? 'unknown' : undefined
   if (total >= limit) return 'reached'
   if (running && total >= limit * 0.8) return 'near'
 }
@@ -241,7 +250,8 @@ export function publicView(r: RunRecord): PublicRun {
       },
     }),
     candidates: candidates.map((candidate) => {
-      const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget)
+      const usage = displayedUsage(candidate)
+      const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget, usage)
       const retention = failureRetention(candidate)
       const sealed = r.copiesReleasedAt === undefined && hasSealedCopy(candidate)
       const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate, allFailed, r.mode) }
@@ -282,7 +292,7 @@ export function publicView(r: RunRecord): PublicRun {
       ...(c.error === undefined ? {} : { error: shownError(c.error) }),
       ...(c.failure === undefined ? {} : { failure: shownFailure(c.failure) }),
       ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
-      ...(!revealed || c.usage === undefined ? {} : { usage: c.usage }),
+      ...(!revealed || usage === undefined ? {} : { usage }),
       ...(revealed ? { strategy: c.strategy, route: c.route, ...(c.actualRoute ? { actualRoute: c.actualRoute } : {}), ...(c.summary === undefined ? {} : { summary: c.summary }) } : {}),
       }
     }),

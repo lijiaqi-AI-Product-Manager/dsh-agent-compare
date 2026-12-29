@@ -136,8 +136,9 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-budget-models{margin:6px 0 4px;padding-inline-start:18px}
 .ac-budget-models li{margin:2px 0}
 .ac-budget-alert{display:flex;flex-direction:column;gap:4px;margin-top:4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--ac-fg) 5%,transparent)}
-.ac-budget-alert.near{background:color-mix(in srgb,var(--ac-warn) 10%,transparent);color:var(--ac-warn)}
-.ac-budget-alert.reached{background:color-mix(in srgb,var(--ac-err) 10%,transparent);color:var(--ac-err)}
+.ac-budget-alert.near{--ac-budget-tone:var(--ac-warn)}
+.ac-budget-alert.reached{--ac-budget-tone:var(--ac-err)}
+.ac-root .ac-budget-alert:is(.near,.reached){background:color-mix(in srgb,var(--ac-budget-tone) 10%,transparent);border-inline-start:3px solid var(--ac-budget-tone);color:var(--dsw-alias-label-primary,var(--ac-reading-ink))}
 .ac-budget-meter{height:4px;border-radius:999px;background:color-mix(in srgb,currentColor 16%,transparent);overflow:hidden}
 .ac-budget-meter>span{display:block;height:100%;border-radius:999px;background:currentColor;transition:width .24s ease}
 .ac-install-log{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--ds-font-family-code,ui-monospace,monospace);font-size:11px}
