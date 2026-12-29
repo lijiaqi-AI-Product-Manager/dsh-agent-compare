@@ -15,7 +15,7 @@ import { CSS } from './styles.js'
 import { readApiResponse } from './api-response.js'
 import { modelListResponse, setupResponse } from './setup-response.js'
 import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem, ModelUsage } from './model.js'
-import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
+import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, stageTime, StageTimes, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
 import { LanguageControl, Diagnostic } from './language.js'
 import { runIdFromToolResult } from './tool-result.js'
@@ -487,6 +487,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         })
         const failedStage = c.error?.stage ?? c.failure?.stage ?? c.stage
         const stageLabel = t(ERROR_STAGE[failedStage] ?? STAGE_TEXT[failedStage] ?? failedStage)
+        const failureTime = stageTime(c, failedStage)
         const stageTitle = c.install?.failure?.summary
           ? t(c.install.failure.summary)
           : c.failure?.summary
@@ -519,7 +520,8 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
             {(c.failure || c.install?.failure) && <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>}
             {guidance.code && <code className="ac-fail-code">{guidance.code}</code>}
           </div>
-          {!stageHeading && (c.failure || c.install?.failure) && <div className="ac-meta ac-fail-stage">{t("阶段：{0}", { 0: stageLabel })}</div>}
+          {failureTime && <div className="ac-meta ac-fail-duration">{t("阶段耗时：")}{failureTime}</div>}
+          {!failureTime && !stageHeading && (c.failure || c.install?.failure) && <div className="ac-meta ac-fail-stage">{t("阶段：{0}", { 0: stageLabel })}</div>}
           {explanation && <p className="ac-meta ac-fail-code-hint">{explanation}</p>}
           {hiddenLog ? <p>{t('揭晓后可查看原始错误。')}</p>
             : closedRetry ? <p>{t('本次不能重新验收。解决问题后可开始新的比较。')}</p>
@@ -567,7 +569,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         {c.execution && <div className="ac-meta">{t("项目命令：")}{c.execution.enforcement === 'full' ? t("宿主报告完整文件写入约束") : c.execution.enforcement === 'partial' ? t("宿主报告部分文件写入约束") : t("约束完整性未知")}{t("。不包含文件读取与网络隔离。")}</div>}
         {c.install?.runtime && <div className="ac-meta">{t("验收宿主 Node ")}{c.install.runtime.hostNode} · {c.install.runtime.platform} · {c.install.runtime.packageManager} {c.install.runtime.packageManagerVersion ?? t("版本未记录")}</div>}
         {revealed && <WindowsProcessEvidence value={c.install?.runtime?.windowsProcessCompat} failed={c.stage === 'failed'} />}
-        {revealed && <div className="ac-meta">{t("阶段耗时：")}{(['preparing', 'generating', 'installing', 'verifying', 'previewing'] as const).map(stage => { const timing = c.timings[stage]; return `${t(STAGE_TEXT[stage])} ${timing?.endedAt === undefined ? t("未完整记录") : fmt(Math.max(0, timing.endedAt - timing.startedAt))}` }).join(' · ')}{t("。各阶段包含相应宿主开销，不等于纯模型等待。")}</div>}
+        {revealed && <StageTimes c={c} />}
         {revealed && (c.patchStats || usage) && (
           <div className="ac-meta">
             {c.patchStats ? t("{0} 个文件 · +{1} −{2}{3}", { 0: c.patchStats.files, 1: c.patchStats.insertions, 2: c.patchStats.deletions, 3: c.patchStats.binary ? t(" · {0} 个二进制", { 0: c.patchStats.binary }) : '' }) : ''}
