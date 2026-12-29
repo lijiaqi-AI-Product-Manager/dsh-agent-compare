@@ -105,6 +105,7 @@ export interface Run {
   conversationContext?: { mode: 'recent' | 'selected'; messages: number; chars: number; truncated: boolean; text: string }
   /** Whether the owning conversation's log holds this comparison's current result. */
   conversationMemory?: 'synced' | 'next-message'
+  unsavedResult?: boolean
   task: string
   state: string
   mode: 'same-model' | 'cross-model'

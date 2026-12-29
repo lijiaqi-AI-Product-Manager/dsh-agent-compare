@@ -148,6 +148,22 @@ describe('usage controls and six-way plans', () => {
     expect(parsePreferences(defaultPreferences()).tokenBudget).toBeUndefined()
   })
 
+  it('displays old zero-filled usage on a non-empty answer as unknown without rewriting the record', () => {
+    const run = withCandidates(2, { state: 'judging', budget: { generationMs: 30_000, tokenBudget: 5000 } })
+    const c = run.candidates[0]!
+    c.stage = 'ready'
+    c.result = 'answer'
+    c.summary = 'This answer has content.'
+    c.usage = { kind: 'reported', inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+    const before = JSON.stringify(run)
+    const blind = publicView(run).candidates[0]!
+    expect(blind.tokenStatus).toBe('unknown')
+    expect(blind.usage).toBeUndefined()
+    const open = publicView({ ...run, blind: false }).candidates[0]!
+    expect(open.usage?.kind).toBe('unknown')
+    expect(JSON.stringify(run)).toBe(before)
+  })
+
   it('marks threshold progress on blind candidates without sending counters or model names', () => {
     const run = withCandidates(6, { budget: { generationMs: 30_000, tokenBudget: 100 } })
     run.candidates.forEach((c, i) => {

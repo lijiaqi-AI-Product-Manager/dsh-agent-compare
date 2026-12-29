@@ -21,6 +21,10 @@ describe('classifyProviderFailure (#245)', () => {
     ['HTTP 402 Payment Required', 'account-quota', 'HTTP_402'],
     ['rate_limit_exceeded: TPM limit reached', 'rate-limit', 'RATE_LIMIT'],
     ['HTTP 429 Too Many Requests', 'rate-limit', 'HTTP_429'],
+    ['HTTP/1.1 429', 'rate-limit', 'HTTP_429'],
+    ['{"statusCode": 403}', 'auth', 'HTTP_403'],
+    ['status=402', 'account-quota', 'HTTP_402'],
+    ['503 Service Unavailable', 'network', 'HTTP_503'],
     ['invalid_api_key: check key', 'auth', 'INVALID_API_KEY'],
     ['HTTP 401 unauthorized', 'auth', 'HTTP_401'],
     ['HTTP 403 forbidden', 'auth', 'HTTP_403'],
@@ -33,6 +37,42 @@ describe('classifyProviderFailure (#245)', () => {
     const fact = classifyProviderFailure({ message: raw, raw })
     expect(fact.kind).toBe(expectedKind)
     expect(fact.code).toBe(expectedCode)
+  })
+
+  it.each([
+    ['账户余额不足，请充值。', 'account-quota'],
+    ['额度不足', 'account-quota'],
+    ['请求过于频繁，请稍后重试。', 'rate-limit'],
+    ['已达到服务频率限制。', 'rate-limit'],
+    ['认证失败，请检查设置。', 'auth'],
+    ['模型密钥无效', 'auth'],
+    ['无权访问此模型', 'auth'],
+    ['当前会话上下文过长，请删除部分消息。', 'context-limit'],
+    ['上下文长度超限。', 'context-limit'],
+    ['输入超过模型上下文窗口上限', 'context-limit'],
+    ['服务暂时不可用，请稍后重试。', 'network'],
+    ['网络连接超时。', 'network'],
+  ])('recognises provider messages without ASCII word boundaries: %s', (message, kind) => {
+    const fact = classifyProviderFailure({ message })
+    expect(fact.kind).toBe(kind)
+    expect(fact.code).toBeUndefined()
+  })
+
+  it.each([
+    ['402', 'account-quota', 'HTTP_402'],
+    ['HTTP_429', 'rate-limit', 'HTTP_429'],
+    ['HTTP_403', 'auth', 'HTTP_403'],
+    ['401', 'auth', 'HTTP_401'],
+    ['HTTP_503', 'network', 'HTTP_503'],
+  ])('understands a structured HTTP status %s without error text', (code, kind, expectedCode) => {
+    expect(classifyProviderFailure({ code })).toMatchObject({ kind, code: expectedCode })
+  })
+
+  it('does not invent an HTTP status from incidental numbers or cross sentence boundaries', () => {
+    expect(classifyProviderFailure({ message: '认证失败，请求编号 401' }).code).toBeUndefined()
+    expect(classifyProviderFailure({ message: 'Insufficient balance, request 402.' }).code).toBeUndefined()
+    expect(classifyProviderFailure({ message: '上下文检查成功。稍后发现文件名过长。' }).kind).toBe('model-error')
+    expect(classifyProviderFailure({ message: '已成功连接。处理数据时发生未知问题。' }).kind).toBe('model-error')
   })
 
   it('falls back to model-error and redacts secrets, JSON-quoted values, JWTs, query params, and user paths', () => {

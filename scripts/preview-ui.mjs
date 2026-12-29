@@ -12,6 +12,8 @@ import os from 'node:os'
 import { RunStore } from '../lib/core/run-store.js'
 import { PreferencesStore } from '../lib/host/preferences.js'
 import { GIT_MISSING } from '../lib/core/git.js'
+import { blindEvidence } from '../lib/core/blind-view.js'
+import { classifyCandidateFailure } from '../lib/core/candidate-failure.js'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
@@ -46,6 +48,18 @@ const greetings = [
 ].map(([label, answer]) => ({ label, stage: 'ready', result: 'answer', answer, timings: { preparing: t(9, 8), generating: t(8, 3), sealing: t(3, 2) }, generation: { ended: 'completed' }, verdict: { eligible: true, reasons: [], warnings: [] }, checks: [], hasScreenshot: false, usage: { kind: 'reported', totalTokens: 1280 } }))
 const folderFiles = { label: 'B', stage: 'ready', result: 'files', resultFiles: ['README.md', 'count_words.py'], timings: done, verdict: { eligible: true, reasons: [], warnings: [] }, checks: [], hasScreenshot: false }
 const strat = { A: { strategy: { id: 'conservative', title: '稳妥 · Conservative' }, actualRoute: { provider: 'deepseek', model: 'deepseek-chat' }, summary: '在现有列表上方加了搜索框、分类按钮和清空按钮，沿用原有样式；手机上筛选区换行。' }, B: { strategy: { id: 'bold', title: '大胆 · Bold' }, actualRoute: { provider: 'deepseek', model: 'deepseek-chat' }, summary: '重做了列表顶部：分类改为可横向滚动的标签，搜索框吸顶。' }, C: { strategy: { id: 'minimal', title: '极简 · Minimal' }, actualRoute: { provider: 'deepseek', model: 'deepseek-chat' }, summary: '只保留搜索框和一个清空链接，分类收进下拉框。' }, D: { strategy: { id: 'vibrant', title: '活力 · Vibrant' }, actualRoute: { provider: 'deepseek', model: 'deepseek-chat' }, summary: '用彩色分类标签和轻微的弹跳反馈，搜索框带动画占位。' } }
+// A failed version as the host sends it: masked by the host's own rules before the pick, complete after it.
+const hostFailure = (stage, message, candidate) => {
+  const { install } = candidate
+  const generationEnded = candidate.generation?.ended
+  const failure = classifyCandidateFailure({
+    stage, message, generationEnded,
+    ...(stage === 'generating' && !generationEnded ? { providerFailure: { message } } : {}),
+    ...(install?.failure ? { installFailure: install.failure } : {}),
+  })
+  const record = { ...candidate, stage: 'failed', error: { stage, message }, failure }
+  return { ...record, usage: undefined, ...blindEvidence({ ...record, ...strat[record.label] }), afterReveal: { install, usage: candidate.usage, error: record.error, failure: record.failure, canRetryVerification: false, salvageable: false, hasSealedCandidate: candidate.hasSealedCandidate ?? true } }
+}
 // Three and four candidates: C and D are live pages too.
 const C = { ...A, label: 'C', previewUrl: 'http://127.0.0.1:4318/c', patchStats: { files: 2, insertions: 31, deletions: 12, binary: 0 }, usage: { kind: 'reported', totalTokens: 39120 } }
 const D = { ...A, label: 'D', previewUrl: 'http://127.0.0.1:4318/d', patchStats: { files: 4, insertions: 160, deletions: 20, binary: 0 }, usage: { kind: 'reported', totalTokens: 80211 } }
@@ -95,10 +109,30 @@ const states = {
     { label: 'B', stage: 'failed', timings: { preparing: t(1910, 1909), generating: t(1909, 2) }, usage: { kind: 'reported', totalTokens: 257649 }, salvageable: true, error: { stage: 'generating', message: '超出生成时间预算（30 分钟），已停止这个候选' } },
   ] }],
   failed: [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, { label: 'B', stage: 'failed', timings: { preparing: t(60, 59), generating: t(59, 20), sealing: t(20, 19), installing: t(19, 10) }, error: { stage: 'installing', message: '按锁文件 package-lock.json 冻结安装失败。改了依赖就必须同时更新锁文件，AgentCompare 不会换成非冻结安装。\nnpm ERR! `npm ci` can only install packages when your package.json and package-lock.json are in sync.' } }] }],
-  'failed-quota': [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, { label: 'B', stage: 'failed', timings: { preparing: t(60, 59), generating: t(59, 53) }, usage: { kind: 'unknown', reason: 'not reported' }, failureRetention: 'unchanged', error: { stage: 'generating', message: 'ACCOUNT_QUOTA · Insufficient Balance' }, failure: { kind: 'account-quota', stage: 'generating', code: 'ACCOUNT_QUOTA', summary: '所选模型账户额度或余额不足，无法继续生成。', hint: '请先检查所选模型账户的余额或可用额度；若多版共用同一账户，直接重试仍可能同时失败。', retryable: false, sharedAccountWarning: true, technical: 'ACCOUNT_QUOTA · Provider returned HTTP 402 Insufficient Balance' } }] }],
-  'install-failure': [{ ...base, state: 'judging', candidates: [{ label: 'A', stage: 'failed', timings: { generating: t(70, 20), installing: t(20, 10) }, install: previousVerification.install, error: { stage: 'installing', message: networkFailure.summary }, canRetryVerification: true, usage: { kind: 'unknown', reason: 'not reported' } }, B] }],
+  'budget-alerts': [{ ...base, state: 'running', budget: { tokenBudget: 5000 }, candidates: [
+    { label: 'A', stage: 'generating', timings: { generating: t(5) }, progress: { steps: 1, lastActivityAt: now }, tokenStatus: 'near' },
+    { ...folderAnswer, label: 'B', tokenStatus: 'reached', usage: undefined },
+  ] }],
+  'budget-stopped': [{ ...base, state: 'judging', budget: { tokenBudget: 5000 }, candidates: [
+    folderAnswer,
+    hostFailure('generating', '已达每版 token 阈值，停止时没有文件改动。', {
+      label: 'B', timings: { generating: t(12, 1) }, generation: { ended: 'token-budget' }, tokenStatus: 'reached',
+      usage: { kind: 'reported', totalTokens: 5400 }, failureRetention: 'unchanged', hasSealedCandidate: false,
+    }),
+  ] }],
+  'failed-quota': [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, hostFailure('generating', 'ACCOUNT_QUOTA · Provider returned HTTP 402 Insufficient Balance', {
+    label: 'B', timings: { preparing: t(60, 59), generating: t(59, 53) }, usage: { kind: 'unknown', reason: 'not reported' },
+    failureRetention: 'unchanged', hasSealedCandidate: false,
+  })] }],
+  'install-failure': [{ ...base, state: 'judging', candidates: [hostFailure('installing', `${networkFailure.summary}。${networkFailure.hint}\n仍使用锁文件 package-lock.json 冻结安装，不改用非冻结安装。\n${networkFailure.diagnostic}`, { label: 'A', timings: { generating: t(70, 20), installing: t(20, 10) }, install: previousVerification.install, canRetryVerification: true, usage: { kind: 'unknown', reason: 'not reported' } }), B] }],
+  'seal-failure': [{ ...base, state: 'judging', candidates: [hostFailure('sealing', 'ENOSPC: no space left on device, write work/copy.ts', {
+    label: 'A', timings: { preparing: t(891, 889), generating: t(889, 14), sealing: t(14, 2) },
+    salvageable: true, canRetryVerification: false, hasSealedCandidate: false, usage: { kind: 'unknown', reason: 'not reported' },
+  }), B] }],
+  'unknown-failure': [{ ...base, state: 'judging', candidates: [hostFailure('verifying', 'UnrecognizedRuntimeThing: Unknown runtime failure', { label: 'A', timings: { generating: t(70, 20), verifying: t(20, 10) }, canRetryVerification: true, usage: { kind: 'unknown', reason: 'not reported' } }), B] }],
   retrying: [{ ...base, state: 'running', candidates: [{ label: 'A', stage: 'installing', timings: { generating: t(86400, 86360), installing: t(5) }, verificationHistory: [previousVerification], usage: { kind: 'unknown', reason: 'not reported' } }, B] }],
   judging: [{ ...base, state: 'judging', checksFavoured: 'A', candidates: [A, B] }],
+  'unsaved-result': [{ ...base, state: 'judging', unsavedResult: true, candidates: [A, B] }],
   foreign: [{ ...base, state: 'judging', control: { allowed: false, retryable: true, reason: '另一个宿主正在管理这次比较。此处可查看结果；需要选择、停止、采用或清理时，请回到原窗口，或等它关闭后重试。' }, candidates: [A, B] }],
   'old-owner': [{ ...base, state: 'running', control: { allowed: false, reason: '这条旧记录没有宿主归属凭据，当前仅可查看。请先关闭旧版本实例并保留原始记录。' }, candidates: [{ label: 'A', stage: 'generating', timings: { generating: t(60) } }, { ...B, previewUrl: undefined, canReopenPreview: true }] }],
   unverified: [{ ...base, state: 'judging', candidates: [{ ...A, checks: [{ name: 'build', outcome: 'passed', durationMs: 1000 }, { name: 'browser', outcome: 'skipped', durationMs: 0, reason: 'no browser' }], verdict: { eligible: true, reasons: [], warnings: ['页面检查未运行'] } }, B] }],
@@ -273,11 +307,11 @@ window.fetch = async (url, init) => {
     : m[1] === 'styleStats' ? {comparisons:8,styles:[{id:'bold',title:'大胆 · Bold',picked:5,offered:8},{id:'minimal',title:'极简 · Minimal',picked:2,offered:4},{id:'conservative',title:'稳妥 · Conservative',picked:1,offered:8}]}
     : runs.find(r=>r.runId===body.runId) ?? history.find(r=>r.runId===body.runId) ?? runs[0] ?? null;
   const selected = runs.findIndex(r=>r.runId===body.runId);
-  if (m[1] === 'choose' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='choose')?.error) { runs[selected] = {...runs[selected],rev:(runs[selected].rev??0)+1,state:'revealed',choice:{pick:body.pick},candidates:runs[selected].candidates.map(c=>({...c,...${JSON.stringify(strat)}[c.label]}))}; value=runs[selected]; }
+  if (m[1] === 'choose' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='choose')?.error) { runs[selected] = {...runs[selected],rev:(runs[selected].rev??0)+1,state:'revealed',choice:{pick:body.pick},candidates:runs[selected].candidates.map(({afterReveal,...c})=>({...c,...${JSON.stringify(strat)}[c.label],...afterReveal}))}; value=runs[selected]; }
   if (m[1] === 'adopt' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='adopt')?.error) { const rehearsal=window.__actionPlans.find(plan=>plan.method==='adopt')?.rehearsal; runs[selected] = {...runs[selected],rev:(runs[selected].rev??0)+1,state:rehearsal?'adopting':'adopted',control:rehearsal?{allowed:true,canCancelAdoption:true,adoptionCancellationRequested:false}:runs[selected].control,adoption:{state:rehearsal?'rehearsing':'adopted',mode:body.mode,message:rehearsal?'正在预演':'已采用',...(body.mode==='folder'?{exportPath:'D:\\\\Notes\\\\写一个统计单词数的小脚本-0f0f0f0f',writtenPaths:['README.md','count_words.py']}:{})}}; value=runs[selected]; }
   if (m[1] === 'cancelAdoption' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='cancelAdoption')?.error) {runs[selected]={...runs[selected],rev:(runs[selected].rev??0)+1,state:'revealed',control:{allowed:true},adoption:{state:'blocked',mode:'worktree',message:'已停止采用预演，候选成果仍保留。尚未写入任何文件。'}};value=runs[selected];}
   if (m[1] === 'retryVerification' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method===m[1])?.error) {
-    runs[selected]={...runs[selected],rev:(runs[selected].rev??0)+1,state:'judging',candidates:runs[selected].candidates.map(c=>c.label===body.label?{...c,...${JSON.stringify({ A, B })}[c.label],usage:c.usage,install:{argv:['npm','ci'],frozen:true,durationMs:1000,outcome:'passed'},error:undefined,canRetryVerification:false,verificationHistory:[...(c.verificationHistory??[]),{recordedAt:Date.now(),durationMs:10000,install:c.install,error:c.error}]}:c)};
+    runs[selected]={...runs[selected],rev:(runs[selected].rev??0)+1,state:'judging',candidates:runs[selected].candidates.map(c=>c.label===body.label?{...c,...${JSON.stringify({ A, B })}[c.label],usage:c.usage,install:{argv:['npm','ci'],frozen:true,durationMs:1000,outcome:'passed'},error:undefined,failure:undefined,canRetryVerification:false,verificationHistory:[...(c.verificationHistory??[]),{recordedAt:Date.now(),durationMs:10000,install:c.install,error:c.error}]}:c)};
     value=runs[selected];
   }
   if (m[1] === 'explain' && selected >= 0) { const {reasons:_r,note:_n,...pick}=runs[selected].choice??{}; runs[selected]={...runs[selected],rev:(runs[selected].rev??0)+1,choice:{...pick,...(body.reasons?.length?{reasons:body.reasons}:{}),...(body.note?{note:body.note}:{})}}; value=runs[selected]; }

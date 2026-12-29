@@ -299,6 +299,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await open('compose')
   await showAdvanced()
+  await settings.getByRole('button', { name: '3 versions', exact: true }).click()
   for (const [locale, name] of localized) {
     await page.locator('.ac-header-tools .ac-language select').selectOption(locale)
     await page.getByRole('combobox', { name, exact: true }).first().waitFor()
@@ -319,6 +320,42 @@ try {
     }).map(element => element.textContent || element.getAttribute('aria-label')))
     check(clipped.length === 0, locale + ' controls must stay within the settings strip: ' + JSON.stringify(clipped))
     await page.screenshot({ path: path.join(output, 'composer-' + locale + '-390.png') })
+  }
+  // A plan is local to this editor, including when switching language and direction.
+  await page.setViewportSize({ width: 320, height: 780 })
+  const planner = page.locator('.ac-budget-custom')
+  const selectPlan = page.locator('.ac-advanced-settings select').filter({ has: page.locator('option[value=amount]') })
+  for (const locale of ['zh-CN', 'en', ...localized.map(([language]) => language)]) {
+    await page.locator('.ac-header-tools .ac-language select').selectOption(locale)
+    await page.locator('.ac-composer-settings[lang="' + locale + '"]').waitFor()
+    await selectPlan.selectOption('amount')
+    const [money, price] = await planner.locator('input').all()
+    check(await selectPlan.evaluate(el => {
+      const option = el.selectedOptions[0]
+      const ctx = document.createElement('canvas').getContext('2d')
+      const style = getComputedStyle(el)
+      ctx.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ')
+      return el.clientWidth >= ctx.measureText(option.text).width + 22
+    }), locale + ' must show the entire selected planning method at 320px')
+    const [amount, rate, per, total] = await page.evaluate(lang => [0.75, 3, 83333, 249999].map(n => n.toLocaleString(lang)), locale)
+    await money.fill(amount)
+    await price.fill(rate)
+    const summary = await planner.locator('.ac-budget-plan').innerText()
+    check(summary.includes(per) && summary.includes(total), locale + ' must display the local decimal format and round down for 3 versions')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))
+    const fits = await planner.evaluate(root => {
+      const surface = root.closest('.ac-composer-settings').getBoundingClientRect()
+      return root.scrollWidth <= root.clientWidth + 1 && [...root.querySelectorAll('input,button')].every(el => {
+        const r = el.getBoundingClientRect()
+        const visible = root.clientHeight + 24 > surface.height - 2 || (r.top >= surface.top - 1 && r.bottom <= surface.bottom + 1)
+        return visible && r.width > 0 && r.left >= surface.left - 1 && r.right <= surface.right + 1
+      })
+    })
+    check(fits, locale + ' amount controls must fit at 320px')
+    if (locale === 'ar' || locale === 'en') await page.screenshot({ path: path.join(output, 'amount-' + locale + '-320.png') })
+    await price.press('Escape')
+    await planner.waitFor({ state: 'detached' })
+    check(await selectPlan.evaluate(el => document.activeElement === el), locale + ' must restore focus after cancelling a plan')
   }
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.locator('.ac-header-tools .ac-language select').selectOption('en')

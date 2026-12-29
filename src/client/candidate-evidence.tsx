@@ -45,6 +45,19 @@ export function elapsed(c: Cand): number {
   }
   return total
 }
+export function stageTime(c: Cand, stage: Stage): string | undefined {
+  const timing = c.timings[stage]
+  if (!timing) return
+  const value = timing.endedAt === undefined ? t("未完整记录") : fmt(timing.endedAt - timing.startedAt)
+  return `${t(ERROR_STAGE[stage] ?? STAGE_TEXT[stage])} ${value}`
+}
+
+export function StageTimes({ c }: { c: Cand }): React.ReactElement | null {
+  const times = PIPELINE.map(({ stage }) => stageTime(c, stage)).filter(Boolean)
+  if (!times.length) return null
+  return <div className="ac-meta ac-stage-times">{t("阶段耗时：")}{times.join(' · ')}{t("。各阶段包含相应宿主开销，不等于纯模型等待。")}</div>
+}
+
 export function busyStage(s: Stage): boolean {
   return !['ready', 'failed', 'cancelled', 'interrupted', 'queued'].includes(s)
 }

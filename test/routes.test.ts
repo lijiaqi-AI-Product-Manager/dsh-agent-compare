@@ -30,6 +30,21 @@ describe('observed model routes and usage', () => {
     expect(usageFromEvents([event({ totalTokens: -1, outputTokens: Infinity })])).toMatchObject({ kind: 'unknown' })
     expect(usageFromEvents([event({ totalTokens: 0 })])).toEqual({ kind: 'reported', totalTokens: 0 })
   })
+  it('treats a zeroed host placeholder on a real reply as missing, even before another metered step', () => {
+    const zeros = { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+    const actual = event({ inputTokens: 100, outputTokens: 40, totalTokens: 140 })
+    for (const content of [[{ type: 'text', text: 'an answer' }], [{ type: 'toolCall', name: 'glob' }]]) {
+      const placeholder = { type: 'assistant/message', data: { message: { content }, usage: zeros } }
+      for (const events of [[placeholder], [placeholder, actual], [actual, placeholder]]) {
+        expect(usageFromEvents(events)).toMatchObject({ kind: 'unknown' })
+        expect(progressOf(events).tokens).toBeUndefined()
+      }
+      const viaStream = { type: 'assistant/message', data: { message: { content }, stream: [{ type: 'chunk', chunk: { type: 'usage', usage: zeros } }] } }
+      expect(usageFromEvents([viaStream])).toMatchObject({ kind: 'unknown' })
+    }
+    expect(usageFromEvents([event(zeros)])).toEqual({ kind: 'reported', ...zeros })
+    expect(usageFromEvents([actual])).toEqual({ kind: 'reported', inputTokens: 100, outputTokens: 40, totalTokens: 140 })
+  })
   it('preserves cache reads and writes without inventing a smaller total', () => {
     const usage = { inputTokens: 10, outputTokens: 2, cacheReadTokens: 100, cacheWriteTokens: 50 }
     expect(usageFromEvents([event(usage)])).toEqual({ kind: 'reported', ...usage, totalTokens: 162 })

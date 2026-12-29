@@ -17,6 +17,12 @@ assert.ok(['dsh', 'dsh-plugin', 'deepseek-harness'].every(keyword => pkg.keyword
 assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh.client.platform, 'web')
 assert.ok(pkg.engines.dsh)
+// Directory maintainers need all alternatives, including those after the first pair of pipes.
+for (const guide of ['docs/distribution.md', 'docs/distribution.en.md']) {
+  const text = await readFile(path.join(root, guide), 'utf8')
+  assert.ok(text.includes(pkg.engines.dsh), guide + ' must list the full DSH range from the package')
+  assert.ok(text.includes('2–6') && text.includes('~/.dsh/agent-compare'), guide + ' must cover version count and default local storage')
+}
 for (const name of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies })) {
   assert.ok(!name.startsWith('@deepseek-ai/'), 'Host packages must stay in peerDependencies')
 }

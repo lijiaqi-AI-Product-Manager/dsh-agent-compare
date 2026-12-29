@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-compare",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "让同一想法，长出更多实现方案！在 DSH 主对话里比较回答、文件与网页，选风格，盲选或公开对比，再审查采用。Compare 2–6 answers, files or live pages in DeepSeek Harness (DSH) Desktop and Web, then review and adopt.",
   "type": "module",
   "packageManager": "npm@12.2.2",
@@ -141,19 +141,19 @@
     }
   },
   "optionalDependencies": {
-    "playwright-core": "^1.65.0"
+    "playwright-core": "^1.66.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.0",
-    "axe-core": "^4.14.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "picomatch": "file:examples/vite-react-demo/vendor/picomatch-4.0.7-backport.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "dsh": {
     "bundle": {

@@ -93,12 +93,23 @@ const SAFE_BLIND_CODES = new Set([
   'E503',
   'E504',
   'WIN32_ACCESS_DENIED',
+  'YN0028',
+  'YN0033',
+  'YN0041',
 ])
 
 /** Keep only standardized non-identifying error codes safe to show before reveal. */
 export function isSafeBlindCode(code: string | undefined): boolean {
   if (!code) return false
   return /^HTTP_[45]\d{2}$/.test(code) || SAFE_BLIND_CODES.has(code)
+}
+
+// A number in the message can be a request ID or token count. Require an
+// explicit status, a structured code or a standard HTTP reason phrase.
+function providerStatus(code: string | undefined, text: string): string | undefined {
+  return /^(?:HTTP[_/ -]?)?([45]\d{2})$/i.exec(code ?? '')?.[1]
+    ?? /\b(?:HTTP(?:\/\d+(?:\.\d+)?)?[ \t_\/:-]+|(?:status(?:Code)?|code)["']?[ \t:=]+["']?)([45]\d{2})\b/i.exec(text)?.[1]
+    ?? /\b(401) Unauthorized\b|\b(402) Payment Required\b|\b(403) Forbidden\b|\b(429) Too Many Requests\b|\b(502) Bad Gateway\b|\b(503) Service Unavailable\b|\b(504) Gateway Timeout\b/i.exec(text)?.slice(1).find(Boolean)
 }
 
 /** Classify a model/provider error using structured codes and canonical error shapes. */
@@ -108,6 +119,7 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
   const rawSource = detail.raw ?? [code, message].filter(Boolean).join(' · ')
   const technical = rawSource ? redactDiagnostic(rawSource, 1200) : undefined
   const haystack = `${code ?? ''}\n${message}\n${detail.raw ?? ''}`
+  const status = providerStatus(code, haystack)
 
   const make = (
     kind: CandidateFailureKind,
@@ -127,8 +139,9 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
     ...(technical ? { technical } : {}),
   })
 
-  if (/\b(?:ACCOUNT_QUOTA|insufficient_quota|quota_exceeded|billing_hard_limit_reached|insufficient\s+balance|credit\s+balance|payment\s+required|out\s+of\s+credits?|余额不足|额度不足)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)402\b|\b402\s+Payment/i.test(haystack)) {
-    const matchedCode = /\bACCOUNT_QUOTA\b/i.test(haystack) ? 'ACCOUNT_QUOTA' : /\b402\b/.test(haystack) ? 'HTTP_402' : code
+  // Chinese phrases do not have the ASCII word boundaries used by provider codes.
+  if (status === '402' || /余额不足|额度不足|\b(?:ACCOUNT_QUOTA|insufficient_quota|quota_exceeded|billing_hard_limit_reached|insufficient\s+balance|credit\s+balance|payment\s+required|out\s+of\s+credits?)\b/i.test(haystack)) {
+    const matchedCode = /\bACCOUNT_QUOTA\b/i.test(haystack) ? 'ACCOUNT_QUOTA' : status === '402' ? 'HTTP_402' : code
     return make(
       'account-quota',
       '所选模型账户额度或余额不足，无法继续生成。',
@@ -139,8 +152,10 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
     )
   }
 
-  if (/\b(?:RATE_LIMIT|rate_limit_exceeded|too_many_requests|throttl(?:e|ed|ing)|频率限制|请求过于频繁)\b/i.test(haystack) || /\b(?:RPM|TPM)\b(?=[\s:=_-]*(?:limit|exceeded|quota|reached|429))/i.test(haystack) || /\b(?:limit|exceeded|reached)\b.{0,20}\b(?:RPM|TPM)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)429\b|\b429\s+Too\s+Many/i.test(haystack)) {
-    const matchedCode = /\bRATE_LIMIT(?:_EXCEEDED)?\b/i.test(haystack) ? 'RATE_LIMIT' : /\b(?:HTTP[\/\s]*|status[:\s]+)429\b|\b429\s+Too\s+Many/i.test(haystack) ? 'HTTP_429' : code
+  if (status === '429' || /频率限制|请求过于频繁|\b(?:RATE_LIMIT|rate_limit_exceeded|too_many_requests|throttl(?:e|ed|ing))\b/i.test(haystack)
+    || /\b(?:RPM|TPM)\b(?=[\s:=_-]*(?:limit|exceeded|quota|reached|429))/i.test(haystack)
+    || /\b(?:limit|exceeded|reached)\b.{0,20}\b(?:RPM|TPM)\b/i.test(haystack)) {
+    const matchedCode = /\bRATE_LIMIT(?:_EXCEEDED)?\b/i.test(haystack) ? 'RATE_LIMIT' : status === '429' ? 'HTTP_429' : code
     return make(
       'rate-limit',
       '模型服务触发频率限制，本版请求被暂时拒绝。',
@@ -150,8 +165,8 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
     )
   }
 
-  if (/\b(?:INVALID_API_KEY|authentication_error|permission_denied|unauthorized|forbidden|invalid\s+api[\s_-]?key|auth\s+failed|密钥无效|认证失败|无权访问)\b/i.test(haystack) || /\b(?:HTTP[\/\s]*|status[:\s]+)(?:401|403)\b/i.test(haystack)) {
-    const matchedCode = /\b401\b/.test(haystack) ? 'HTTP_401' : /\b403\b/.test(haystack) ? 'HTTP_403' : /\bINVALID_API_KEY\b/i.test(haystack) ? 'INVALID_API_KEY' : code
+  if (status === '401' || status === '403' || /密钥无效|认证失败|无权访问|身份验证失败|\b(?:INVALID_API_KEY|authentication_error|permission_denied|unauthorized|forbidden|invalid\s+api[\s_-]?key|auth\s+failed)\b/i.test(haystack)) {
+    const matchedCode = status === '401' ? 'HTTP_401' : status === '403' ? 'HTTP_403' : /\bINVALID_API_KEY\b/i.test(haystack) ? 'INVALID_API_KEY' : code
     return make(
       'auth',
       '模型服务身份验证失败或无权访问所选模型。',
@@ -161,7 +176,8 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
     )
   }
 
-  if (/\b(?:context_length_exceeded|maximum\s+context\s+length|prompt\s+is\s+too\s+long|context\s+window|token\s+limit\s+exceeded|too\s+many\s+tokens|上下文.*(?:超限|过长))\b/i.test(haystack)) {
+  if (/上下文(?:长度|窗口|大小)?(?:超限|过长|超出(?:限制|上限)|超过(?:限制|上限))|超过(?:模型)?上下文(?:窗口)?(?:上限|限制)/.test(haystack)
+    || /\b(?:context_length_exceeded|maximum\s+context\s+length|prompt\s+is\s+too\s+long|context\s+window|token\s+limit\s+exceeded|too\s+many\s+tokens)\b/i.test(haystack)) {
     const matchedCode = /\bcontext_length_exceeded\b/i.test(haystack) ? 'CONTEXT_LENGTH_EXCEEDED' : code
     return make(
       'context-limit',
@@ -173,9 +189,8 @@ export function classifyProviderFailure(detail: ProviderFailureDetail): Candidat
   }
 
   const netCode = /\b(ECONNRESET|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ERR_SOCKET_TIMEOUT)\b/.exec(haystack)?.[1]
-  const httpNetStatus = /\b(?:HTTP[\/\s]*|status(?:Code)?[:\s=]+|code[:\s=]+)(502|503|504)\b/i.exec(haystack)?.[1]
-    ?? /\b(502)\s+Bad\s+Gateway\b|\b(503)\s+Service\s+Unavailable\b|\b(504)\s+Gateway\s+Timeout\b/i.exec(haystack)?.slice(1).find(Boolean)
-  if (netCode || httpNetStatus || /\b(?:fetch\s+failed|socket\s+hang\s+up|network\s+error|service_unavailable|overloaded|bad\s+gateway|gateway\s+timeout)\b/i.test(haystack)) {
+  const httpNetStatus = status === '502' || status === '503' || status === '504' ? status : undefined
+  if (netCode || httpNetStatus || /网络连接(?:超时|失败|异常)|服务暂时不可用|\b(?:fetch\s+failed|socket\s+hang\s+up|network\s+error|service_unavailable|overloaded|bad\s+gateway|gateway\s+timeout)\b/i.test(haystack)) {
     const matchedCode = netCode ?? (httpNetStatus ? `HTTP_${httpNetStatus}` : code)
     return make(
       'network',
