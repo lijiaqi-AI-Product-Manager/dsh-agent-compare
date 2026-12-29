@@ -1140,4 +1140,7 @@ export const messages: Readonly<Record<string, string>> = {
   "调整用量阈值": "Adjust token threshold",
   "每版 {0} tokens · {1} 版合计 {2}": "{0} tokens each · {2} across {1} versions",
   "请先检查所选模型账户的余额或可用额度。": "Check the balance or remaining quota for the selected model’s account.",
+  "比较未启动，未调用模型。请检查磁盘空间、目录写入权限和文件占用后重试。": "The comparison could not start. No models were called. Check free space, folder permissions and file locks, then try again.",
+  "未能保存比较结果。": "Couldn’t save the comparison results.",
+  "历史记录可能仍是旧版。关闭窗口前请先复制需要的内容，再检查磁盘空间、写入权限和文件占用。": "History may be out of date. Copy what you need before closing this window. Check free space, write permissions and file locks.",
 }

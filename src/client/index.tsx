@@ -498,7 +498,8 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         const techText = revealed
           ? (c.error?.message || guidance.technical || '')
           : (guidance.technical ?? '')
-        const stageHeading = c.stage === 'failed' && (c.install?.failure || c.failure?.kind === 'unknown')
+        const stageHeading = c.stage === 'failed' && (c.install?.failure || c.failure?.kind === 'unknown'
+          || (c.failure?.kind === 'account-quota' && !!guidance.codeExplanation))
         const hiddenLog = !revealed && !techText && (
           c.failure?.kind === 'unknown' || c.failure?.kind === 'preview' || c.failure?.kind === 'model-error'
           || c.install?.failure?.kind === 'unknown' || c.install?.failure?.code === 'ENOENT'
@@ -1149,6 +1150,10 @@ function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }
   </> : null
   return (
     <>
+      {run.unsavedResult && <Banner tone="warn" className="warn" role="alert">
+        <strong>{t("未能保存比较结果。")}</strong>
+        <div>{t("历史记录可能仍是旧版。关闭窗口前请先复制需要的内容，再检查磁盘空间、写入权限和文件占用。")}</div>
+      </Banner>}
       {run.outsideChanges && run.outsideChanges.length > 0 && (
         <Banner tone="warn" className="warn" role="alert">
           <div><strong>{t("生成期间，你的项目里这些文件和开始时不一样了")}</strong>：<code>{run.outsideChanges.slice(0, 8).join('、')}{run.outsideChanges.length > 8 ? t(" 等 {0} 个", { 0: run.outsideChanges.length }) : ''}</code></div>

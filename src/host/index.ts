@@ -668,7 +668,13 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   }
   const present = async (record: RunRecord): Promise<unknown> => {
     const conversationMemory = memoryState(record)
-    return { ...publicView(record), example: insideDirectory(store.examplesDir, record.baseline.repoRoot), ...(conversationMemory ? { conversationMemory } : {}), control: await comparer.control(record) }
+    return {
+      ...publicView(record),
+      ...(comparer.hasUnsavedResult(record.runId) ? { unsavedResult: true } : {}),
+      example: insideDirectory(store.examplesDir, record.baseline.repoRoot),
+      ...(conversationMemory ? { conversationMemory } : {}),
+      control: await comparer.control(record),
+    }
   }
   ctx.effect(() => () => comparer.dispose(), 'agent-compare: stop previews and candidates')
   const recovered = await comparer.recover()
@@ -905,6 +911,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     async latest(b) {
       if (typeof b.sessionId !== 'string' || !b.sessionId.trim() || b.sessionId.length > 500) throw new HttpError(400, '会话编号无效')
       const record = await store.latestForSession(b.sessionId)
+      if (record && comparer.hasUnsavedResult(record.runId)) return view(record.runId)
       return record ? present(record) : null
     },
     async get(b) { return view(runIdOf(b)) },

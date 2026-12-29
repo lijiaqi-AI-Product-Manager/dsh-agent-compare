@@ -104,6 +104,76 @@ describe('comparison start admission', () => {
     } finally { release(); await first.catch(() => {}); save.mockRestore(); id.mockRestore(); await comparer.dispose() }
   }, 120000)
 
+  it('rejects a locked first update before model work and releases the reservation for recovery', async () => {
+    const repo = await fixtureRepo(), store = new RunStore(await tmp('ac-start-write-busy'))
+    const agent = runner(), comparer = new Comparer({ store, runner: agent, version: 'test', prepareProjectProcess: prepareFixtureProcess })
+    const original = store.save.bind(store)
+    let writes = 0
+    const save = vi.spyOn(store, 'save').mockImplementation(async record => {
+      if (record.rev) {
+        writes++
+        throw Object.assign(new Error('EPERM: private path'), { code: 'EPERM' })
+      }
+      return original(record)
+    })
+    try {
+      await expect(comparer.start({ repo, task: 'locked' })).rejects.toThrow('未调用模型')
+      expect(writes).toBe(2) // initial update and one best-effort interruption record
+      expect(agent.run).not.toHaveBeenCalled()
+      const [prior] = await store.list()
+      expect(prior).toMatchObject({ rev: 1, state: 'running' })
+      expect(prior!.candidates.every(c => !c.dir)).toBe(true)
+      save.mockRestore()
+      await comparer.recover()
+      expect(await store.load(prior!.runId)).toMatchObject({ state: 'interrupted' })
+      expect(agent.run).not.toHaveBeenCalled()
+    } finally { save.mockRestore(); await comparer.dispose() }
+  }, 120000)
+
+  it('reports a failed final save, retains the live result and retries it on shutdown', async () => {
+    const folder = await tmp('ac-saved-answer'), store = new RunStore(await tmp('ac-final-write-busy'))
+    const agent: AgentRunner = { isolation: 'own-root', async run() {
+      return { stopReason: 'completed', summary: 'Sample answer', usage: { kind: 'unknown', reason: 'fixture' } }
+    } }
+    const comparer = new Comparer({ store, runner: agent, version: 'test', prepareProjectProcess: prepareFixtureProcess })
+    const original = store.save.bind(store)
+    const save = vi.spyOn(store, 'save').mockImplementation(async record => {
+      if (record.state === 'judging') throw Object.assign(new Error('EBUSY: private path'), { code: 'EBUSY' })
+      return original(record)
+    })
+    try {
+      const { runId } = await comparer.start({ repo: folder, task: 'answer' })
+      await expect(comparer.wait(runId)).rejects.toThrow('未能保存比较结果')
+      expect(comparer.hasUnsavedResult(runId)).toBe(true)
+      expect((await comparer.observe(runId))?.state).toBe('judging')
+      expect((await store.load(runId))?.state).toBe('running')
+      save.mockRestore()
+      await comparer.dispose()
+      expect((await store.load(runId))?.state).toBe('judging')
+      expect(comparer.hasUnsavedResult(runId)).toBe(false)
+    } finally { save.mockRestore(); await comparer.dispose() }
+  }, 120000)
+
+  it('does not replace a newer revision when retrying a final save at shutdown', async () => {
+    const folder = await tmp('ac-saved-revision'), store = new RunStore(await tmp('ac-saved-revision-home'))
+    const comparer = new Comparer({ store, runner: runner(), version: 'test', prepareProjectProcess: prepareFixtureProcess })
+    const original = store.save.bind(store)
+    const save = vi.spyOn(store, 'save').mockImplementation(async record => {
+      if (record.state === 'judging') throw Object.assign(new Error('file locked'), { code: 'EPERM' })
+      return original(record)
+    })
+    try {
+      const { runId } = await comparer.start({ repo: folder, task: 'first' })
+      await expect(comparer.wait(runId)).rejects.toThrow('未能保存比较结果')
+      save.mockRestore()
+      const other = new RunStore(store.home)
+      const newer = { ...(await other.load(runId))!, task: 'newer revision' }
+      await other.save(newer)
+      await expect(comparer.dispose()).rejects.toThrow('部分比较资源没有停止或保存')
+      expect(await other.load(runId)).toEqual(newer)
+    } finally { save.mockRestore(); await comparer.dispose().catch(() => {}) }
+  }, 120000)
+
   it('marks an accepted record interrupted if its baseline cannot be pinned', async () => {
     const repo = await fixtureRepo(), store = new RunStore(await tmp('ac-pin-start'))
     const pin = vi.spyOn(gitModule, 'pinRef').mockRejectedValue(new Error('baseline deliberately unavailable'))

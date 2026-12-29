@@ -12527,5 +12527,38 @@
     "Seçilen modelin hesabındaki bakiyeyi veya kalan kotayı kontrol edin.",
     "Проверьте баланс или доступную квоту учётной записи выбранной модели.",
     "تحقّق من رصيد حساب النموذج المحدد أو الحصة المتبقية."
+  ],
+  "比较未启动，未调用模型。请检查磁盘空间、目录写入权限和文件占用后重试。": [
+    "比較を開始できず、モデルは呼び出されませんでした。空き容量、フォルダーの書き込み権限、ファイルのロックを確認して再試行してください。",
+    "비교를 시작하지 못해 모델을 호출하지 않았습니다. 디스크 여유 공간, 폴더 쓰기 권한, 파일 잠금을 확인하고 다시 시도하세요.",
+    "No se inició la comparación ni se llamó a ningún modelo. Comprueba el espacio libre, los permisos de escritura y los bloqueos de archivos antes de reintentar.",
+    "A comparação não começou e nenhum modelo foi chamado. Confira o espaço livre, as permissões de gravação e os bloqueios de arquivo antes de tentar novamente.",
+    "La comparaison n’a pas démarré. Aucun modèle n’a été appelé. Vérifiez l’espace libre, les droits d’écriture et les verrous de fichiers avant de réessayer.",
+    "Der Vergleich konnte nicht starten. Es wurde kein Modell aufgerufen. Prüfe den freien Speicherplatz, die Schreibrechte und mögliche Dateisperren und versuche es erneut.",
+    "Karşılaştırma başlatılamadı. Hiçbir model çağrılmadı. Disk alanını, klasöre yazma izinlerini ve dosya kilitlerini kontrol edip tekrar deneyin.",
+    "Сравнение не началось, запросов к моделям не было. Проверьте свободное место, права на запись и блокировку файлов, затем повторите попытку.",
+    "تعذّر بدء المقارنة ولم يُستدعَ أي نموذج. تحقّق من المساحة المتاحة وأذونات الكتابة في المجلد وأقفال الملفات، ثم أعد المحاولة."
+  ],
+  "未能保存比较结果。": [
+    "比較結果を保存できませんでした。",
+    "비교 결과를 저장하지 못했습니다.",
+    "No se han podido guardar los resultados.",
+    "Não foi possível salvar os resultados da comparação.",
+    "Impossible d’enregistrer les résultats de la comparaison.",
+    "Die Vergleichsergebnisse konnten nicht gespeichert werden.",
+    "Karşılaştırma sonuçları kaydedilemedi.",
+    "Не удалось сохранить результаты сравнения.",
+    "تعذّر حفظ نتائج المقارنة."
+  ],
+  "历史记录可能仍是旧版。关闭窗口前请先复制需要的内容，再检查磁盘空间、写入权限和文件占用。": [
+    "履歴が最新でない可能性があります。画面を閉じる前に必要な内容をコピーし、空き容量、書き込み権限、ファイルのロックを確認してください。",
+    "기록에 최신 결과가 없을 수 있습니다. 창을 닫기 전에 필요한 내용을 복사하고 디스크 여유 공간, 쓰기 권한, 파일 잠금을 확인하세요.",
+    "El historial podría estar desactualizado. Copia lo que necesites antes de cerrar la ventana. Comprueba el espacio libre, los permisos de escritura y los bloqueos de archivos.",
+    "O histórico pode estar desatualizado. Copie o que precisar antes de fechar a janela. Confira o espaço livre, as permissões de gravação e os bloqueios de arquivo.",
+    "L’historique peut être obsolète. Copiez ce dont vous avez besoin avant de fermer la fenêtre. Vérifiez l’espace libre, les droits d’écriture et les verrous de fichiers.",
+    "Der Verlauf ist eventuell veraltet. Kopiere vor dem Schließen des Fensters alle benötigten Inhalte. Prüfe den freien Speicherplatz, die Schreibrechte und mögliche Dateisperren.",
+    "Geçmiş güncel olmayabilir. Pencereyi kapatmadan önce gerekli içeriği kopyalayın. Disk alanını, yazma izinlerini ve dosya kilitlerini kontrol edin.",
+    "История может быть устаревшей. Скопируйте нужное перед закрытием окна. Проверьте свободное место, права на запись и блокировку файлов.",
+    "قد لا يتضمن السجل آخر النتائج. انسخ ما تحتاج إليه قبل إغلاق النافذة. تحقّق من المساحة المتاحة وأذونات الكتابة وأقفال الملفات."
   ]
 }

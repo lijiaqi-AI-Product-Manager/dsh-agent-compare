@@ -1833,6 +1833,12 @@ try {
   await page.waitForFunction(() => window.__quotaCopy.includes('Insufficient Balance'))
   const fullQuota = await page.evaluate(() => window.__quotaCopy)
   check(fullQuota.includes('Insufficient Balance') && fullQuota !== safeQuota, 're-copy after reveal uses the current diagnostic')
+  await open('unsaved-result')
+  const unsaved = page.getByRole('alert').filter({ hasText: '未能保存比较结果。' })
+  check(await unsaved.count() === 1 && (await unsaved.innerText()).includes('关闭窗口前请先复制'), 'a final save failure distinguishes live output from history')
+  check(await page.getByRole('region', { name: '候选 A', exact: true }).isVisible(), 'unsaved output must remain readable')
+  await open('judging')
+  check(await unsaved.count() === 0, 'a saved comparison must not display an unsaved result warning')
 
   await open('running', '&theme=dark')
   const slowColor = await page.locator('.ac-slow').first().evaluate(el => getComputedStyle(el).color)

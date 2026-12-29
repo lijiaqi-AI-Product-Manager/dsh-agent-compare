@@ -116,7 +116,7 @@ export const SURFACES = `/* the workspace: flat on the host's own background, sh
 .ac-skel i{background:color-mix(in srgb,var(--ac-v-brand) 8%,var(--ac-l2));animation:ac-pulse 1.4s ease-in-out infinite}
 .ac-check{border-color:transparent;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--ac-border)}.ac-check.passed{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-ok) 30%,transparent)}.ac-check.failed,.ac-check.timeout{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-err) 30%,transparent)}
 .ac-fail{border-radius:var(--ac-r-md);background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-err) 26%,transparent),inset 3px 0 0 color-mix(in srgb,var(--ac-err) 55%,transparent)}
-.ac-fail.interrupted{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-warn) 30%,transparent),inset 3px 0 0 color-mix(in srgb,var(--ac-warn) 55%,transparent)}
+.ac-fail.interrupted,.ac-fail.quota{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-warn) 30%,transparent),inset 3px 0 0 color-mix(in srgb,var(--ac-warn) 55%,transparent)}
 .ac-salvage{border-color:var(--ac-border);border-radius:var(--ac-r-sm)}
 .ac-guide-steps li:before{border-radius:8px;font-weight:700}
 .ac-case{border:0;border-radius:var(--ac-r-md);background:transparent;box-shadow:var(--ac-v-shadow)}
