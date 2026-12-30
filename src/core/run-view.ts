@@ -47,12 +47,14 @@ function failureRetention(c: Candidate): PublicCandidate['failureRetention'] {
 }
 
 export function canRetryVerification(r: RunRecord, c: Candidate): boolean {
-  return (r.state === 'judging' || r.state === 'interrupted') && ['failed', 'interrupted', 'cancelled'].includes(c.stage)
+  return retryEligible(r, c) && hasSealedCopy(c)
+}
+
+function retryEligible(r: RunRecord, c: Candidate): boolean {
+  return r.copiesReleasedAt === undefined && (r.state === 'judging' || r.state === 'interrupted') && ['failed', 'interrupted', 'cancelled'].includes(c.stage)
     && c.install?.failure?.kind !== 'lockfile'
     && c.stopUnconfirmed !== true
     && (c.error === undefined || ['installing', 'verifying', 'previewing'].includes(c.error.stage))
-    && c.dir !== undefined && existsSync(c.dir) && c.ownerToken !== undefined
-    && c.candidateCommit !== undefined && c.candidateTree !== undefined && c.patchFile !== undefined && c.patchSha256 !== undefined
     && (c.verificationHistory?.length ?? 0) < 100
 }
 
@@ -174,12 +176,21 @@ export interface PublicCandidate {
 }
 
 /** Blind mode may indicate a threshold crossing, never the model's token count. */
-function tokenStatusOf(candidate: Candidate, limit: number | undefined): PublicCandidate['tokenStatus'] {
+// Older records may contain a zero-filled host counter alongside the actual
+// answer. Keep the stored evidence intact and avoid displaying a free reply.
+function displayedUsage(candidate: Candidate): Usage | undefined {
+  const usage = candidate.usage
+  return usage?.kind === 'reported' && usage.totalTokens === 0 && candidate.summary?.trim()
+    ? { kind: 'unknown', reason: 'the host reported zero tokens for a non-empty reply' }
+    : usage
+}
+
+function tokenStatusOf(candidate: Candidate, limit: number | undefined, usage: Usage | undefined): PublicCandidate['tokenStatus'] {
   if (limit === undefined) return
   if (candidate.generation?.ended === 'token-budget') return 'reached'
   const running = candidate.stage === 'generating'
-  const total = running ? candidate.progress?.tokens : candidate.usage?.kind === 'reported' ? candidate.usage.totalTokens : undefined
-  if (total === undefined) return candidate.progress?.incompleteUsage || candidate.usage !== undefined ? 'unknown' : undefined
+  const total = running ? candidate.progress?.tokens : usage?.kind === 'reported' ? usage.totalTokens : undefined
+  if (total === undefined) return candidate.progress?.incompleteUsage || usage !== undefined ? 'unknown' : undefined
   if (total >= limit) return 'reached'
   if (running && total >= limit * 0.8) return 'near'
 }
@@ -192,6 +203,13 @@ export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance'
 }
 
 /** Failure text leaves the durable record only after redaction: it is shown, copied and pasted into reports. */
+// Older run records may predate ingestion-time masking. Project fresh copies at the UI boundary.
+const shownInstall = (install: NonNullable<Candidate['install']>): NonNullable<Candidate['install']> => {
+  const failure = install.failure
+  return failure?.diagnostic ? { ...install, failure: { ...failure, diagnostic: redactDiagnostic(failure.diagnostic) } } : install
+}
+const shownFailure = (failure: CandidateFailureFact): CandidateFailureFact =>
+  failure.technical ? { ...failure, technical: redactDiagnostic(failure.technical) } : failure
 const shownError = (error: NonNullable<Candidate['error']>): NonNullable<Candidate['error']> => ({ stage: error.stage, message: redactDiagnostic(error.message, 6000) })
 const shownChecks = (checks: CheckResult[]): CheckResult[] => checks.map(check => ({ ...check, tail: redactDiagnostic(check.tail, 6000), ...(check.reason === undefined ? {} : { reason: redactDiagnostic(check.reason, 6000) }), ...(check.steps === undefined ? {} : { steps: check.steps.map(step => step.detail === undefined ? step : { ...step, detail: redactDiagnostic(step.detail, 6000) }) }) }))
 
@@ -228,13 +246,14 @@ export function publicView(r: RunRecord): PublicRun {
         ...(a.transferDirection === undefined ? {} : { transferDirection: a.transferDirection }),
         ...(a.fileTransfer === undefined ? {} : { retainedDirectory: fileTransferDirectory(baseline.repoRoot, a.fileTransfer) }),
         ...(a.retainedTransfers?.length || a.retainedExports?.length ? { retainedDirectories: [...(a.retainedTransfers ?? []).map(ref => fileTransferDirectory(baseline.repoRoot, ref)), ...(a.retainedExports ?? []).filter(existsSync)] } : {}),
-        ...(a.rehearsal === undefined ? {} : { rehearsed: !a.rehearsal.reused, ...(a.rehearsal.checks ? { rehearsalChecks: a.rehearsal.checks } : {}) }),
+        ...(a.rehearsal === undefined ? {} : { rehearsed: !a.rehearsal.reused, ...(a.rehearsal.checks ? { rehearsalChecks: shownChecks(a.rehearsal.checks) } : {}) }),
       },
     }),
     candidates: candidates.map((candidate) => {
-      const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget)
+      const usage = displayedUsage(candidate)
+      const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget, usage)
       const retention = failureRetention(candidate)
-      const sealed = hasSealedCopy(candidate)
+      const sealed = r.copiesReleasedAt === undefined && hasSealedCopy(candidate)
       const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate, allFailed, r.mode) }
       const shownText = (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
       return {
@@ -246,17 +265,22 @@ export function publicView(r: RunRecord): PublicRun {
       ...(retention ? { failureRetention: retention } : {}),
       salvageable: canSalvage(r, candidate),
       hasSealedCandidate: sealed,
-      canReopenPreview: c.stage === 'ready' && c.preview === undefined && c.result === undefined && c.dir !== undefined && existsSync(c.dir),
+      canReopenPreview: r.copiesReleasedAt === undefined && c.stage === 'ready' && c.preview === undefined && c.result === undefined && c.dir !== undefined && existsSync(c.dir),
       ...(candidate.result === undefined || c.stage !== 'ready' ? {} : { result: candidate.result }),
       ...(candidate.previewNote === undefined ? {} : { previewNote: candidate.previewNote }),
       ...(candidate.result === 'answer' && c.stage === 'ready' && candidate.summary ? { answer: shownText(candidate.summary) } : {}),
       // The reply is part of the result: shown as soon as generation ends, beside whatever was built.
       ...(candidate.result !== 'answer' && candidate.summary && c.stage !== 'generating' && c.stage !== 'queued' && c.stage !== 'preparing' ? { reply: shownText(candidate.summary) } : {}),
       ...(candidate.result === 'files' && c.stage === 'ready' && candidate.touchedFiles ? { resultFiles: candidate.touchedFiles.slice(0, 500) } : {}),
-      canRetryVerification: canRetryVerification(r, c),
+      canRetryVerification: sealed && retryEligible(r, c),
       ...(c.error?.message.includes(COMMAND_MISSING) ? { commandMissing: true as const } : {}),
-      ...(c.install === undefined ? {} : { install: c.install }),
-      ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory.map(attempt => ({ ...attempt, ...(attempt.checks ? { checks: shownChecks(attempt.checks) } : {}), ...(attempt.error ? { error: shownError(attempt.error) } : {}) })) }),
+      ...(c.install === undefined ? {} : { install: shownInstall(c.install) }),
+      ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory.map(attempt => ({
+        ...attempt,
+        ...(attempt.install ? { install: shownInstall(attempt.install) } : {}),
+        ...(attempt.checks ? { checks: shownChecks(attempt.checks) } : {}),
+        ...(attempt.error ? { error: shownError(attempt.error) } : {}),
+      })) }),
       ...(c.generation === undefined ? {} : { generation: c.generation }),
       ...(tokenStatus === undefined ? {} : { tokenStatus }),
       ...(c.progress === undefined || c.stage !== 'generating' ? {} : { progress: c.progress }),
@@ -266,9 +290,9 @@ export function publicView(r: RunRecord): PublicRun {
       ...(!revealed || c.patchStats === undefined ? {} : { patchStats: c.patchStats }),
       ...(!revealed || c.touchedFiles === undefined ? {} : { touchedFiles: c.touchedFiles }),
       ...(c.error === undefined ? {} : { error: shownError(c.error) }),
-      ...(c.failure === undefined ? {} : { failure: c.failure }),
+      ...(c.failure === undefined ? {} : { failure: shownFailure(c.failure) }),
       ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
-      ...(!revealed || c.usage === undefined ? {} : { usage: c.usage }),
+      ...(!revealed || usage === undefined ? {} : { usage }),
       ...(revealed ? { strategy: c.strategy, route: c.route, ...(c.actualRoute ? { actualRoute: c.actualRoute } : {}), ...(c.summary === undefined ? {} : { summary: c.summary }) } : {}),
       }
     }),

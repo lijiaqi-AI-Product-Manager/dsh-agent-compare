@@ -24,6 +24,24 @@ describe('a version counts as done when its turn ends', () => {
     expect(Date.now() - started).toBeLessThan(1000)
   })
 
+  it('counts each new usage event once across polls and discards prior counters when a snapshot shrinks', async () => {
+    let reads = 0
+    const first: Ev = { type: 'assistant/message', data: { get usage() { reads++; return { totalTokens: 7 } } } }
+    const retry: Ev = { type: 'assistant/attempt', data: { stream: [
+      { type: 'chunk', chunk: { type: 'usage', usage: { totalTokens: 1 } } },
+      { type: 'chunk', chunk: { type: 'usage', usage: { totalTokens: 5 } } },
+    ] } }
+    const timeline: Ev[] = [{ type: 'turn/start' }, first, retry, { type: 'assistant/message' }, retry]
+    const snapshots = [timeline.slice(0, 2), timeline.slice(0, 3), timeline.slice(0, 4), timeline,
+      [{ type: 'turn/start' }, retry], [{ type: 'turn/start' }, retry, { type: 'turn/end' }]]
+    const c = child([])
+    c.session.snapshotEvents = () => snapshots.shift() ?? [{ type: 'turn/end' }]
+    const totals: Array<number | undefined> = []
+    await settled(c as never, 0, new AbortController().signal, { poll: 1, settleMs: 0 }, n => totals.push(n))
+    expect(totals).toEqual([7, 12, undefined, undefined, 5])
+    expect(reads).toBe(1)
+  })
+
   it('keeps waiting while a queued message starts another turn', async () => {
     const events: Ev[] = [{ type: 'turn/start' }, { type: 'turn/end' }]
     const c = child(events)

@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![Звёзды GitHub · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Всего запросов на скачивание из npm · 823 070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![Звёзды GitHub · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Всего запросов на скачивание из npm · 851 269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · Место по скачиваниям в категории Workflow · 1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![dsh.so · Место по скачиваниям за неделю · 16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -60,7 +60,7 @@
 
 ## Установка
 
-> **4.2.0** · По умолчанию устанавливается версия с меткой `latest` из npm. Для установки 4.2.0 в DSH Web добавьте к имени пакета `@4.2.0`
+> **4.3.0** · По умолчанию устанавливается версия с меткой `latest` из npm. Для установки 4.3.0 в DSH Web добавьте к имени пакета `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -85,7 +85,7 @@ dsh plugin --profile web add dsh-agent-compare
 <details>
 <summary>Сборка и установка из исходного кода</summary>
 
-Для разработки используются Node.js 26.13.0 и npm 12.2.2. В комплекте исходного кода проверьте, что в `package.json` указана версия 4.2.0.
+Для разработки используются Node.js 26.15.1 и npm 12.2.2. В комплекте исходного кода проверьте, что в `package.json` указана версия 4.3.0.
 
 ```bash
 git clone https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare.git
@@ -97,7 +97,7 @@ npm pack
 Установите полученный архив в нужный профиль и перезапустите DSH.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -219,6 +219,8 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 <a id="whats-new"></a>
 
 ## Что изменилось
+
+**4.3.0** · Перед отправкой можно поровну распределить токены между вариантами или рассчитать порог по сумме и самой высокой ставке. Сохраняется только порог для каждого варианта. Счёт может оказаться выше. Карточка ошибки показывает этап, зафиксированное время, известную причину и доступные действия. До выбора можно скопировать краткую диагностику, после выбора — прочитать журнал установки.
 
 **4.2.0** · Поддерживаются DSH 0.3.0-rc.5 и 0.4.0-alpha.1 – rc.1. Исправлена ошибка чтения списка моделей при сравнении разных моделей в DSH 0.3. Если Git не найден, указываются причина и способ установки, затем проверка повторяется автоматически. Раскрытая оценка показывает размер контекста текущей модели и диапазон прошлого расхода на этом компьютере; DSH пока не сообщает цены, поэтому стоимость не оценивается. В скопированной диагностике скрыты распространённые ключи и имя пользователя; всё равно просмотрите её перед публикацией.
 

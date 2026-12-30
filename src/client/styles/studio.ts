@@ -137,6 +137,8 @@ export const STUDIO = `
 .ac-root .ac-budget-summary summary{width:fit-content;cursor:pointer;color:var(--ac-reading-soft)}
 .ac-root .ac-budget-summary p{margin:4px 0;max-width:80ch}
 .ac-root .ac-fail{align-items:flex-start;text-align:start;line-height:1.6;overflow-wrap:anywhere}
+/* Host status colors can be too bright for small text. Keep the hue on the edge and wash. */
+.ac-root .ac-fail .ac-fail-head b,.ac-root .ac-usage-hint{color:var(--ac-reading-ink)}
 .ac-root .ac-fail .ac-retention{color:var(--ac-reading-ink);background:var(--ac-wash);border-radius:9px;padding:8px 10px}
 .ac-root .ac-retention:empty{display:none}
 .ac-root .ac-original{max-width:100%;min-width:0}

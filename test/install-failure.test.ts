@@ -31,6 +31,10 @@ describe('installation diagnosis from observed failures', () => {
     'npm error code EUSAGE\nnpm ci can only install packages when your package.json and package-lock.json are in sync.\nMissing: vite@8.3.5 from lock file',
     'npm error Invalid: lock file\'s react@18.3.1 does not satisfy react@19.3.1',
     'ERR_PNPM_OUTDATED_LOCKFILE Cannot install with frozen-lockfile',
+    'ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE',
+    'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
+    'ERR_PNPM_NO_LOCKFILE',
+    'ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY',
     'YN0028 The lockfile would have been modified by this install',
   ])('identifies a documented lock mismatch without unlocking it', text => {
     const failure = installFailure(result(text))
@@ -38,7 +42,7 @@ describe('installation diagnosis from observed failures', () => {
     expect(failure.hint).toContain('不会改用非冻结安装')
   })
   it('does not diagnose a lock mismatch from an exit status or generic usage failure', () => {
-    for (const text of ['', 'npm error code EUSAGE\nUsage: npm ci', 'postinstall exited with code 1']) expect(installFailure(result(text)).kind).toBe('unknown')
+    for (const text of ['', 'npm error code EUSAGE\nUsage: npm ci', 'postinstall exited with code 1', 'disk full; please check permissions']) expect(installFailure(result(text)).kind).toBe('unknown')
   })
   it('uses actual stop and timeout flags before interpreting secondary output', () => {
     expect(installFailure({ ...result('ECONNRESET'), timedOut: true }).kind).toBe('timeout')

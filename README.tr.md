@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![GitHub yıldızları · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Toplam npm indirme isteği · 823.070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub yıldızları · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Toplam npm indirme isteği · 851.269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · İş akışı indirme sırası #1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![dsh.so · Haftalık indirme sırası #16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -61,7 +61,7 @@ Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → inc
 
 ## Kurulum
 
-> **4.2.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.2.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.2.0`
+> **4.3.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.3.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -373,7 +373,7 @@ Bağlama, rastgele bir programın dinamik olarak okuyabileceği her dosyayı ç�
 | DSH next kanalı | Ayrı Windows/Linux/macOS yerel çalışma zamanı kanaryaları çözümlenen sürümü yazdırır; bkz. [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml). Bu tam model teslimatı kabulünden ayrıdır |
 | macOS | Mevcut kaynak; yerel tam regresyon, Chromium arayüzü, gerçek DSH ve paket yöneticisi kontrollerini ekler. Safari canlı karşılaştırması [#115](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/115) içinde ayrıdır; Chromium sonuçları bunun yerini almaz |
 | 1.2.0 temeli | Windows/Linux/macOS, DSH 0.2.1-rc.5 ve 0.2.2-rc.1 sürümlerini; Playwright 1.65.0, Vite 8.3.6 ve pnpm 12.18.0'ı sabitler. Geçen birleşimler ve sınırlar için yürütme matrisine ve güncel CI'a bakın |
-| Node | 26.13.0 birincil geliştirme temelidir; güncel 22/24 bakım sürümlerinin de CI uyumluluk işleri vardır |
+| Node | 26.15.1 birincil geliştirme temelidir; güncel 22/24 bakım sürümlerinin de CI uyumluluk işleri vardır |
 | Projeler | Yanıtlar, dosyalar ve web sayfaları; Git dışındaki klasörler, commit'li veya commit'siz depolar, depo alt klasörleri, Vite, Vite olmayan Node projeleri ve statik siteler. Bkz. [klasörler ve proje türleri](docs/workspaces-and-projects.md#english) ve tam paket yöneticisi kontrolleriyle bilinen sınırlar için [yürütme matrisi](docs/package-managers.md) |
 
 ### Doğrulananlar (güncel CI ve aşağıdaki vakalarla sürdürülür)
@@ -423,7 +423,7 @@ Ortam bağımlılık dizini yok sayılır ve eklenti paketinden hariç tutulur. 
 
 ### Geliştirme
 
-Node 26.13.0 (`.nvmrc`) ve npm 12.2.2 kullanın. Derleyici ve test temeli TypeScript 7, React 19.3 ve Vitest 5'tir. Dağıtılan istemci DSH tarafından sağlanan React çalışma zamanını yeniden kullanır.
+Node 26.15.1 (`.nvmrc`) ve npm 12.2.2 kullanın. Derleyici ve test temeli TypeScript 7, React 19.3 ve Vitest 5'tir. Dağıtılan istemci DSH tarafından sağlanan React çalışma zamanını yeniden kullanır.
 
 ```bash
 npm ci && npm run typecheck && npm test
@@ -445,6 +445,8 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 <a id="whats-new"></a>
 
 ## Yenilikler
+
+**4.3.0** · Göndermeden önce toplam token sayısını sürümlere eşit bölün veya tutarı ve en yüksek birim fiyatı girerek eşiği hesaplayın. Yalnızca sürüm başına eşik kaydedilir. Fatura girilen tutarı aşabilir. Hata kartında aşama, kaydedilen süre, bilinen neden ve yapılabilecek işlemler görünür. Seçimden önce kısa tanıyı kopyalayabilir, seçimden sonra kurulum günlüğünü okuyabilirsiniz.
 
 **4.2.0** · DSH 0.3.0-rc.5 ve 0.4.0-alpha.1 – rc.1 desteklenir. DSH 0.3’te farklı modeller karşılaştırılırken model listesinin okunamaması düzeltildi. Git bulunamazsa nedeni ve nasıl kurulacağı belirtilir, ardından otomatik olarak yeniden denetlenir. Açılan kullanım tahmini, geçerli modelin bağlam boyutunu ve bu bilgisayardaki geçmiş kullanım aralığını gösterir; DSH henüz fiyat bildirmediği için maliyet tahmin edilmez. Kopyalanan tanı yaygın anahtarları ve kullanıcı adınızı gizler; yine de yayımlamadan önce okuyun.
 

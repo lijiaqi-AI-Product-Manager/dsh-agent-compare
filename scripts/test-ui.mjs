@@ -1200,15 +1200,42 @@ try {
   await open('install-failure')
   const failedCandidate = page.getByRole('region', { name: '候选 A', exact: true })
   const blindFailureText = await failedCandidate.innerText()
+  check(blindFailureText.includes('无需因此修改锁文件'), 'a network error must not blame the lockfile')
   check(blindFailureText.includes('网络或证书连接失败'), 'blind selection must show the non-identifying failure category')
   check(blindFailureText.includes('ECONNRESET'), 'blind selection must show the observed error code')
   check(blindFailureText.includes('网络连接被重置'), 'blind selection must show the failure reason')
   check(blindFailureText.includes('检查网络') && blindFailureText.includes('代理和证书'), 'blind selection must show the next step')
   check(await failedCandidate.locator('.ac-install-log').count() === 0, 'the complete original diagnostic log must remain hidden before reveal')
   check(await failedCandidate.getByText('查看安装日志', { exact: true }).count() === 0, 'detailed logs must stay withheld during blind selection')
+  const recordCopies = () => page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copied = text } } }))
+  const openFailureDetails = async () => {
+    const details = failedCandidate.locator('.ac-original')
+    if (!await details.evaluate(el => el.open)) await details.locator('summary').click()
+    await details.getByText('分类：').waitFor()
+  }
+  const copiedDiagnostics = async () => {
+    await page.evaluate(() => { window.__copied = undefined })
+    await failedCandidate.locator('.ac-original .ac-copy').click()
+    await page.waitForFunction(() => typeof window.__copied === 'string')
+    return page.evaluate(() => window.__copied)
+  }
+  // Before the pick: the category and its standard code, never the installer's own words.
+  await recordCopies()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-fail-kind').innerText()).trim() === '网络或证书连接失败' && (await failedCandidate.locator('.ac-fail-code').innerText()).trim() === 'ECONNRESET', 'a blind failure must name its category and standard code')
+  check(await failedCandidate.locator('.ac-error-detail').count() === 0 && !(await failedCandidate.innerText()).includes('network connection reset'), 'opened technical details must not show installer output before the pick')
+  const blindCopy = await copiedDiagnostics()
+  check(blindCopy.includes('stage=installing') && blindCopy.includes('kind=install') && blindCopy.includes('code=ECONNRESET'), 'blind diagnostics must be copyable with their stage, category and code')
+  check(!blindCopy.includes('detail=') && !blindCopy.includes('network connection reset'), 'blind diagnostics must not copy installer output')
   await page.getByRole('button', { name: '选 B', exact: true }).click()
+  await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-error-detail').innerText()).includes('network connection reset'), 'the original error must be readable after the pick')
+  check((await copiedDiagnostics()).includes('npm error network connection reset'), 'the original error must be copyable after the pick')
   await failedCandidate.getByText('查看安装日志', { exact: true }).click()
   check((await failedCandidate.locator('.ac-install-log').innerText()).includes('ECONNRESET'), 'the observed diagnostic must remain reviewable')
+  check(await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).count() === 0, 'a completed pick must not offer verification retry')
+  await open('install-failure')
   await page.evaluate(() => window.__actionPlans.push({ method: 'retryVerification', error: '重新验收请求暂不可用' }))
   await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: '重新验收请求暂不可用' }).waitFor()
@@ -1219,6 +1246,50 @@ try {
   check((await requests('start')).length === 0 && (await requests('salvage')).length === 0, 'verification retry must not start generation or reseal different content')
   await failedCandidate.getByText('先前验收记录 · 1 次', { exact: true }).click()
   check((await failedCandidate.innerText()).includes('ECONNRESET'), 'the previous failure must remain in the record after retry')
+  // An error nobody recognised: say so, keep its words for after the pick, and never guess a cause.
+  await open('seal-failure')
+  check((await failedCandidate.innerText()).includes('封存改动时磁盘空间不足') && (await failedCandidate.innerText()).includes('请释放磁盘空间'), 'a failed seal must explain the observed cause and next step before the pick')
+  check(await failedCandidate.getByRole('button', { name: '验收已写的改动', exact: true }).isEnabled() && !(await failedCandidate.textContent()).includes('work/copy.ts'), 'the retained copy must be actionable without exposing its file name')
+  check(await failedCandidate.locator('.ac-elapsed').innerText() === '14m49s', 'a failed attempt must count the time up to the end of sealing')
+  check((await failedCandidate.locator('.ac-fail-duration').innerText()).includes('封存改动 12s'), 'the sealing time must be visible before the pick')
+  await page.getByRole('button', { name: '选 B', exact: true }).click()
+  await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  await failedCandidate.locator('.ac-evidence > summary').click()
+  const timings = await failedCandidate.locator('.ac-stage-times').innerText()
+  check(timings.includes('封存改动 12s') && timings.includes('14m35s') && !timings.includes('安装依赖'), 'the breakdown must include sealing and skip stages that never started')
+  await open('unknown-failure')
+  await recordCopies()
+  check((await failedCandidate.locator('.ac-fail-kind').innerText()).trim() === '原因待确认' && await failedCandidate.locator('.ac-fail-code, .ac-fail-code-hint').count() === 0, 'an unrecognised failure must not be given a code or a cause')
+  check((await failedCandidate.innerText()).includes('揭晓后') && !(await failedCandidate.innerText()).includes('展开技术详情'), 'blind guidance must not direct people to a missing control')
+  check((await failedCandidate.innerText()).includes('检查与构建'), 'the failure stage must be visible without expanding a log')
+  check(await failedCandidate.getByRole('button', { name: '重新验收 A', exact: true }).isEnabled(), 'an unrecognised failure must keep its recovery action')
+  check(!/UnrecognizedRuntimeThing|Unknown runtime failure/.test(await failedCandidate.textContent()) && await failedCandidate.locator('.ac-original').count() === 0, 'an unrecognised error must not be shown or offered for copying before the pick')
+  await page.getByRole('button', { name: '选 B', exact: true }).click()
+  await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  await openFailureDetails()
+  check((await failedCandidate.locator('.ac-error-detail').innerText()).trim() === 'UnrecognizedRuntimeThing: Unknown runtime failure', 'an unrecognised error must be shown unchanged after the pick')
+  check((await copiedDiagnostics()).includes('detail=UnrecognizedRuntimeThing: Unknown runtime failure'), 'an unrecognised error must be copied unchanged after the pick')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const theme of ['light', 'dark']) for (const state of ['install-failure', 'unknown-failure']) {
+    await open(state, `&theme=${theme}`)
+    for (const phase of ['before', 'after']) {
+      if (phase === 'after') {
+        await page.getByRole('button', { name: '选 B', exact: true }).click()
+        await failedCandidate.getByText('技术详情与原始错误', { exact: true }).waitFor()
+      }
+      if (phase === 'after' || state === 'install-failure') await openFailureDetails()
+      const fits = await failedCandidate.locator('.ac-fail').evaluate(el => {
+        const box = el.getBoundingClientRect()
+        return box.width > 0 && box.left >= -1 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1
+          && [...el.querySelectorAll('button')].every(button => button.getBoundingClientRect().right <= innerWidth + 1)
+      })
+      check(fits, `the ${theme} ${state} panel must fit a 390px screen ${phase} the pick`)
+      await failedCandidate.locator('.ac-fail').scrollIntoViewIfNeeded()
+      await page.screenshot({ path: path.join(output, `${state}-${theme}-${phase}-390.png`) })
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await open('retrying')
   check((await page.locator('.ac-bar').innerText()).includes('正在重新验收 A'), 'retry progress must describe verification rather than two new generations')
   check(await page.getByRole('button', { name: '停止验收', exact: true }).isVisible(), 'verification must have a visible stop action')
@@ -1330,6 +1401,54 @@ try {
   await estimate.locator('summary').click()
   await estimate.filter({ hasText: '上下文 64,000' }).waitFor()
   check((await estimate.innerText()).includes('DeepSeek V3 · 上下文 64,000 · 以往每版 21,000–90,000 tokens，中位 48,000（6 个版本） · 宿主未提供单价'), 'same-model comparisons must show the context size and past usage of the current model')
+
+  // Preview and apply a plan without submitting the draft or storing a currency amount.
+  {
+    await open('compose')
+    const planEditor = page.getByRole('textbox', { name: '需求', exact: true })
+    await planEditor.fill('做一个能点击的迷你日历')
+    const expandPlan = page.getByRole('button', { name: '展开设置', exact: true })
+    if (await expandPlan.isVisible()) await expandPlan.click()
+    const budgetSummary = page.locator('.ac-budget-summary')
+    await budgetSummary.locator('summary').click()
+    await budgetSummary.getByRole('button', {name:'调整用量阈值'}).click()
+    await page.waitForFunction(() => document.activeElement === document.querySelector('.ac-advanced-settings .ac-settings-row select'))
+    const tokenSelect = page.getByLabel('每版 token 阈值',{exact:true})
+    await tokenSelect.selectOption('amount')
+    const moneyField = page.getByRole('textbox',{name: '本次总金额'})
+    const rateField = page.getByRole('textbox',{name: '最高单价 / 百万 tokens'})
+    await moneyField.fill('0.9978')
+    await rateField.fill('3.457')
+    const plan = page.locator('.ac-budget-custom')
+    check((await plan.innerText()).includes('144,315') && (await plan.innerText()).includes('288,630'), 'amount must be divided using the number of versions')
+    await budgetSummary.locator('summary').click()
+    await page.screenshot({path:path.join(output,'budget-desktop.png')})
+    await page.setViewportSize({width:390,height:844})
+    await rateField.scrollIntoViewIfNeeded()
+    await page.screenshot({path:path.join(output,'budget-mobile.png')})
+    await rateField.fill('0')
+    await rateField.press('Enter')
+    check(await plan.getByRole('alert').isVisible(), 'zero price must stay in the editor')
+    await rateField.fill('3.457')
+    await rateField.press('Enter')
+    await page.waitForFunction(() => window.__requests.some(r => r.method==='preferences' && r.body.value?.tokenBudget===144315))
+    check(!JSON.stringify(await requests('preferences')).includes('0.9978') && !JSON.stringify(await requests('preferences')).includes('3.457'), 'prices and amounts must never be persisted')
+    check((await requests('start')).length===0 && await planEditor.inputValue()==='做一个能点击的迷你日历','Enter inside the budget must not submit the draft')
+    await tokenSelect.selectOption('total')
+    const totalField=plan.locator('input')
+    await totalField.fill('2001')
+    await plan.getByRole('button',{name:'应用'}).click()
+    await page.waitForFunction(()=>window.__requests.some(r=>r.method==='preferences'&&r.body.value?.tokenBudget===1000))
+    await planEditor.fill('字'.repeat(370))
+    await page.locator('.ac-budget-alert.near').filter({hasText:'仅预计输入'}).waitFor()
+    await tokenSelect.selectOption('custom')
+    await plan.locator('input').fill('999')
+    await plan.locator('input').press('Escape')
+    check(await tokenSelect.inputValue()==='1000' && await tokenSelect.evaluate(el=>el===document.activeElement),'Escape must cancel the edit and return focus')
+    await tokenSelect.selectOption('')
+    check(await page.locator('.ac-budget-alert.near').count()===0, 'removing the threshold clears the warning')
+    await page.setViewportSize({width:1440,height:900})
+  }
 
   for (const fault of ['missing-notify', 'throwing-notify']) {
     await open('start', '&error=' + fault)
@@ -1698,12 +1817,63 @@ try {
 
   await open('failed')
   check(await page.locator('.ac-fail-kind').count() === 0, 'legacy failures without structured facts omit redundant 原因待确认 badge')
+  for (const theme of ['light', 'dark']) {
+    await open('budget-alerts', `&theme=${theme}`)
+    // Real hosts can use a bright yellow or red for status icons. Body text
+    // must continue to use a readable foreground in either scheme.
+    const tones = await page.locator('.ac-card .ac-budget-alert').evaluateAll((alerts, theme) => {
+      const expected = theme === 'light' ? 'rgb(30, 47, 75)' : 'rgb(236, 238, 242)'
+      return alerts.map(alert => {
+        const root = alert.closest('.ac-root')
+        root.style.setProperty('--ac-warn', '#ffa51f')
+        root.style.setProperty('--ac-err', '#ec1313')
+        const style = getComputedStyle(alert)
+        return { readable: style.color === expected, text: alert.innerText, accent: style.borderInlineStartColor }
+      })
+    }, theme)
+    check(tones.length === 2 && tones.every(tone => tone.readable), 'warnings use a readable foreground in ' + theme)
+    check(tones[0].text.includes('80%') && tones[1].text.includes('最终用量') && tones[0].accent !== tones[1].accent, 'near and final warnings stay distinct without revealing counts')
+    await open('budget-stopped', `&theme=${theme}`)
+    const stopped = page.locator('.ac-card[data-label="B"]')
+    check(await stopped.locator('.ac-fail-head[role="status"]').isVisible() && (await stopped.innerText()).split('请求停止').length === 2 && !((await stopped.innerText()).includes('5,400')),
+      'one stop explanation in the blind card')
+    await page.getByRole('button', { name: '选 A', exact: true }).click()
+    await stopped.getByText('已报告 5,400 / 5,000 tokens', { exact: true }).waitFor()
+    check((await stopped.innerText()).split('请求停止').length === 2, 'the revealed card adds the counter without a second stop message')
+  }
+
   await open('failed-quota')
   check(await page.locator('.ac-fail.quota').count() === 1, 'structured quota failure renders quota card class')
   check((await page.locator('.ac-fail-code').innerText()).trim() === 'ACCOUNT_QUOTA', 'quota failure displays ACCOUNT_QUOTA code')
   check(await page.locator('.ac-fail-code-hint').isVisible() && await page.locator('.ac-fail-shared').isVisible(), 'quota failure shows code explanation and shared account warning')
   await page.locator('.ac-original summary').click()
   check(await page.locator('.ac-original').getByRole('button', { name: '复制诊断' }).isVisible(), 'technical details expose Copy diagnostics button')
+
+  const quotaCard = page.locator('.ac-fail.quota')
+  const copyQuota = quotaCard.getByRole('button', { name: '复制诊断', exact: true })
+  const sharedWarnings = (await quotaCard.innerText()).match(/共用同一账户/g)?.length
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true, value: { writeText: async text => { window.__quotaCopy = text } },
+  }))
+  await copyQuota.click()
+  await quotaCard.getByRole('button', { name: '已复制', exact: true }).waitFor()
+  const safeQuota = await page.evaluate(() => window.__quotaCopy)
+  check(safeQuota.includes('ACCOUNT_QUOTA') && !safeQuota.includes('Insufficient Balance'), 'blind copy keeps the quota code without raw provider details')
+  await page.getByRole('button', { name: '选 A', exact: true }).click()
+  await quotaCard.getByText('技术详情与原始错误', { exact: true }).waitFor()
+  const readyAfterReveal = await copyQuota.isVisible()
+  check(sharedWarnings === 1, 'show the shared-account warning once even with an old combined hint')
+  check(readyAfterReveal, 'the copied state of a blind diagnostic must not describe the revealed details')
+  await copyQuota.click()
+  await page.waitForFunction(() => window.__quotaCopy.includes('Insufficient Balance'))
+  const fullQuota = await page.evaluate(() => window.__quotaCopy)
+  check(fullQuota.includes('Insufficient Balance') && fullQuota !== safeQuota, 're-copy after reveal uses the current diagnostic')
+  await open('unsaved-result')
+  const unsaved = page.getByRole('alert').filter({ hasText: '未能保存比较结果。' })
+  check(await unsaved.count() === 1 && (await unsaved.innerText()).includes('关闭窗口前请先复制'), 'a final save failure distinguishes live output from history')
+  check(await page.getByRole('region', { name: '候选 A', exact: true }).isVisible(), 'unsaved output must remain readable')
+  await open('judging')
+  check(await unsaved.count() === 0, 'a saved comparison must not display an unsaved result warning')
 
   await open('running', '&theme=dark')
   const slowColor = await page.locator('.ac-slow').first().evaluate(el => getComputedStyle(el).color)
@@ -1717,7 +1887,7 @@ try {
   })
   check(slowColor === fg3Color, `dark-mode .ac-slow must use calm neutral --ac-fg3 (${slowColor} vs ${fg3Color})`)
 
-  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'failed', 'failed-quota', 'install-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
+  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'failed', 'failed-quota', 'install-failure', 'unknown-failure', 'retrying', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'old-owner', 'retained', 'mixed-preview', 'interrupted-peer', 'folder', 'folder-answer', 'project-answers', 'four', 'four-open', 'three-revealed']) {
     await open(state, `&theme=${theme}`)
     // The steps are checked open, where most of their text is.
     if (['running', 'judging', 'project-answers'].includes(state)) {

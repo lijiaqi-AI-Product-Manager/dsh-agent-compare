@@ -98,6 +98,7 @@ export declare class Comparer {
     start(input: StartInput): Promise<RunRecord>;
     private startRun;
     private prepareStart;
+    hasUnsavedResult(runId: string): boolean;
     wait(runId: string): Promise<RunRecord | undefined>;
     get(runId: string): Promise<RunRecord | undefined>;
     readTrace(runId: string, label: CandidateLabel): Promise<Trace | undefined>;

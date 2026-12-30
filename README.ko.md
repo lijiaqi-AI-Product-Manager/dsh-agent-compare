@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![GitHub 스타 수 · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![npm 누적 다운로드 요청 수 · 823,070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub 스타 수 · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![npm 누적 다운로드 요청 수 · 851,269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · 워크플로 다운로드 1위](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![dsh.so · 주간 다운로드 16위](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -61,7 +61,7 @@
 
 ## 설치
 
-> **4.2.0** · 기본 명령은 npm에서 `latest` 버전을 설치합니다. DSH Web에서 4.2.0을 설치하려면 패키지 이름 뒤에 다음을 붙이세요. `@4.2.0`
+> **4.3.0** · 기본 명령은 npm에서 `latest` 버전을 설치합니다. DSH Web에서 4.3.0을 설치하려면 패키지 이름 뒤에 다음을 붙이세요. `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -77,7 +77,7 @@ npm view dsh-agent-compare version
 
 아래 명령은 직접 실행하는 DSH Web 프로필용입니다. 데스크톱의 `desktop` 프로필은 앱이 관리하므로 앱의 플러그인 페이지를 사용하세요.
 
-개발 기준은 Node 26.13.0, npm 12.2.2입니다. DSH 패키지 0.2.1-rc.5 / 0.2.2-rc.1로 검증합니다. 이미 사용하는 DSH 프로필을 확인하세요.
+개발 기준은 Node 26.15.1, npm 12.2.2입니다. DSH 패키지 0.2.1-rc.5 / 0.2.2-rc.1로 검증합니다. 이미 사용하는 DSH 프로필을 확인하세요.
 
 npm 패키지를 기본 Web 프로필에 추가합니다. 공개 상태는 위의 npm 배지에서 확인하세요.
 
@@ -104,7 +104,7 @@ npm pack
 다음 명령은 압축 파일을 웹 프로필 `web`에 설치합니다.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -274,6 +274,8 @@ Windows, Linux, macOS에서 네이티브 검증을 실행합니다. npm, pnpm, Y
 <a id="whats-new"></a>
 
 ## 업데이트 내역
+
+**4.3.0** · 보내기 전에 전체 토큰을 버전별로 균등하게 나누거나 예산과 직접 입력한 최고 단가로 버전별 한도를 계산할 수 있습니다. 버전별 기준값만 저장하며 실제 청구액의 상한은 보장할 수 없습니다. 실패 카드에서 단계와 기록된 소요 시간, 확인된 원인, 가능한 조치를 확인하세요. 선택 전에는 진단 요약을 복사하고 공개 후에는 설치 로그를 볼 수 있습니다.
 
 **4.2.0** · DSH 0.3.0-rc.5와 0.4.0-alpha.1 – rc.1을 지원합니다. DSH 0.3에서 “다른 모델” 비교의 모델 목록을 읽지 못하던 문제를 고쳤습니다. Git을 찾을 수 없으면 원인과 설치 방법을 알려 주고 설치 후 자동으로 다시 확인합니다. 사용량 추정을 펼치면 현재 모델의 컨텍스트 크기와 이 컴퓨터의 과거 사용량 범위를 볼 수 있습니다. DSH가 아직 단가를 제공하지 않아 비용은 추정하지 않습니다. 복사한 진단은 흔한 키와 사용자 이름을 가리지만 공개 전에 직접 확인하세요.
 

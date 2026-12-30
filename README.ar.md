@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![نجوم GitHub · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![إجمالي طلبات التنزيل من npm · 823,070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![نجوم GitHub · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![إجمالي طلبات التنزيل من npm · 851,269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![ترتيب التنزيلات في فئة Workflow على DSH Market · 1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![ترتيب التنزيلات الأسبوعية على dsh.so · 16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -66,7 +66,7 @@
 
 ## التثبيت
 
-> **4.2.0** · يثبّت الأمر الافتراضي النسخة الموسومة بـ `latest` على npm. لتثبيت الإصدار 4.2.0 في DSH Web، أضف هذه اللاحقة إلى اسم الحزمة `@4.2.0`
+> **4.3.0** · يثبّت الأمر الافتراضي النسخة الموسومة بـ `latest` على npm. لتثبيت الإصدار 4.3.0 في DSH Web، أضف هذه اللاحقة إلى اسم الحزمة `@4.3.0`
 
 <div dir="ltr">
 
@@ -99,7 +99,7 @@ dsh plugin --profile web add dsh-agent-compare
 <details>
 <summary>البناء والتثبيت من الشفرة المصدرية</summary>
 
-تستخدم بيئة التطوير Node.js 26.13.0 وnpm 12.2.2. تأكد من أن رقم الإصدار في `package.json` هو 4.2.0 قبل إنشاء الحزمة.
+تستخدم بيئة التطوير Node.js 26.15.1 وnpm 12.2.2. تأكد من أن رقم الإصدار في `package.json` هو 4.3.0 قبل إنشاء الحزمة.
 
 <div dir="ltr">
 
@@ -117,7 +117,7 @@ npm pack
 <div dir="ltr">
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </div>
@@ -241,6 +241,8 @@ dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
 <a id="whats-new"></a>
 
 ## جديد الإصدارات
+
+**4.3.0** · قبل الإرسال، وزّع إجمالي الرموز بالتساوي بين النسخ أو أدخل المبلغ وأعلى سعر لحساب العتبة. تُحفظ عتبة كل نسخة فقط، وقد تتجاوز الفاتورة المبلغ المحدد. تعرض بطاقة الخطأ المرحلة والمدة المسجّلة والسبب المعروف وخيارات الاسترداد. يمكنك نسخ ملخص التشخيص قبل الاختيار ومراجعة سجل التثبيت بعد كشف النتائج.
 
 **4.2.0** · يدعم DSH 0.3.0-rc.5 و0.4.0-alpha.1 – rc.1. يصلح تعذّر قراءة قائمة النماذج عند مقارنة نماذج مختلفة على DSH 0.3. عند عدم العثور على Git يوضح السبب وطريقة التثبيت ثم يعيد التحقق تلقائيًا. يعرض تقدير الاستخدام المفتوح حجم سياق النموذج الحالي ونطاق الاستخدام السابق على هذا الحاسوب؛ ولا يوفر DSH الأسعار بعد، لذلك لا تُقدَّر التكلفة. يخفي التشخيص المنسوخ المفاتيح الشائعة واسم المستخدم، فراجعه قبل نشره.
 

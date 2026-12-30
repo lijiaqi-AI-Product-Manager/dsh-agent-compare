@@ -136,7 +136,11 @@ interface WarmInstall {
   readonly stop: () => void
 }
 
+const isStorageFailure = (error: unknown): boolean =>
+  ['EPERM', 'EACCES', 'EBUSY', 'ENOSPC', 'EDQUOT', 'EROFS', 'EIO'].includes((error as NodeJS.ErrnoException | undefined)?.code ?? '')
+
 interface LiveRun {
+  unsavedResult?: 'retry-on-close' | 'unavailable'
   managerFailure?: string
   warm?: WarmInstall
   warmStarted?: boolean
@@ -303,6 +307,15 @@ export class Comparer {
       this.assertOpen()
       await pinRef(root, `refs/agent-compare/${runId}/base`, snapshotCommit)
       this.assertOpen()
+      // A new file can be created even when Windows refuses to replace it.
+      // Confirm a single shared transition before creating copies or calling models.
+      const now = Date.now()
+      for (const c of record.candidates) {
+        c.stage = 'preparing'
+        c.timings.preparing = { startedAt: now }
+      }
+      await this.persist(record)
+      this.assertOpen()
       lr.done = this.drive(lr).catch(() => {})
       return record
     } catch (error) {
@@ -310,6 +323,7 @@ export class Comparer {
       if (record.rev > 0) {
         record.state = 'interrupted'
         for (const c of record.candidates) {
+          if (c.timings.preparing) c.timings.preparing.endedAt = Date.now()
           c.stage = 'interrupted'
           c.error = { stage: 'preparing', message: `比较未启动：${String((error as Error).message ?? error).slice(0, 1500)}` }
         }
@@ -317,13 +331,19 @@ export class Comparer {
         await this.serial(runId, () => this.store.save(record)).catch(() => {})
       }
       await this.releaseOwnership(runId)
+      if (isStorageFailure(error)) throw new Error('比较未启动，未调用模型。请检查磁盘空间、目录写入权限和文件占用后重试。', { cause: error })
       throw error
     }
   }
 
-  /** Resolve once every candidate has settled (ready, failed or cancelled). */
+  hasUnsavedResult(runId: string): boolean {
+    return this.live.get(runId)?.unsavedResult !== undefined
+  }
+
+  /** Resolve once every candidate has settled and the result was saved. */
   async wait(runId: string): Promise<RunRecord | undefined> {
     await this.live.get(runId)?.done
+    if (this.hasUnsavedResult(runId)) throw new Error('未能保存比较结果。请先保留当前内容，再检查磁盘空间和写入权限。')
     return this.get(runId)
   }
 
@@ -369,12 +389,8 @@ export class Comparer {
     return next
   }
 
-  private persist(record: RunRecord): Promise<void> {
-    return this.serial(record.runId, async () => {
-      record.coordination = RUN_COORDINATION
-      await this.store.save(record)
-      this.opts.onUpdate?.(record)
-    })
+  private persist(record: RunRecord, phase: 'progress' | 'result' = 'progress'): Promise<void> {
+    return this.serial(record.runId, () => this.save(record, phase))
   }
 
   private async drive(lr: LiveRun): Promise<void> {
@@ -398,7 +414,7 @@ export class Comparer {
       record.state = 'judging'
       record.checksFavoured = favoured(record.candidates)
     }
-    await this.persist(record)
+    await this.persist(record, 'result')
   }
 
   /**
@@ -458,7 +474,6 @@ export class Comparer {
     }
     const repo = record.baseline.repoRoot
     try {
-      await enter('preparing')
       const dir = record.isolation === 'own-root'
         ? path.join(this.store.copies(record.runId), c.label)
         : path.join(await ensureWorktreePool(repo), `ac-${record.runId}-${c.label}`)
@@ -757,7 +772,7 @@ export class Comparer {
         } finally {
           await this.closeSharedBrowser(lr)
           record.state = 'judging'; record.checksFavoured = favoured(record.candidates)
-          await this.persist(record)
+          await this.persist(record, 'result')
         }
       }).catch(() => {})
       return record
@@ -827,7 +842,7 @@ export class Comparer {
       lr.sharedBrowserUsers = Math.max(0, (lr.sharedBrowserUsers ?? 1) - 1)
       await this.closeSharedBrowser(lr)
       record.checksFavoured = favoured(record.candidates)
-      await this.persist(record)
+      await this.persist(record, 'result')
     })().catch(() => {})
     return record
   }
@@ -1898,7 +1913,8 @@ export class Comparer {
           changed = true
         }
       }
-      if (changed) {
+      // Retry only an I/O failure. RunStore still checks the saved revision.
+      if (changed || lr.unsavedResult === 'retry-on-close') {
         try { await this.persist(lr.record) } catch (error) { errors.push(error) }
       }
     }
@@ -2005,9 +2021,18 @@ export class Comparer {
     return this.live.get(runId)?.record ?? (await this.store.load(runId)) ?? this.mustLoad(runId)
   }
 
-  private async save(r: RunRecord): Promise<void> {
+  private async save(r: RunRecord, phase: 'progress' | 'result' = 'progress'): Promise<void> {
     r.coordination = RUN_COORDINATION
-    await this.store.save(r)
+    const live = this.live.get(r.runId)
+    try {
+      await this.store.save(r)
+    } catch (error) {
+      // A background result may still be readable in this host when the
+      // most recent durable revision describes a running comparison.
+      if (phase === 'result' && live?.record === r) live.unsavedResult = isStorageFailure(error) ? 'retry-on-close' : 'unavailable'
+      throw error
+    }
+    if (live?.record === r) delete live.unsavedResult
     this.opts.onUpdate?.(r)
   }
 

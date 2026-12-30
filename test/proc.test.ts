@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as children from 'node:child_process'
 import path from 'node:path'
-import { commandHasMarkers, isAlive, observeProcess, ProcessStopError, run, waitGone } from '../src/core/proc.ts'
+import { commandHasMarkers, isAlive, killTree, observeProcess, ProcessStopError, run, waitGone } from '../src/core/proc.ts'
 
 vi.mock('node:child_process', async importOriginal => {
   const actual = await importOriginal<typeof import('node:child_process')>()
@@ -43,6 +43,26 @@ describe('process termination', () => {
       expect(await waitGone(pid)).toBe(true)
     } finally { clearTimeout(timer) }
   }, 12_000)
+
+  it.skipIf(process.platform !== 'win32')('accepts a successful tree stop under load without waiting for a delayed close', async () => {
+    const target = actualSpawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' })
+    const helper = new children.ChildProcess()
+    const kill = vi.spyOn(helper, 'kill').mockReturnValue(true)
+    vi.mocked(children.spawn).mockReturnValueOnce(helper)
+    vi.useFakeTimers()
+    try {
+      const result = killTree(target.pid).catch(error => error)
+      await vi.advanceTimersByTimeAsync(3300)
+      target.kill('SIGKILL')
+      helper.emit('exit', 0, null)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(await result).toBeUndefined()
+      expect(kill).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+      if (target.exitCode === null && target.signalCode === null) target.kill('SIGKILL')
+    }
+  })
 
   it.skipIf(process.platform !== 'win32')('bounds an unresponsive tree-stop helper, stops its own handles and reports the uncertain tree', async () => {
     const spawn = actualSpawn, owned: children.ChildProcess[] = []

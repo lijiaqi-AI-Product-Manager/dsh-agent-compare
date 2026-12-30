@@ -5,6 +5,7 @@
 // and a single entry that fails to activate makes the whole boot fatal.
 import { writeFile, mkdir, readFile } from 'node:fs/promises'
 import { build } from 'esbuild'
+import { messages } from '../src/client/messages.ts'
 
 // The interface carries its own version, so it can notice an older backend still running in DSH.
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
@@ -22,10 +23,19 @@ const result = await build({
   plugins: [{ name: 'translation-columns', setup(builder) {
     builder.onLoad({ filter: /[/\\]client[/\\]translations\.json$/ }, async ({ path }) => {
       const rows = JSON.parse(await readFile(path, 'utf8'))
-      const keys = Object.keys(rows)
+      // The English dictionary already ships every source key. Use its order
+      // on both sides, even when the translation file has been reordered.
+      const keys = Object.keys(messages)
+      const width = rows[keys[0]]?.length
+      if (!width || Object.keys(rows).length !== keys.length || keys.some(key =>
+        !Object.hasOwn(rows, key) || !Array.isArray(rows[key]) || rows[key].length !== width
+        // A grammatical counter can translate to a single separator.
+        || rows[key].some(text => typeof text !== 'string' || !text.length)
+      )) throw new Error('Client translations must contain one complete row for each message')
       const columns = rows[keys[0]].map((_, i) => keys.map(key => rows[key][i]))
       return { loader: 'js', contents: [
-        'const keys = ' + JSON.stringify(keys),
+        'import { messages } from "./messages.ts"',
+        'const keys = Object.keys(messages)',
         'const columns = ' + JSON.stringify(columns),
         'export default Object.fromEntries(keys.map((key,i) => [key,columns.map(column => column[i])]))',
       ].join(';') }

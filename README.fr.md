@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![Étoiles sur GitHub · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Requêtes de téléchargement npm cumulées · 823 070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![Étoiles sur GitHub · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Requêtes de téléchargement npm cumulées · 851 269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · Téléchargements workflow nº 1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![dsh.so · Téléchargements hebdo nº 16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -61,7 +61,7 @@ Définir les versions et les styles → exécuter en parallèle → essayer et c
 
 ## Installation
 
-> **4.2.0** · La commande installe par défaut la version marquée `latest` sur npm. Pour installer la version 4.2.0 dans DSH Web, ajoutez au nom du paquet le suffixe `@4.2.0`
+> **4.3.0** · La commande installe par défaut la version marquée `latest` sur npm. Pour installer la version 4.3.0 dans DSH Web, ajoutez au nom du paquet le suffixe `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -77,7 +77,7 @@ npm view dsh-agent-compare version
 
 Les commandes ci-dessous concernent un profil DSH Web géré par l’utilisateur. Le profil `desktop` est géré par l’application de bureau ; utilisez sa page de plugins.
 
-La référence de développement est Node 26.13.0 et npm 12.2.2. Les vérifications actuelles utilisent le paquet officiel DSH 0.2.1-rc.5 / 0.2.2-rc.1. Repérez le profil DSH que vous utilisez déjà.
+La référence de développement est Node 26.15.1 et npm 12.2.2. Les vérifications actuelles utilisent le paquet officiel DSH 0.2.1-rc.5 / 0.2.2-rc.1. Repérez le profil DSH que vous utilisez déjà.
 
 Installez le paquet npm dans le profil Web par défaut. Le badge npm indique son état de publication :
 
@@ -104,7 +104,7 @@ npm pack
 Cette commande installe l’archive dans le profil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -274,6 +274,8 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 <a id="whats-new"></a>
 
 ## Nouveautés par version
+
+**4.3.0** · Avant l’envoi, répartissez les jetons entre les versions ou saisissez un montant et le tarif le plus élevé pour calculer le seuil. Seul le seuil par version est enregistré. La facture peut dépasser le montant indiqué. En cas d’échec, la fiche précise l’étape, la durée enregistrée, la cause connue et les actions possibles. Copiez le diagnostic résumé avant de choisir et consultez le journal d’installation après le choix.
 
 **4.2.0** · Prend en charge DSH 0.3.0-rc.5 et 0.4.0-alpha.1 – rc.1. Corrige la liste des modèles illisible lors d’une comparaison de modèles différents sous DSH 0.3. Si Git est introuvable, la cause et l’installation sont indiquées, puis la vérification reprend automatiquement. L’estimation dépliée affiche le contexte du modèle actuel et la plage d’usage passée sur cet ordinateur ; DSH ne fournit pas encore de prix, le coût n’est donc pas estimé. Le diagnostic copié masque les clés courantes et votre nom d’utilisateur ; relisez-le avant de le publier.
 

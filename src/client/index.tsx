@@ -15,7 +15,7 @@ import { CSS } from './styles.js'
 import { readApiResponse } from './api-response.js'
 import { modelListResponse, setupResponse } from './setup-response.js'
 import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem, ModelUsage } from './model.js'
-import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
+import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, stageTime, StageTimes, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
 import { LanguageControl, Diagnostic } from './language.js'
 import { runIdFromToolResult } from './tool-result.js'
@@ -485,16 +485,27 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           ...(c.failureRetention ? { failureRetention: c.failureRetention } : {}),
           copiesReleased: Boolean(run.copiesReleasedAt),
         })
+        const failedStage = c.error?.stage ?? c.failure?.stage ?? c.stage
+        const stageLabel = t(ERROR_STAGE[failedStage] ?? STAGE_TEXT[failedStage] ?? failedStage)
+        const failureTime = stageTime(c, failedStage)
         const stageTitle = c.install?.failure?.summary
           ? t(c.install.failure.summary)
           : c.failure?.summary
             ? translateFailureText(c.failure.summary)
             : c.error
-              ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(t(ERROR_STAGE[c.error.stage]) ?? t(STAGE_TEXT[c.error.stage]) ?? c.error.stage)
+              ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(stageLabel)
               : t("验收已停止")
         const techText = revealed
           ? (c.error?.message || guidance.technical || '')
           : (guidance.technical ?? '')
+        const stageHeading = c.stage === 'failed' && (c.install?.failure || c.failure?.kind === 'unknown'
+          || (c.failure?.kind === 'account-quota' && !!guidance.codeExplanation))
+        const hiddenLog = !revealed && !techText && (
+          c.failure?.kind === 'unknown' || c.failure?.kind === 'preview' || c.failure?.kind === 'model-error'
+          || c.install?.failure?.kind === 'unknown' || c.install?.failure?.code === 'ENOENT'
+        )
+        const closedRetry = c.canRetryVerification === false && c.install?.failure && c.install.failure.kind !== 'lockfile'
+        const explanation = guidance.codeExplanation ? t(guidance.codeExplanation) : undefined
         const diagPayload = [
           `stage=${c.error?.stage ?? c.failure?.stage ?? c.stage}`,
           `kind=${c.failure?.kind ?? c.install?.failure?.kind ?? 'unknown'}`,
@@ -504,30 +515,32 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         ].filter(Boolean).join('\n')
         return (
         <div className={`ac-fail${c.stage === 'interrupted' ? ' interrupted' : ''}${c.failure?.kind === 'account-quota' ? ' quota' : ''}`}>
-          <div className="ac-fail-head">
+          <div className="ac-fail-head" role={c.failure?.kind === 'token-budget' ? 'status' : undefined}>
             {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
-            <b>{stageTitle}</b>
+            <b>{stageHeading ? t("{0}失败", { 0: stageLabel }) : stageTitle}</b>
             {(c.failure || c.install?.failure) && <span className="ac-fail-kind">{t(guidance.kindLabel)}</span>}
             {guidance.code && <code className="ac-fail-code">{guidance.code}</code>}
           </div>
-          {c.install?.failure
-            ? <p><Diagnostic text={c.install.failure.hint} />{c.install.failure.code ? `（${c.install.failure.code}）` : ''}</p>
-            : c.failure
-              ? <p>{translateFailureText(guidance.nextStep)}</p>
-              : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
-          {guidance.codeExplanation && <p className="ac-meta ac-fail-code-hint">{t(guidance.codeExplanation)}</p>}
+          {failureTime && <div className="ac-meta ac-fail-duration">{t("阶段耗时：")}{failureTime}</div>}
+          {!failureTime && !stageHeading && (c.failure || c.install?.failure) && <div className="ac-meta ac-fail-stage">{t("阶段：{0}", { 0: stageLabel })}</div>}
+          {explanation && <p className="ac-meta ac-fail-code-hint">{explanation}</p>}
+          {hiddenLog ? <p>{t('揭晓后可查看原始错误。')}</p>
+            : closedRetry ? <p>{t('本次不能重新验收。解决问题后可开始新的比较。')}</p>
+            : c.install?.failure ? <p><Diagnostic text={c.install.failure.hint} /></p>
+            : c.failure ? <p>{translateFailureText(guidance.nextStep)}</p>
+            : <Diagnostic text={revealed ? c.error?.message.split('\n')[0] : c.error?.message} />}
           {guidance.sharedAccountWarning && <p className="ac-meta ac-fail-shared">{t("多版若共用同一账户，直接重试仍可能同时失败。")}</p>}
           {(c.failureRetention === 'stop-unconfirmed'
-            || ((c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable && c.error?.stage !== 'preparing' && c.failureRetention !== 'unchanged'))
+            || ((c.stage === 'failed' || c.stage === 'interrupted') && !c.canRetryVerification && !c.salvageable && c.error?.stage !== 'preparing'))
             && <p className="ac-retention">{t(guidance.retention)}</p>}
           {(techText || guidance.code) && (
             <details className="ac-details ac-original">
               <summary>{revealed ? t("技术详情与原始错误") : t("技术详情")}</summary>
               <div className="ac-fail-tech-meta ac-meta">
-                <span>{t("阶段：{0}", { 0: t(ERROR_STAGE[c.error?.stage ?? c.failure?.stage ?? c.stage]) ?? t(STAGE_TEXT[c.error?.stage ?? c.failure?.stage ?? c.stage]) })}</span>
+                <span>{t("阶段：{0}", { 0: stageLabel })}</span>
                 <span>{t("分类：{0}", { 0: t(guidance.kindLabel) })}</span>
                 {guidance.code && <span>{t("代码：{0}", { 0: guidance.code })}</span>}
-                <CopyButton text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />
+                <CopyButton key={revealed ? 'revealed' : 'blind'} text={diagPayload} label={t("复制诊断")} title={t("已遮掉常见的密钥和用户名，公开发布前仍请看一遍。")} />
               </div>
               {techText && <pre className="ac-error-detail" tabIndex={0}>{techText}</pre>}
             </details>
@@ -557,7 +570,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
         {c.execution && <div className="ac-meta">{t("项目命令：")}{c.execution.enforcement === 'full' ? t("宿主报告完整文件写入约束") : c.execution.enforcement === 'partial' ? t("宿主报告部分文件写入约束") : t("约束完整性未知")}{t("。不包含文件读取与网络隔离。")}</div>}
         {c.install?.runtime && <div className="ac-meta">{t("验收宿主 Node ")}{c.install.runtime.hostNode} · {c.install.runtime.platform} · {c.install.runtime.packageManager} {c.install.runtime.packageManagerVersion ?? t("版本未记录")}</div>}
         {revealed && <WindowsProcessEvidence value={c.install?.runtime?.windowsProcessCompat} failed={c.stage === 'failed'} />}
-        {revealed && <div className="ac-meta">{t("阶段耗时：")}{(['preparing', 'generating', 'installing', 'verifying', 'previewing'] as const).map(stage => { const timing = c.timings[stage]; return `${t(STAGE_TEXT[stage])} ${timing?.endedAt === undefined ? t("未完整记录") : fmt(Math.max(0, timing.endedAt - timing.startedAt))}` }).join(' · ')}{t("。各阶段包含相应宿主开销，不等于纯模型等待。")}</div>}
+        {revealed && <StageTimes c={c} />}
         {revealed && (c.patchStats || usage) && (
           <div className="ac-meta">
             {c.patchStats ? t("{0} 个文件 · +{1} −{2}{3}", { 0: c.patchStats.files, 1: c.patchStats.insertions, 2: c.patchStats.deletions, 3: c.patchStats.binary ? t(" · {0} 个二进制", { 0: c.patchStats.binary }) : '' }) : ''}
@@ -579,6 +592,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const mode = useAbMode(sessionId), p = mode.preferences
   const [advanced, setAdvanced] = useState(false)
   const advancedId = React.useId()
+  const budgetRow = useRef<HTMLDivElement>(null)
   const [models, setModels] = useState<ModelItem[]>([])
   const [modelError, setModelError] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -638,6 +652,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   useEffect(() => {
     if (!enabled) return
     const request = new AbortController()
+    setUsage([])
     // A reference only: without it the estimate still states the input floor.
     call<{ models?: ModelUsage[] }>('usageHistory', { sessionId }, request.signal).then(value => { if (!request.signal.aborted) setUsage(Array.isArray(value?.models) ? value.models : []) }, () => {})
     return () => request.abort()
@@ -687,6 +702,11 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       models={models}
       usage={usage}
       onToggle={setEstimateOpen}
+      {...(setup?.tokenBudgetSupported && !busy ? { onAdjust: () => {
+        if (mode.collapsed) toggleSettings()
+        setAdvanced(true)
+        requestAnimationFrame(() => budgetRow.current?.querySelector('select')?.focus())
+      } } : {})}
     />
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
     {setup?.capabilities?.warnings.includes('sessionController.resolveAgent') && <div className="ac-feedback" role="status">{t("当前 DSH 缺少会话恢复接口：sessionController.resolveAgent。已打开的对话仍可使用；历史对话请先在 DSH 中重新打开。")}</div>}
@@ -714,9 +734,9 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} onContextChars={setContextChars} onContextText={setContextText} />
     <button type="button" data-fold="all" className="ac-text-btn ac-more-settings" title={t("风格、时长和内置示例")} aria-controls={advancedId} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? t("收起更多设置") : t("更多设置")}<span aria-hidden="true">{advanced ? '▴' : '▾'}</span></button>
     <div id={advancedId} className="ac-advanced-settings" data-open={advanced} data-project-blocked={setup?.project?.supported === false}>
-      <div className="ac-settings-row">
+      <div ref={budgetRow} className="ac-settings-row">
         <GenerationBudget minutes={p.generationMinutes} onChange={generationMinutes => saveMode(sessionId, { ...p, generationMinutes })}/>
-        <TokenBudget limit={p.tokenBudget} versions={versions} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
+        <TokenBudget key={JSON.stringify([sessionId, versions, p.mode, setup?.current, slots])} limit={p.tokenBudget} versions={versions} supported={setup?.tokenBudgetSupported === true} disabled={busy || !mode.loaded} onChange={tokenBudget => saveMode(sessionId, { ...p, tokenBudget })}/>
       </div>
       {p.mode === 'cross-model' ? (
         <StylePicker index={0} shared open={!blind} choice={p.crossStyle ?? { id: 'balanced' }} disabled={busy || !mode.loaded} onChange={crossStyle => saveMode(sessionId, { ...p, crossStyle })} />
@@ -830,7 +850,7 @@ const BUDGET_OPTIONS = [5, 15, 30, 60, 90, 120]
 function GenerationBudget({ minutes, onChange }: { minutes: number; onChange(value:number):void }): React.ReactElement {
   const values = BUDGET_OPTIONS.includes(minutes) ? BUDGET_OPTIONS : [...BUDGET_OPTIONS, minutes].sort((a,b) => a-b)
   const text = t("{0} 分钟", { 0:minutes })
-  return <label className="ac-budget ac-budget-slider"><span>{t("每版上限 ")}</span><input type="range" min={0} max={values.length-1} step={1}
+  return <label className="ac-budget ac-budget-slider"><span>{t("每版时限")}</span><input type="range" min={0} max={values.length-1} step={1}
     aria-label={t("每版生成上限")} aria-valuetext={text} value={values.indexOf(minutes)} onChange={e => onChange(values[Number(e.currentTarget.value)]!)}/>
     <output>{text}</output></label>
 }
@@ -845,7 +865,7 @@ function RerunControl({ run, sessionId, busy, act }: { run: Run; sessionId?: str
   const [minutes, setMinutes] = useState(() => suggestedMinutes(run))
   if (!sessionId || run.sessionId !== sessionId) return null
   return <span className="ac-rerun">
-    <label className="ac-budget">{t("每版上限 ")}<select aria-label={t("重新比较的每版生成上限")} value={minutes} disabled={busy} onChange={e => setMinutes(Number(e.target.value))}>{[...new Set([...BUDGET_OPTIONS, minutes])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m}{t(" 分钟")}</option>)}</select></label>
+    <label className="ac-budget">{t("每版时限")}<select aria-label={t("重新比较的每版生成上限")} value={minutes} disabled={busy} onChange={e => setMinutes(Number(e.target.value))}>{[...new Set([...BUDGET_OPTIONS, minutes])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m}{t(" 分钟")}</option>)}</select></label>
     <button className="ac-btn" disabled={busy} onClick={() => act('rerun', { minutes })} title={t("用同一条需求在本对话里重新比较；这次的结果和记录继续保留。")}>{t("再比较一次")}</button>
   </span>
 }
@@ -1130,6 +1150,10 @@ function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }
   </> : null
   return (
     <>
+      {run.unsavedResult && <Banner tone="warn" className="warn" role="alert">
+        <strong>{t("未能保存比较结果。")}</strong>
+        <div>{t("历史记录可能仍是旧版。关闭窗口前请先复制需要的内容，再检查磁盘空间、写入权限和文件占用。")}</div>
+      </Banner>}
       {run.outsideChanges && run.outsideChanges.length > 0 && (
         <Banner tone="warn" className="warn" role="alert">
           <div><strong>{t("生成期间，你的项目里这些文件和开始时不一样了")}</strong>：<code>{run.outsideChanges.slice(0, 8).join('、')}{run.outsideChanges.length > 8 ? t(" 等 {0} 个", { 0: run.outsideChanges.length }) : ''}</code></div>

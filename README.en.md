@@ -7,8 +7,8 @@
 
 # AgentCompare · 鲸挑细选
 
-[![GitHub stars · 670](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Cumulative npm download requests · 823,070](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub stars · 685](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Cumulative npm download requests · 851,269](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · Workflow download rank #1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
 [![dsh.so · Weekly downloads #16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
@@ -61,7 +61,7 @@ Set versions and styles → run in parallel → try and choose → review and co
 
 ## Install
 
-> **4.2.0** · The default command installs the npm release tagged `latest`. To pin version 4.2.0 in DSH Web, append this suffix to the package name `@4.2.0`
+> **4.3.0** · The default command installs the npm release tagged `latest`. To pin version 4.3.0 in DSH Web, append this suffix to the package name `@4.3.0`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.2.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
 ```
 
 </details>
@@ -116,7 +116,14 @@ For your first run, click **A|B** and use the recommended settings. The current 
 
 ### Check usage before sending
 
-Before sending, the composer shows an itemized input-floor estimate (draft + CJK-aware attached conversation context + prompt baseline, roughly one token per four ASCII characters or one other character) scaled by version count, along with real context-window and pricing info when provided by the host (never fabricated). On supported hosts, pick a preset or enter a custom per-version token threshold (`1,000–50,000,000`) in **More settings**, with live progress bars and 80%/100% alerts. Late reports can overshoot it. Without totals, automatic stopping is unavailable. This cannot cap spending.
+Expand the estimate to see the expected input for each version and for the comparison. It counts the draft and attached conversation at roughly four ASCII characters or one other character per token and adds about 650 tokens per version for instructions. Tools, output and retries add to usage. With at least three completed versions for the same provider and model, the plugin shows the range and median of up to 20 recent local results with complete totals. Unrevealed blind picks stay out of this history.
+
+Choose **Adjust token threshold** or open **More settings**. Thresholds are off by default. Set 1,000 to 50,000,000 tokens per version directly or use either converter.
+
+- **Split total tokens**. Splitting 100,000 tokens across three versions sets 33,333 each. One token stays unallocated.
+- **Convert an amount**. Enter your amount and the highest rate per million tokens across all models and token types in the same currency. For example, an amount of 1 at a rate of 5 split across two versions gives 100,000 tokens each. You supply the price. Only the per-version threshold is saved. Recalculate after changing the count, models or rates.
+
+Each version counts cached tokens, warns at 80% and requests a stop at its threshold. Delayed reports can cause overruns. If totals are missing, stop manually. The conversion excludes extra fees. **This cannot cap your bill.**
 
 Choose from eleven interface languages. Missing translations fall back to English. Provider diagnostics retain their original text. Each version is asked to reply and summarize in the language of your task unless you request another. Changing the interface leaves saved work intact.
 
@@ -375,7 +382,7 @@ Binding does not infer every file an arbitrary program can read dynamically. Pro
 | DSH next channel | Separate Windows/Linux/macOS native runtime canaries print the resolved version; see [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml). This is separate from full model-delivery acceptance |
 | macOS | Current source adds native full regression, Chromium interface, actual DSH and package-manager checks. Safari live comparison remains separate in [#115](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/115); Chromium results do not replace it |
 | 1.2.0 baseline | Windows/Linux/macOS pin DSH 0.2.1-rc.5 and 0.2.2-rc.1; Playwright 1.65.0, Vite 8.3.6 and pnpm 12.18.0. See the execution matrix and current CI for passing combinations and limits |
-| Node | 26.13.0 is the primary development baseline; current 22/24 maintenance releases also have CI compatibility jobs |
+| Node | 26.15.1 is the primary development baseline; current 22/24 maintenance releases also have CI compatibility jobs |
 | Projects | Answers, files and web pages; folders outside Git, repositories with or without commits, repository subfolders, Vite, non-Vite Node projects and static sites. See [folders and project types](docs/workspaces-and-projects.md#english), and the [execution matrix](docs/package-managers.md) for complete package-manager checks and known limitations |
 
 ### Verified (maintained through current CI and the cases below)
@@ -425,7 +432,7 @@ The host dependency directory is ignored and excluded from the plugin package. T
 
 ### Development
 
-Use Node 26.13.0 (`.nvmrc`) and npm 12.2.2. The compiler and test baseline is TypeScript 7, React 19.3, and Vitest 5. The distributed client reuses the React runtime supplied by DSH.
+Use Node 26.15.1 (`.nvmrc`) and npm 12.2.2. The compiler and test baseline is TypeScript 7, React 19.3, and Vitest 5. The distributed client reuses the React runtime supplied by DSH.
 
 ```bash
 npm ci && npm run typecheck && npm test
@@ -447,6 +454,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 <a id="whats-new"></a>
 
 ## What's new
+
+**4.3.0** · Split a token allowance across versions or convert an amount using your own highest rate before sending. Only the per-version threshold is saved. It cannot guarantee a spending cap. Failure cards show the stage, recorded duration, known cause and recovery options. Copy a short diagnostic before the pick and inspect the installer output after the reveal.
 
 **4.2.0** · Supports DSH 0.3.0-rc.5 and 0.4.0-alpha.1 – rc.1. Fixes the empty model list of different-model comparisons on DSH 0.3. A missing Git is named with what to install, and is checked again by itself afterwards. The opened usage estimate shows the current model’s context size and the range earlier versions used on this computer; DSH states no prices yet, so no cost is estimated. Copied diagnostics mask common keys and your user name; still read them before posting.
 

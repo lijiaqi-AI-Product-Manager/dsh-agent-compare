@@ -91,11 +91,12 @@ interface HostCtx {
 }
 export declare function usageFromEvents(events: readonly SessionEvent[]): Usage;
 export declare function finalText(events: readonly SessionEvent[]): string;
-export declare function progressOf(events: readonly SessionEvent[]): {
+type ObservedProgress = {
     steps: number;
     lastAction?: string;
     tokens?: number;
 };
+export declare function progressOf(events: readonly SessionEvent[]): ObservedProgress;
 export declare function stopReasonOf(events: readonly SessionEvent[]): string;
 export declare function turnFailureDetail(events: readonly SessionEvent[]): ProviderFailureDetail | undefined;
 export declare function turnFailure(events: readonly SessionEvent[]): string | undefined;
@@ -110,7 +111,7 @@ export declare function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'wh
     poll?: number | undefined;
     settleMs?: number | undefined;
     unstartedMs?: number | undefined;
-}, onUsage?: AgentRunRequest['onUsage'], onEvents?: (events: readonly SessionEvent[]) => void): Promise<void>;
+}, onUsage?: AgentRunRequest['onUsage'], onEvents?: (events: readonly SessionEvent[], progress: ObservedProgress) => void): Promise<void>;
 export declare class IsolatedSessionRunner implements AgentRunner {
     private readonly agents;
     private readonly userMessage;

@@ -285,8 +285,10 @@ export async function killTree(pid: number | undefined): Promise<void> {
       const k = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
       let done = false
       const finish = (): void => { if (!done) { done = true; clearTimeout(timer); resolve() } }
-      const timer = setTimeout(() => { k.kill('SIGKILL'); finish() }, 3000)
-      k.once('close', code => { if (code === 0 || !isAlive(pid)) succeeded = true; finish() })
+      // No pipes need draining. Observe taskkill's exit directly, leaving one
+      // second of the outer stop deadline for the owned command to close.
+      const timer = setTimeout(() => { k.kill('SIGKILL'); finish() }, 4000)
+      k.once('exit', code => { if (code === 0 || !isAlive(pid)) succeeded = true; finish() })
       k.once('error', finish)
     })
     if (!succeeded) throw new ProcessStopError(pid)
