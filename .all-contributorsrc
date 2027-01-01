@@ -196,6 +196,27 @@
       "contributions": [
         "bug"
       ]
+    },
+    {
+      "login": "lumina686",
+      "name": "lumina686",
+      "avatar_url": "https://avatars.githubusercontent.com/u/332840065?v=4",
+      "profile": "https://github.com/lumina686",
+      "contributions": [
+        "bug",
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "yinyu00",
+      "name": "yinyu00",
+      "avatar_url": "https://avatars.githubusercontent.com/u/4801213?v=4",
+      "profile": "https://github.com/yinyu00",
+      "contributions": [
+        "bug",
+        "userTesting"
+      ]
     }
   ]
 }

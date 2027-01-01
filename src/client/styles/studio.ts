@@ -169,7 +169,8 @@ export const STUDIO = `
   max-height:clamp(330px,61dvh,850px);overflow-y:auto;scrollbar-gutter:stable;scroll-padding-block:62px 12px
  }
  .ac-root .ac-grid[data-scroll=true]>.ac-card>*{flex-shrink:0}
- .ac-root .ac-grid[data-scroll=true] .ac-card-head{position:sticky;top:0;z-index:2}
+ .ac-root .ac-grid[data-scroll=true] .ac-card-head{position:sticky;top:0;z-index:2;background-color:var(--ac-bg)}
+ .ac-root .ac-grid[data-scroll=true] .ac-result:has(>.ac-answer){max-height:none}
  .ac-root .ac-grid[data-scroll=true] .ac-answer{max-height:none;overflow:visible}
  .ac-root .ac-grid[data-scroll=true] .ac-result{flex:none;overflow:visible}
 }
@@ -193,6 +194,7 @@ export const STUDIO = `
  .ac-root .ac-essentials .ac-mini-pod{display:none}
  .ac-root .ac-essentials>.ac-seg button{padding:2px 8px}
  .ac-root .ac-settings-head>div>span{font-size:11.5px;line-height:1.5}
+ .ac-root .ac-result:has(>.ac-answer){flex:none;max-height:none}
  .ac-root .ac-answer{max-height:none;overflow:visible}
  .ac-root .ac-view-controls .ac-seg button{flex:1 1 auto}
 }

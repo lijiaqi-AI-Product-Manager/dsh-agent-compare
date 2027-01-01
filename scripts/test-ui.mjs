@@ -54,6 +54,22 @@ try {
   await open('reading')
   const readers = page.locator('.ac-grid[data-scroll=true] > .ac-card')
   await readers.first().waitFor()
+  const answerLayout = () => readers.evaluateAll(cards => cards.map(card => {
+    const answer = card.querySelector('.ac-answer')
+    const header = card.querySelector('.ac-card-head')
+    const first = answer.firstElementChild.getBoundingClientRect()
+    return {
+      fromStart: card.scrollTop === 0 && answer.scrollTop === 0 &&
+        first.top >= header.getBoundingClientRect().bottom - 1 && first.top < card.getBoundingClientRect().bottom,
+      clear: answer.getBoundingClientRect().bottom <= card.querySelector('.ac-card-evidence').getBoundingClientRect().top + 1,
+    }
+  }))
+  const initialAnswers = await answerLayout()
+  check(initialAnswers.length === 2 && initialAnswers.every(r => r.fromStart), 'unequal answers both start below their own header')
+  check(initialAnswers.every(r => r.clear), 'the evidence row follows the full answer even beyond 560px')
+  await page.setViewportSize({ width: 390, height: 844 })
+  check((await answerLayout()).every(r => r.clear), 'stacked answers do not overlap evidence on phones')
+  await page.setViewportSize({ width: 1440, height: 900 })
   await readers.first().evaluate(el => { el.scrollTop = 260 })
   check(await readers.first().evaluate(el => el.scrollTop > 200), 'a long reply can scroll within a single card')
   check(await readers.nth(1).evaluate(el => el.scrollTop === 0), 'the adjacent reply stays at its original position')

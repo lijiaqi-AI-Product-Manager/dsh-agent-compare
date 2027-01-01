@@ -61,7 +61,7 @@ Configure versões e estilos → execute em paralelo → experimente e escolha �
 
 ## Instalação
 
-> **4.3.0** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.3.0 no DSH Web, acrescente ao nome do pacote o sufixo `@4.3.0`
+> **4.3.1** · O comando padrão instala a versão marcada como `latest` no npm. Para instalar a versão 4.3.1 no DSH Web, acrescente ao nome do pacote o sufixo `@4.3.1`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Este comando instala o arquivo no perfil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.1.tgz
 ```
 
 </details>
@@ -274,6 +274,8 @@ A [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/w
 <a id="whats-new"></a>
 
 ## Novidades por versão
+
+**4.3.1** · Esc fecha a paleta de estilos e devolve o foco ao botão. Clicar fora ou abrir outra paleta também a fecha. As respostas começam no topo, com os detalhes abaixo do texto completo.
 
 **4.3.0** · Antes de enviar, divida o total de tokens entre as versões ou informe o valor e a maior tarifa para calcular o limite. Apenas o limite por versão é salvo. A cobrança real pode ser maior. Em caso de falha, o cartão mostra a etapa, o tempo registrado, a causa conhecida e as opções de recuperação. Copie o resumo antes de escolher e consulte o log de instalação depois.
 
