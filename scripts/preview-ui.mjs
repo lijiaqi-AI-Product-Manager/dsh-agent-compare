@@ -160,7 +160,7 @@ const states = {
   ] }],
   'folder-answer': [{ ...folderRun, state: 'revealed', choice: { pick: 'A' }, revealedAt: now, candidates: [{ ...folderAnswer, ...strat.A }, { ...folderFiles, ...strat.B }] }],
   // A greeting sent inside a project that can be built: four replies, nothing built.
-  reading: [{ ...base, runId: '9e9e9ef0', task: '分别解释每个步骤', conversationContext: undefined, state: 'judging', candidates: greetings.slice(0,2).map(c => ({...c, answer: Array.from({length:36}, (_, i) => (i+1) + '. ' + c.answer).join('\n\n')})) }],
+  reading: [{ ...base, runId: '9e9e9ef0', task: '分别解释每个步骤', conversationContext: undefined, state: 'judging', candidates: greetings.slice(0,2).map(c => ({...c, answer: Array.from({length: c.label === 'A' ? 360 : 30 }, (_, i) => (i+1) + '. ' + c.answer).join('\n\n')})) }],
   'project-answers': [{ ...base, runId: '9e9e9e9e', task: '你好', conversationContext: undefined, state: 'judging', candidates: greetings }],
   'project-answers-revealed': [{ ...base, runId: '9f9f9f9f', task: '你好', conversationContext: undefined, state: 'revealed', choice: { pick: 'D', reasons: ['wording'] }, revealedAt: now, candidates: greetings.map(c => ({ ...c, ...strat[c.label], summary: undefined })) }],
   // One version replied and the other changed the project.

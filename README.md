@@ -18,7 +18,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![All Contributors](https://img.shields.io/badge/all_contributors-14-4d6bfe.svg?style=flat&labelColor=0b1b4f)](#contributors)
+[![All Contributors](https://img.shields.io/badge/all_contributors-19-4d6bfe.svg?style=flat&labelColor=0b1b4f)](#contributors)
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![DSH 0.3.0-rc.1 – rc.5, 0.4.0-alpha.1 – rc.1](https://img.shields.io/badge/DSH-0.3.0--rc.1%20to%20rc.5%2C%200.4.0--alpha.1%20to%20rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
@@ -65,7 +65,7 @@
 
 ## 安装
 
-> **4.3.0** · 默认安装 npm 上的最新稳定版。需要固定 4.3.0 时，请在下方 Web 安装命令的包名后加上 `@4.3.0`
+> **4.3.1** · 默认安装 npm 上的最新稳定版。需要固定 4.3.1 时，请在下方 Web 安装命令的包名后加上 `@4.3.1`
 
 ```bash
 npm view dsh-agent-compare version
@@ -109,7 +109,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.1.tgz
 ```
 
 </details>
@@ -497,6 +497,8 @@ node scripts/preview-ui.mjs
 
 ## 版本更新
 
+**4.3.1** · 按 Esc 可关闭风格调色板并回到原按钮，点击外部或切换调色板也会收起。并排回答从开头显示，底部信息不再与正文重叠。
+
 **4.3.0** · 发送前可以按总 tokens 均分，或用自己提供的总金额和最高单价换算每版阈值。只保存每版阈值，无法保证费用上限。失败卡片会列出阶段、已知原因、该阶段耗时和可用操作。盲选时可复制不含原始安装日志的诊断，揭晓后可检查详细记录。
 
 **4.2.0** · 支持 DSH 0.3.0-rc.5 与 0.4.0-alpha.1 – rc.1。修复「不同模型」在 DSH 0.3 上读不到模型列表。找不到 Git 时直接说明原因与安装方法，装好后自动重新检查。展开用量估算可看到当前模型的上下文大小，以及本机以往版本的用量范围；DSH 目前不提供单价，因此不估算费用。复制的诊断会遮掉常见密钥与用户名，公开前仍请自己看一遍。
@@ -557,6 +559,8 @@ MIT
     <tr>
       <td align="center" valign="top" width="20%"><a href="https://github.com/HeHeHe-Gu"><img src="https://avatars.githubusercontent.com/u/65719632?v=4&size=72" width="72px" height="72px" alt="HeHeHe-Gu"/><br /><sub><b>HeHeHe-Gu</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AHeHeHe-Gu" title="Bug reports">🐛</a> <a href="#userTesting-HeHeHe-Gu" title="User Testing">📓</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/bugbufflive"><img src="https://avatars.githubusercontent.com/u/141202527?v=4&size=72" width="72px" height="72px" alt="bugbufflive"/><br /><sub><b>bugbufflive</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Abugbufflive" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/lumina686"><img src="https://avatars.githubusercontent.com/u/332840065?v=4&size=72" width="72px" height="72px" alt="lumina686"/><br /><sub><b>lumina686</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Alumina686" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lumina686" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lumina686" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/yinyu00"><img src="https://avatars.githubusercontent.com/u/4801213?v=4&size=72" width="72px" height="72px" alt="yinyu00"/><br /><sub><b>yinyu00</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Ayinyu00" title="Bug reports">🐛</a> <a href="#userTesting-yinyu00" title="User Testing">📓</a></td>
     </tr>
   </tbody>
 </table>

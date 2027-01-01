@@ -61,7 +61,7 @@ Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → inc
 
 ## Kurulum
 
-> **4.3.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.3.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.3.0`
+> **4.3.1** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.3.1 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.3.1`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.1.tgz
 ```
 
 </details>
@@ -445,6 +445,8 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 <a id="whats-new"></a>
 
 ## Yenilikler
+
+**4.3.1** · Esc stil paletini kapatır ve odağı düğmeye döndürür. Dışarı tıklamak veya başka bir palet açmak da paleti kapatır. Yanıtlar baştan gösterilir ve ayrıntılar metnin altında yer alır.
 
 **4.3.0** · Göndermeden önce toplam token sayısını sürümlere eşit bölün veya tutarı ve en yüksek birim fiyatı girerek eşiği hesaplayın. Yalnızca sürüm başına eşik kaydedilir. Fatura girilen tutarı aşabilir. Hata kartında aşama, kaydedilen süre, bilinen neden ve yapılabilecek işlemler görünür. Seçimden önce kısa tanıyı kopyalayabilir, seçimden sonra kurulum günlüğünü okuyabilirsiniz.
 

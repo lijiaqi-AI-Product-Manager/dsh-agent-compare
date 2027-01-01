@@ -61,7 +61,7 @@ Set versions and styles → run in parallel → try and choose → review and co
 
 ## Install
 
-> **4.3.0** · The default command installs the npm release tagged `latest`. To pin version 4.3.0 in DSH Web, append this suffix to the package name `@4.3.0`
+> **4.3.1** · The default command installs the npm release tagged `latest`. To pin version 4.3.1 in DSH Web, append this suffix to the package name `@4.3.1`
 
 ```bash
 npm view dsh-agent-compare version
@@ -103,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.1.tgz
 ```
 
 </details>
@@ -454,6 +454,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 <a id="whats-new"></a>
 
 ## What's new
+
+**4.3.1** · Escape closes the style palette and restores focus. Clicking outside or switching palettes also closes it. Answers start at the top, with details below the full text.
 
 **4.3.0** · Split a token allowance across versions or convert an amount using your own highest rate before sending. Only the per-version threshold is saved. It cannot guarantee a spending cap. Failure cards show the stage, recorded duration, known cause and recovery options. Copy a short diagnostic before the pick and inspect the installer output after the reveal.
 

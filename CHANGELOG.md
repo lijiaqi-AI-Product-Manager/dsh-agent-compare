@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.1
+
+- **Style palette (#269, #270).** Escape closes the palette and returns focus to the trigger. Clicking outside or switching palettes dismisses the previous one. Thanks to @lumina686 for the report, fix and browser tests.
+- **Reading answers (#271).** Start a newly ready answer at the top without resetting the scroll position on ordinary updates. Keep details below long answers on desktop and mobile. Thanks to @yinyu00 for the screenshot and reproduction notes.
+
 ## 4.3.0
 
 - **Plan usage before sending (#253).** Review estimated input for one version and for all versions, then set a per-version token threshold. Split a token allowance or convert an amount using your own highest rate per million tokens. The editor rounds down and saves only the per-version threshold. Change the count or rates and recalculate. Host reports may be delayed or incomplete, so the threshold cannot guarantee a spending cap.

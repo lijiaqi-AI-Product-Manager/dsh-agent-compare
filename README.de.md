@@ -61,7 +61,7 @@ Versionen und Stile festlegen → parallel ausführen → ausprobieren und wähl
 
 ## Installation
 
-> **4.3.0** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.3.0 in DSH Web ergänze den Paketnamen um `@4.3.0`
+> **4.3.1** · Standardmäßig wird die auf npm als `latest` markierte Version installiert. Für 4.3.1 in DSH Web ergänze den Paketnamen um `@4.3.1`
 
 ```bash
 npm view dsh-agent-compare version
@@ -104,7 +104,7 @@ npm pack
 Der Befehl installiert das Archiv im Web-Profil `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-4.3.0.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.3.1.tgz
 ```
 
 </details>
@@ -274,6 +274,8 @@ Die [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions
 <a id="whats-new"></a>
 
 ## Neuerungen nach Version
+
+**4.3.1** · Esc schließt die Stilpalette und setzt den Fokus zurück auf die Schaltfläche. Auch ein Klick außerhalb oder das Öffnen einer anderen Palette schließt sie. Antworten beginnen oben. Details stehen unter dem vollständigen Text.
 
 **4.3.0** · Vor dem Senden können Sie Tokens gleichmäßig auf die Varianten verteilen oder den Schwellenwert aus einem Betrag und dem höchsten Tarif berechnen. Gespeichert wird nur der Wert pro Variante. Die Rechnung kann höher ausfallen. Bei Fehlern sehen Sie Schritt, erfasste Dauer, bekannte Ursache und mögliche Maßnahmen. Vor der Auswahl können Sie die Kurzdiagnose kopieren, danach das Installationsprotokoll lesen.
 

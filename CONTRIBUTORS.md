@@ -33,6 +33,8 @@ Thank you for reporting bugs, sharing ideas, translating, testing and sending pa
     <tr>
       <td align="center" valign="top" width="20%"><a href="https://github.com/HeHeHe-Gu"><img src="https://avatars.githubusercontent.com/u/65719632?v=4&size=72" width="72px" height="72px" alt="HeHeHe-Gu"/><br /><sub><b>HeHeHe-Gu</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3AHeHeHe-Gu" title="Bug reports">🐛</a> <a href="#userTesting-HeHeHe-Gu" title="User Testing">📓</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/bugbufflive"><img src="https://avatars.githubusercontent.com/u/141202527?v=4&size=72" width="72px" height="72px" alt="bugbufflive"/><br /><sub><b>bugbufflive</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Abugbufflive" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/lumina686"><img src="https://avatars.githubusercontent.com/u/332840065?v=4&size=72" width="72px" height="72px" alt="lumina686"/><br /><sub><b>lumina686</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Alumina686" title="Bug reports">🐛</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lumina686" title="Code">💻</a> <a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/commits?author=lumina686" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/yinyu00"><img src="https://avatars.githubusercontent.com/u/4801213?v=4&size=72" width="72px" height="72px" alt="yinyu00"/><br /><sub><b>yinyu00</b></sub></a><br /><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues?q=author%3Ayinyu00" title="Bug reports">🐛</a> <a href="#userTesting-yinyu00" title="User Testing">📓</a></td>
     </tr>
   </tbody>
 </table>
@@ -61,5 +63,7 @@ Thank you for reporting bugs, sharing ideas, translating, testing and sending pa
 - [Enough1122](https://github.com/Enough1122) — [#225](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/pull/225) (review)
 - [HeHeHe-Gu](https://github.com/HeHeHe-Gu) — [#263](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/263) (bug, userTesting)
 - [bugbufflive](https://github.com/bugbufflive) — [#264](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/264) (bug)
+- [lumina686](https://github.com/lumina686) — [#269](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/269) (bug) · [#270](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/pull/270) (code, test)
+- [yinyu00](https://github.com/yinyu00) — [#271](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/issues/271) (bug, userTesting)
 
 [All Contributors](https://allcontributors.org/) · [Contribution types](https://allcontributors.org/en/project/specification/emoji-key/)

@@ -423,6 +423,15 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
   const model = revealed ? routeText(c.actualRoute ?? c.route) : ''
   // The moment of the pick and the reveal: light sweeps the cards, the pick bursts. Only on the change, never on reload.
   const card = useRef<HTMLElement>(null)
+  // Only reset when a new answer arrives. Polling and revealing should preserve the reading position.
+  const answerReady = c.stage === 'ready' && c.result === 'answer'
+  useLayoutEffect(() => {
+    const panel = card.current
+    if (!panel || !answerReady) return
+    panel.scrollTop = 0
+    const answer = panel.querySelector<HTMLElement>('.ac-answer')
+    if (answer) answer.scrollTop = 0
+  }, [run.runId, c.label, answerReady])
   const [unmask, setUnmask] = useState(false)
   const seen = useRef({ picked, revealed })
   useEffect(() => {
